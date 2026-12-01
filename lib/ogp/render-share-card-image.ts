@@ -61,7 +61,7 @@ export async function renderShareCardImage(
   input: ShareCardRenderInput,
 ): Promise<ShareCardImage | null> {
   // 文字だけのカード（紺の背景に地名）は描かない（2026-12-01。りんくさんの指示:
-  // カードは必ず地図＋場所）。地図が取れなければ null を返し、呼び出し側が
+  // カードはいつも地図＋場所）。地図が取れなければ null を返し、呼び出し側が
   // /api/og の地図URLそのものを og:image にする。
   if (!input.mapImageUrl) return null;
   return fetchMapCardImage(input.mapImageUrl, fetch, input.mapTimeoutMs ?? MAP_FETCH_TIMEOUT_MS);

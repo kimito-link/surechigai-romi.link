@@ -174,7 +174,7 @@ export async function createFrozenShareCard(
   }
 
   // 保存済みの地図が用意できなかったら、/api/og の地図URLそのものを og:image にする。
-  // 都道府県の静的画像や文字カードにはしない（カードは必ず地図＋場所。2026-12-01）。
+  // 都道府県の静的画像や文字カードにはしない（カードはいつも地図＋場所。2026-12-01）。
   // クライアントはこの URL を X を開く前に温める（CDN に載せて下書きに間に合わせる）。
   if (!rendered && mapImageUrl) imageUrl = mapImageUrl;
 
