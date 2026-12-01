@@ -160,7 +160,7 @@ export default function CheckinAuthenticatedScreen() {
   // ===========================================================================
   // カードはチェックイン完了の時点で先に作っておく（下書きでカードをすぐ出すため）。
   // isCheckinComplete はこの下で定義されるので、state から同じ条件を組む。
-  const { take: takeShareCard } = usePrefetchedShareCard(
+  const { take: takeShareCard, preview: sharePreview } = usePrefetchedShareCard(
     isAuthenticated && (state === "success" || state === "zero"),
   );
   const [isSharing, setIsSharing] = useState(false);
@@ -1022,6 +1022,8 @@ export default function CheckinAuthenticatedScreen() {
       handleRetryLocation={handleRetryLocation}
       handleCheckin={handleCheckin}
       handleShareLocation={handleShareLocation}
+      sharePreview={sharePreview}
+      shareAreaFallback={checkinMunicipality ?? checkinPrefecture ?? null}
       handleCopyInstagramLink={handleCopyInstagramLink}
       handleSponsorPress={handleSponsorPress}
       handleLocationIntroNext={handleLocationIntroNext}

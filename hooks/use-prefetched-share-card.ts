@@ -12,7 +12,7 @@
  * - 先回りはサーバーに prefetch を伝え、地図の描画を最後まで待ってもらう（文字カードにしない）
  * - og:image（自分のドメインの画像）を X を開く前に温める
  */
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { warmOgImageNow } from "@/hooks/use-warm-og-image";
 
@@ -35,12 +35,23 @@ const STALE_MS = 10 * 60 * 1000;
 
 type Prefetched<T> = { promise: Promise<T>; at: number };
 
+/**
+ * シェア前プレビュー（components/share/x-share-preview.tsx）に渡す状態（2026-12-01）。
+ * 先回りで作ったカードそのもの＝X に載るのと同じ /s/<id> と画像URLを見せる。
+ */
+export type ShareCardPreview =
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "ready"; url: string; imageUrl: string | null; areaLabel: string | null }
+  | { status: "error" };
+
 export function usePrefetchedShareCard(enabled: boolean) {
   const mutation = trpc.ogp.createShareCard.useMutation();
   const mutateRef = useRef(mutation.mutateAsync);
   mutateRef.current = mutation.mutateAsync;
   type Result = Awaited<ReturnType<typeof mutation.mutateAsync>>;
   const cacheRef = useRef<Prefetched<Result> | null>(null);
+  const [preview, setPreview] = useState<ShareCardPreview>({ status: "idle" });
 
   const start = useCallback((prefetch: boolean): Promise<Result> => {
     const promise = mutateRef.current({ prefetch }).then(async (res) => {
@@ -50,6 +61,22 @@ export function usePrefetchedShareCard(enabled: boolean) {
     });
     const entry = { promise, at: Date.now() };
     cacheRef.current = entry;
+    setPreview({ status: "loading" });
+    promise.then(
+      (res) => {
+        if (cacheRef.current !== entry) return;
+        setPreview({
+          status: "ready",
+          url: res.url,
+          // X が取りに来る og:image と同じ自分のドメインの画像（/api/s/<id>?img=1）を優先して見せる
+          imageUrl: res.ogImageUrl ?? res.imageUrl ?? null,
+          areaLabel: res.areaLabel ?? null,
+        });
+      },
+      () => {
+        if (cacheRef.current === entry) setPreview({ status: "error" });
+      },
+    );
     // 失敗した先回りは捨てる（押した時点で作り直す）。未処理の reject も防ぐ。
     promise.catch(() => {
       if (cacheRef.current === entry) cacheRef.current = null;
@@ -60,6 +87,7 @@ export function usePrefetchedShareCard(enabled: boolean) {
   useEffect(() => {
     if (!enabled) {
       cacheRef.current = null;
+      setPreview({ status: "idle" });
       return;
     }
     void start(true).catch(() => undefined);
@@ -72,5 +100,5 @@ export function usePrefetchedShareCard(enabled: boolean) {
     return start(false);
   }, [start]);
 
-  return { take };
+  return { take, preview };
 }

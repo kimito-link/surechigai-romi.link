@@ -127,7 +127,7 @@ export function MypageAuthenticatedScreen() {
 
   // 現在地シェア。凍結カードはマイページを開いた時点で先に作っておき（下書きでカードを
   // すぐ出すため）、押したら出来上がった /s/<id> を投稿に載せる。
-  const { take: takeShareCard } = usePrefetchedShareCard(true);
+  const { take: takeShareCard, preview: sharePreview } = usePrefetchedShareCard(true);
   const [isSharingCard, setIsSharingCard] = useState(false);
   // 公開ページ（/u/<slug>）を開くときだけ、従来のスラッグを発行する。
   const shareSlugMutation = trpc.ogp.getOrCreateShareSlug.useMutation();
@@ -351,6 +351,7 @@ export function MypageAuthenticatedScreen() {
       isSharing={isSharingCard || shareSlugMutation.isPending}
       handleViewPublicPage={handleViewPublicPage}
       handleShareLocation={handleShareLocation}
+      sharePreview={sharePreview}
       settingsOpen={settingsOpen}
       switchModalVisible={switchModalVisible}
       setSwitchModalVisible={setSwitchModalVisible}
