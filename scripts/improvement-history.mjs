@@ -63,7 +63,7 @@ export const IMPROVEMENT_HISTORY = Object.freeze([
     source: '[auto] node scripts/qa/count-metric.mjs gates'
   }),
   Object.freeze({
-    version: '1.0.1', metric: 'selftest-missing', value: 8,
+    version: '1.0.1', metric: 'selftest-missing', value: 7,
     source: '[auto] node scripts/qa/count-metric.mjs selftest-missing'
   })
 ]);
