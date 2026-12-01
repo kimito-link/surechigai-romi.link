@@ -5,7 +5,7 @@
  * 自分の画面で確かめられるようにする。
  *
  * ★別デザインを作らない: カード画像は usePrefetchedShareCard が先回りで作った本物
- *   （/s/<id> の og:image と同じ URL）をそのまま表示する。本文も buildMyLocationShareText と同じ。
+ *   （/s/<id> の og:image と同じ自分のドメインの URL）をそのまま表示する。本文も buildMyLocationShareText と同じ。
  *   OGP の仕様（地図全面＋ピン＋「〇〇にいるよ」＋左上バッジ）は CLAUDE.md ディレクティブ 0.7。
  * ★場所はぼかさない。ここでも何も加工しない。
  */

@@ -68,7 +68,8 @@ export function usePrefetchedShareCard(enabled: boolean) {
         setPreview({
           status: "ready",
           url: res.url,
-          imageUrl: res.imageUrl ?? null,
+          // X が取りに来る og:image と同じ自分のドメインの画像（/api/s/<id>?img=1）を優先して見せる
+          imageUrl: res.ogImageUrl ?? res.imageUrl ?? null,
           areaLabel: res.areaLabel ?? null,
         });
       },
