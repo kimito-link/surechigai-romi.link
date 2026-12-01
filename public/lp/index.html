@@ -751,9 +751,9 @@
     transform:translateX(-50%); border-radius:50%; background-repeat:no-repeat; background-position:center;
     background-size:cover; border:1.5px solid rgba(176,138,62,.55); box-shadow:0 3px 10px rgba(0,0,0,.35);
     background-color:#0a1826; z-index:2; }
-  .tomoshibi .shukuba:nth-of-type(3n+1)::before{ background-image:url('img/chara/link.png'); }
-  .tomoshibi .shukuba:nth-of-type(3n+2)::before{ background-image:url('img/chara/konta.png'); }
-  .tomoshibi .shukuba:nth-of-type(3n)::before{ background-image:url('img/chara/tanunee.png'); }
+  .tomoshibi .shukuba:nth-of-type(3n+1)::before{ background-image:url('img/chara/link.webp'); }
+  .tomoshibi .shukuba:nth-of-type(3n+2)::before{ background-image:url('img/chara/konta.webp'); }
+  .tomoshibi .shukuba:nth-of-type(3n)::before{ background-image:url('img/chara/tanunee.webp'); }
   .tomoshibi .sk-no{ font-family:var(--fude); font-size:12px; letter-spacing:.4em; color:var(--kin); display:block; margin-bottom:.8em; text-shadow:0 1px 10px rgba(8,16,30,.7); }
   .tomoshibi .sk-fuda{ width:min(88vw,420px); margin:0 auto; background:var(--washi); border-top:1px solid var(--kin);
     border-radius:2px; padding:14px 14px 18px; box-shadow:0 10px 40px rgba(0,0,0,.45); transform:rotate(-.4deg); }
@@ -1306,7 +1306,7 @@
   /* ===== 麦わら帽子のシーン（坂道＋リンクちゃん＋風に舞う帽子。あだち充風） ===== */
   #hatScene{ position:fixed; inset:0; z-index:1; pointer-events:none; overflow:hidden; opacity:0; transition:opacity .6s ease; }
   body.hat-active #hatScene{ opacity:1; }
-  #hatScene .hat-bg{ position:absolute; inset:0; background:url('img/mugiwara-bg.png') center/cover no-repeat;
+  #hatScene .hat-bg{ position:absolute; inset:0; background:url('img/mugiwara-bg.webp') center/cover no-repeat;
     -webkit-mask-image:radial-gradient(ellipse 130% 120% at 50% 48%, #000 86%, transparent 100%);
     mask-image:radial-gradient(ellipse 130% 120% at 50% 48%, #000 86%, transparent 100%); }
   /* リンクちゃん：右寄りの坂道に立ち、左上に飛ぶ帽子を見送る。本文(中央)と重ならないよう右へ
@@ -1328,7 +1328,7 @@
   /* ===== 鹿威し（添水）の専用シーン ===== */
   #sozuScene{ position:fixed; inset:0; z-index:1; pointer-events:none; overflow:hidden; opacity:0; transition:opacity .6s ease; }
   body.sozu-active #sozuScene{ opacity:1; }
-  #sozuScene .sozu-bg{ position:absolute; inset:0; background:url('img/sozu.png') center/cover no-repeat;
+  #sozuScene .sozu-bg{ position:absolute; inset:0; background:url('img/sozu.webp') center/cover no-repeat;
     -webkit-mask-image:radial-gradient(ellipse 130% 120% at 50% 48%, #000 86%, transparent 100%);
     mask-image:radial-gradient(ellipse 130% 120% at 50% 48%, #000 86%, transparent 100%); }
 
@@ -1377,7 +1377,7 @@
 <!-- 麦わら帽子のシーン専用（坂道背景＋リンクちゃん＋風に舞う帽子。あだち充風） -->
 <div id="hatScene" aria-hidden="true">
   <div class="hat-bg"></div>
-  <img class="hat-link" src="img/chara/link-full.png" alt="" />
+  <img class="hat-link" src="img/chara/link-full.webp" alt="" />
   <svg class="hat-hat" viewBox="0 0 120 70"><ellipse cx="60" cy="46" rx="54" ry="16" fill="#d8b271"/><ellipse cx="60" cy="42" rx="30" ry="13" fill="#c79a4e"/><path d="M30 44 Q60 30 90 44" fill="none" stroke="#a8572f" stroke-width="4"/><ellipse cx="60" cy="46" rx="54" ry="16" fill="none" stroke="#a87a32" stroke-width="1.6" opacity=".5"/></svg>
 </div>
 
@@ -1756,7 +1756,7 @@
   <div class="ng-item reveal" id="ng-ashiato">
     <p class="ng-wish">「あの日の場所へ、もう一度。」</p>
     <figure class="ng-fuda">
-      <img src="img/hitosuji.png?v=2" alt="雪原にのびる一本の足あとの墨絵" loading="lazy" width="768" height="432" />
+      <img src="img/hitosuji.webp?v=2" alt="雪原にのびる一本の足あとの墨絵" loading="lazy" width="768" height="432" />
       <figcaption>
         <b class="ng-name">足あとの記</b>
         <span class="ng-desc">歩けば、正確な足あとが、ひとりでに残る。幾年たっても、思ひ出の辻まで、地図が連れ戻してくれる。</span>
@@ -1768,7 +1768,7 @@
   <div class="ng-item reveal" id="ng-fuutou">
     <p class="ng-wish">「同じ道を行く誰かに、逢ひたい。」</p>
     <figure class="ng-fuda">
-      <img src="img/futari-ashiato.png?v=2" alt="同じ道を行くふたりの足あとの墨絵" loading="lazy" width="768" height="432" />
+      <img src="img/futari-ashiato.webp?v=2" alt="同じ道を行くふたりの足あとの墨絵" loading="lazy" width="768" height="432" />
       <figcaption>
         <b class="ng-name">すれ違ひの封筒</b>
         <span class="ng-desc">近くを通った人と、そっと、すれ違ふ。言葉の代はりに、封筒がひとつ。返すのは、スタンプただ一つでよい。</span>
@@ -1780,7 +1780,7 @@
   <div class="ng-item reveal" id="ng-junrei">
     <p class="ng-wish">「あの人の見た景色を、この目で。」</p>
     <figure class="ng-fuda">
-      <img src="img/oshi-no-michi.png?v=2" alt="慕わしい人の通った道の墨絵" loading="lazy" width="768" height="432" />
+      <img src="img/oshi-no-michi.webp?v=2" alt="慕わしい人の通った道の墨絵" loading="lazy" width="768" height="432" />
       <figcaption>
         <b class="ng-name">図鑑と巡礼</b>
         <span class="ng-desc">訪れた町が、切手帳のやうに貯まってゆく。憧れの人の軌跡をたどれば、旅は、巡礼になる。</span>
@@ -1792,7 +1792,7 @@
   <div class="ng-item reveal" id="ng-toki">
     <p class="ng-wish">「時をたがへた君とも、すれ違ひたい。」</p>
     <figure class="ng-fuda">
-      <img src="img/toki-no-surechigai.png?v=2" alt="橋の上で時を越えてすれ違うふたりの墨絵" loading="lazy" width="768" height="432" />
+      <img src="img/toki-no-surechigai.webp?v=2" alt="橋の上で時を越えてすれ違うふたりの墨絵" loading="lazy" width="768" height="432" />
       <figcaption>
         <b class="ng-name">時を越えるすれ違ひ</b>
         <span class="ng-desc">三十日のうちに、同じ場所を踏んだ人とも、すれ違へる。同じ道は二度とないのに――道は、覚えてゐてくれる。</span>
@@ -1804,7 +1804,7 @@
   <div class="ng-item reveal" id="ng-tayori">
     <p class="ng-wish">「この旅を、君に知らせたい。」</p>
     <figure class="ng-fuda">
-      <img src="img/kasanaru-ashiato.png?v=2" alt="重なりゆく足あとの墨絵" loading="lazy" width="768" height="432" />
+      <img src="img/kasanaru-ashiato.webp?v=2" alt="重なりゆく足あとの墨絵" loading="lazy" width="768" height="432" />
       <figcaption>
         <b class="ng-name">便りは、𝕏へ</b>
         <span class="ng-desc">道中記は、そのまま 𝕏 で分かち合へる。届くのはただ一行――キミの現在地を、刻む。</span>
@@ -1834,15 +1834,15 @@
         <rect x="18" y="15" width="18" height="9" fill="rgba(159,192,230,.06)" stroke="rgba(159,192,230,.14)" stroke-width=".5" rx="1"/>
       </svg>
       <div class="bm-track bm-t-rink">
-        <div class="bm-sprite" style="background-image:url('img/chara/link.png')"></div>
+        <div class="bm-sprite" style="background-image:url('img/chara/link.webp')"></div>
         <span class="bm-bubble bm-b-rink">どこかなー？</span>
       </div>
       <div class="bm-track bm-t-konta">
-        <div class="bm-sprite" style="background-image:url('img/chara/konta.png')"></div>
+        <div class="bm-sprite" style="background-image:url('img/chara/konta.webp')"></div>
         <span class="bm-bubble bm-b-konta">あ、いたいた！</span>
       </div>
       <div class="bm-track bm-t-tanunee">
-        <div class="bm-sprite" style="background-image:url('img/chara/tanunee.png')"></div>
+        <div class="bm-sprite" style="background-image:url('img/chara/tanunee.webp')"></div>
         <span class="bm-bubble bm-b-tanunee">すれちがった！</span>
       </div>
     </div>
@@ -2139,7 +2139,7 @@
       <li class="shukuba reveal">
         <span class="sk-no">五の宿</span>
         <figure class="sk-fuda">
-          <img class="sk-art" src="img/kasanaru-ashiato.png" alt="重なりゆく足あとの墨絵" loading="lazy" width="768" height="432" style="width:100%;border-radius:1px" />
+          <img class="sk-art" src="img/kasanaru-ashiato.webp" alt="重なりゆく足あとの墨絵" loading="lazy" width="768" height="432" style="width:100%;border-radius:1px" />
           <figcaption>
             <b class="sk-name">便りを、出す</b>
             <span class="sk-desc">巡り終へたら、その軌跡を 𝕏 へ。次の巡礼者の、道しるべに。</span>
@@ -2422,14 +2422,17 @@
   </div>
   <!-- Xシェアの見え方プレビュー(2026-12-01 りんくさん「ライブ配信で自分のカメラ映りを確かめるように」):
        絵札は手描きの写しではなく、本番の /api/og が描く本物の地図カードをそのまま読み込む(CLAUDE.md ディレクティブ 0.7)。
+       軽量化(2026-12-02): 毎回 /api/og で生成すると1枚約1.5MBのPNG＋生成3秒でスマホが重いので、
+       本番 /api/og が描いた本物の地図カードをそのまま WebP に変換して img/og-sample-*.webp に置いている(約200KB)。
+       カードのデザインを変えたら、各ボタンの lat/lng/area/pref と name=streamerfunch・avatar=brand/avatar-sample.png で /api/og を叩き直して差し替えること。
        アプリのチェックイン完了画面・マイページにも同じプレビューがある(components/share/x-share-preview.tsx)。 -->
   <figure class="ai-ofuda reveal" aria-label="Xでシェアしたときの見え方のプレビュー">
     <p class="xp-head">𝕏 でシェアすると、こう見えます</p>
     <div class="xp-places" role="group" aria-label="見本の場所を選ぶ">
-      <button type="button" class="xp-place" aria-pressed="true" data-lat="35.65905" data-lng="139.69872" data-area="渋谷区道玄坂二丁目" data-pref="東京都">渋谷</button>
-      <button type="button" class="xp-place" aria-pressed="false" data-lat="34.99485" data-lng="135.78504" data-area="京都市東山区清水一丁目" data-pref="京都府">京都・清水</button>
-      <button type="button" class="xp-place" aria-pressed="false" data-lat="43.06107" data-lng="141.35640" data-area="札幌市中央区大通西一丁目" data-pref="北海道">札幌</button>
-      <button type="button" class="xp-place" aria-pressed="false" data-lat="26.21440" data-lng="127.68950" data-area="那覇市牧志三丁目" data-pref="沖縄県">那覇</button>
+      <button type="button" class="xp-place" aria-pressed="true" data-lat="35.65905" data-lng="139.69872" data-src="img/og-sample-shibuya.webp" data-area="渋谷区道玄坂二丁目" data-pref="東京都">渋谷</button>
+      <button type="button" class="xp-place" aria-pressed="false" data-lat="34.99485" data-lng="135.78504" data-src="img/og-sample-kyoto.webp" data-area="京都市東山区清水一丁目" data-pref="京都府">京都・清水</button>
+      <button type="button" class="xp-place" aria-pressed="false" data-lat="43.06107" data-lng="141.35640" data-src="img/og-sample-sapporo.webp" data-area="札幌市中央区大通西一丁目" data-pref="北海道">札幌</button>
+      <button type="button" class="xp-place" aria-pressed="false" data-lat="26.21440" data-lng="127.68950" data-src="img/og-sample-naha.webp" data-area="那覇市牧志三丁目" data-pref="沖縄県">那覇</button>
     </div>
     <div class="xp-post">
       <img class="xp-avatar" src="brand/avatar-sample.png" alt="" width="40" height="40" loading="lazy" />
@@ -2438,7 +2441,7 @@
         <p class="xp-text"><span class="xp-area">渋谷区道玄坂二丁目</span>にいるよ。キミの現在地を刻む。 <a>surechigai.kimito.link/s/…</a> <a>#君斗りんくのすれ違ひ通信</a></p>
         <div class="xp-card">
           <img class="xp-img" alt="渋谷区道玄坂二丁目の地図カード" width="1200" height="630" loading="lazy" decoding="async"
-            src="/api/og?lat=35.65905&amp;lng=139.69872&amp;zoom=14&amp;area=%E6%B8%8B%E8%B0%B7%E5%8C%BA%E9%81%93%E7%8E%84%E5%9D%82%E4%BA%8C%E4%B8%81%E7%9B%AE&amp;pref=%E6%9D%B1%E4%BA%AC%E9%83%BD&amp;name=streamerfunch&amp;avatar=https%3A%2F%2Fsurechigai.kimito.link%2Flp%2Fbrand%2Favatar-sample.png" />
+            src="img/og-sample-shibuya.webp" />
         </div>
         <p class="xp-from">surechigai.kimito.link から</p>
       </div>
@@ -2447,9 +2450,8 @@
   </figure>
   <script>(function(){var f=document.currentScript&&document.currentScript.previousElementSibling;if(!f)return;var img=f.querySelector(".xp-img"),area=f.querySelector(".xp-area"),bs=f.querySelectorAll(".xp-place");
     function pick(b){for(var i=0;i<bs.length;i++)bs[i].setAttribute("aria-pressed",bs[i]===b?"true":"false");
-      var q=new URLSearchParams({lat:b.dataset.lat,lng:b.dataset.lng,zoom:"14",area:b.dataset.area,pref:b.dataset.pref,name:"streamerfunch",avatar:"https://surechigai.kimito.link/lp/brand/avatar-sample.png"});
       f.classList.add("xp-loading");img.onload=img.onerror=function(){f.classList.remove("xp-loading")};
-      img.src="/api/og?"+q.toString();img.alt=b.dataset.area+"の地図カード";area.textContent=b.dataset.area;}
+      img.src=b.dataset.src;img.alt=b.dataset.area+"の地図カード";area.textContent=b.dataset.area;}
     for(var i=0;i<bs.length;i++)bs[i].addEventListener("click",function(){pick(this)});})();</script>
 
   <!-- 下書きで確かめる(2026-12-01 りんくさん): 投稿前に X の下書きで地図の絵札が見える。正確な場所を意図して分かち合う機能 -->
@@ -2547,7 +2549,7 @@
     <span class="fin-hi" style="left:32%;top:77%;--d:3.06s"></span>
   </div>
   <div class="fin-inner">
-    <img class="fin-rinku" src="img/chara/link-full.png" alt="りんく" width="492" height="750" />
+    <img class="fin-rinku" src="img/chara/link-full.webp" alt="りんく" width="492" height="750" />
     <p class="fin-catch">キミの現在地を、<br />刻む。</p>
     <p class="fin-q">― キミは今、どこにゐる？ ―</p>
     <span class="fin-te-hint">――そっと夜空に触れてみられよ。キミの灯がともる。</span>
@@ -2563,9 +2565,9 @@
   <p class="endroll-yomi">SURECHIGAI&nbsp;TSUSHIN</p>
 
   <div class="chara-row">
-    <img class="chara" src="img/chara/konta.png" alt="コンタ" width="120" height="120" />
-    <img class="chara" src="img/chara/link.png" alt="リンク" width="130" height="130" />
-    <img class="chara" src="img/chara/tanunee.png" alt="タヌ姉" width="120" height="120" />
+    <img class="chara" src="img/chara/konta.webp" alt="コンタ" width="120" height="120" />
+    <img class="chara" src="img/chara/link.webp" alt="リンク" width="130" height="130" />
+    <img class="chara" src="img/chara/tanunee.webp" alt="タヌ姉" width="120" height="120" />
   </div>
 
   <div class="credit">
@@ -2608,6 +2610,6 @@
 <a class="shiori" href="#mokuroku" data-mkjump aria-label="道具の目録へ">目 録</a>
 <!-- 共通フッター（運営表記＋利用規約・プライバシー）。kimito.link系の全LP共通の部品。正本: web-ios-android/templates/web/legal-footer/ -->
 <script src="kimito-legal-footer.js" data-service-name="君斗りんくのすれ違ひ通信" data-terms="/terms/" data-privacy="/privacy/"></script>
-<script src="app.js?v=33"></script>
+<script src="app.js?v=34"></script>
 </body>
 </html>
