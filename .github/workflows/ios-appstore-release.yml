@@ -851,8 +851,14 @@ jobs:
       - name: Regenerate ja release notes from commit messages
         if: ${{ success() }}
         run: |
-          git fetch --tags --depth=0 origin || git fetch --tags --depth=100 origin || true
-          node scripts/generate-release-notes.mjs --write || true
+          # release-notes/.manual があるときは手書きの whatsNew をそのまま使う
+          # （自動生成はコミット文そのままで tRPC/CDN 等の開発用語が混ざるため。1.0.1 から）
+          if [ -f release-notes/.manual ]; then
+            echo 'release-notes/.manual found: keep hand-written notes'
+          else
+            git fetch --tags --depth=0 origin || git fetch --tags --depth=100 origin || true
+            node scripts/generate-release-notes.mjs --write || true
+          fi
           echo '--- current release notes ---'
           cat release-notes/CURRENT-ja.txt
           echo '--- end ---'
