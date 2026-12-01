@@ -78,6 +78,8 @@ export type FrozenShareCardResult = {
   url: string;
   areaLabel: string | null;
   imageUrl: string;
+  /** /s/<id> の og:image として X が取りに来る URL。保存できなかったときは無い。 */
+  ogImageUrl?: string;
   fallback: boolean;
 };
 
@@ -203,6 +205,8 @@ export async function createFrozenShareCard(
     url: `${origin}/s/${id}`,
     areaLabel: areaText,
     imageUrl,
+    // X が取りに来る og:image と同じ URL（自分のドメインの画像プロキシ）。クライアントはこれを温める。
+    ogImageUrl: `${origin}/api/s/${id}?img=1`,
     fallback: !rendered,
   };
 }
