@@ -100,6 +100,7 @@ describe("createFrozenShareCard のフォールバック", () => {
       d,
     );
     expect(result.imageUrl).toBe(map);
+    expect(result.ogImageUrl).toBe("https://surechigai.kimito.link/api/s/Abcd2345efgh?img=1");
     expect(result.url).toBe("https://surechigai.kimito.link/s/Abcd2345efgh");
     expect((inserted[0] as { imageUrl: string }).imageUrl).toBe(map);
   });

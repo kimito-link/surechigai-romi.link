@@ -10,7 +10,7 @@
  * - 作ってから STALE_MS を過ぎたものは使わず、押した時点で作り直す
  * - 先回りが失敗していたら、押した時点でもう一度作る
  * - 先回りはサーバーに prefetch を伝え、地図の描画を最後まで待ってもらう（文字カードにしない）
- * - 地図が保存できず og:image が /api/og のままなら、X を開く前に温める
+ * - og:image（自分のドメインの画像）を X を開く前に温める
  */
 import { useCallback, useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
@@ -27,7 +27,8 @@ const WARM_DYNAMIC_MAP_TIMEOUT_MS = 8000;
  */
 export const SHARE_CARD_TAKE_TIMEOUT_MS = 30_000;
 function needsWarm(imageUrl: string | null | undefined): boolean {
-  return !!imageUrl && imageUrl.includes("/api/og");
+  // og:image（/api/s/<id>?img=1 または /api/og）は X を開く前に一度取得して CDN に載せる。
+  return !!imageUrl && imageUrl.startsWith("https://");
 }
 
 const STALE_MS = 10 * 60 * 1000;
@@ -43,7 +44,8 @@ export function usePrefetchedShareCard(enabled: boolean) {
 
   const start = useCallback((prefetch: boolean): Promise<Result> => {
     const promise = mutateRef.current({ prefetch }).then(async (res) => {
-      if (needsWarm(res.imageUrl)) await warmOgImageNow(res.imageUrl, WARM_DYNAMIC_MAP_TIMEOUT_MS);
+      const og = res.ogImageUrl ?? res.imageUrl;
+      if (needsWarm(og)) await warmOgImageNow(og, WARM_DYNAMIC_MAP_TIMEOUT_MS);
       return res;
     });
     const entry = { promise, at: Date.now() };
