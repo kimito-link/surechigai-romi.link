@@ -9,9 +9,26 @@
  * - enabled が false→true になるたびに作り直す（チェックインのたびに新しい場所）
  * - 作ってから STALE_MS を過ぎたものは使わず、押した時点で作り直す
  * - 先回りが失敗していたら、押した時点でもう一度作る
+ * - 先回りはサーバーに prefetch を伝え、地図の描画を最後まで待ってもらう（文字カードにしない）
+ * - 地図が保存できず og:image が /api/og のままなら、X を開く前に温める
  */
 import { useCallback, useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
+import { warmOgImageNow } from "@/hooks/use-warm-og-image";
+
+/**
+ * 保存済み（Blob）の地図が間に合わず、og:image が /api/og の地図URLそのものになったとき、
+ * X を開く前にこちらから一度取得して CDN に載せる。下書きでカードが出るのに間に合わせるため。
+ */
+const WARM_DYNAMIC_MAP_TIMEOUT_MS = 8000;
+/**
+ * 押したときに待つ上限。先回り中のカード（地図を最後まで待つ）を受け取ることがあるので、
+ * 通常の共有タイムアウト（8秒）より長くする。地図なしのカードで投稿されるより、少し待つ方がよい。
+ */
+export const SHARE_CARD_TAKE_TIMEOUT_MS = 30_000;
+function needsWarm(imageUrl: string | null | undefined): boolean {
+  return !!imageUrl && imageUrl.includes("/api/og");
+}
 
 const STALE_MS = 10 * 60 * 1000;
 
@@ -24,8 +41,11 @@ export function usePrefetchedShareCard(enabled: boolean) {
   type Result = Awaited<ReturnType<typeof mutation.mutateAsync>>;
   const cacheRef = useRef<Prefetched<Result> | null>(null);
 
-  const start = useCallback((): Promise<Result> => {
-    const promise = mutateRef.current();
+  const start = useCallback((prefetch: boolean): Promise<Result> => {
+    const promise = mutateRef.current({ prefetch }).then(async (res) => {
+      if (needsWarm(res.imageUrl)) await warmOgImageNow(res.imageUrl, WARM_DYNAMIC_MAP_TIMEOUT_MS);
+      return res;
+    });
     const entry = { promise, at: Date.now() };
     cacheRef.current = entry;
     // 失敗した先回りは捨てる（押した時点で作り直す）。未処理の reject も防ぐ。
@@ -40,14 +60,14 @@ export function usePrefetchedShareCard(enabled: boolean) {
       cacheRef.current = null;
       return;
     }
-    void start().catch(() => undefined);
+    void start(true).catch(() => undefined);
   }, [enabled, start]);
 
   /** シェアを押したときに呼ぶ。先回りで作ったカードがあればそれを、無ければ今作る。 */
   const take = useCallback((): Promise<Result> => {
     const cached = cacheRef.current;
     if (cached && Date.now() - cached.at < STALE_MS) return cached.promise;
-    return start();
+    return start(false);
   }, [start]);
 
   return { take };

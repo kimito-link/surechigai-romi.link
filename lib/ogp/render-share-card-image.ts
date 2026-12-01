@@ -1,60 +1,23 @@
 /**
- * 1200x630 の共有カードをその場で描く。
+ * 1200x630 の共有カード（地図）を用意する。
  *
- * 2026-11-14: 地図入りカードに戻した。
- *   2026-10-24 の凍結カード化（023b405）で、カードが「紺の背景に地名だけ」になっていた。
- *   りんくさんの求める X のカードは「地図＋場所」なので、mapImageUrl（/api/og。座標は
- *   公開用に丸め済み）があれば、その地図画像を JPEG にして使う。
- *   取れない・遅いときだけ、下の文字だけのカードに落とす。
- * 失敗したら null。呼び出し側が都道府県の静的画像に落とす。
+ * ★この仕様は変えない（りんくさん 2026-12-01。CLAUDE.md「X 共有カード（OGP）の仕様」）:
+ *   カードは /api/og が描く「地図全面＋ピン＋『〇〇にいるよ』の白ラベル＋左上のアプリ名バッジ」。
+ *   ここではその画像を取ってきて JPEG（300KB 以下）にし、Blob に凍結するだけ。
+ *
+ * 経緯: 2026-10-24（023b405）に「紺の背景に地名だけ」の文字カードが入り、#119 で地図に戻した後も
+ *   地図の取得が4秒を超えると文字カードに落ちていた（2026-12-01 の /s/YgK3MvrGsXcz で再発）。
+ *   文字カードは廃止。地図が取れなければ null を返し、呼び出し側が /api/og の地図URLそのものを
+ *   og:image にする。
  */
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { renderAsync } from "@resvg/resvg-js";
 import sharp from "sharp";
 import type { ShareCardImage, ShareCardRenderInput } from "./create-share-card.js";
 import { SHARE_CARD_MAX_IMAGE_BYTES } from "./create-share-card.js";
 
-const FONT_PATH = join(dirname(fileURLToPath(import.meta.url)), "fonts", "NotoSansJP-Bold.ttf");
-/** この woff の name テーブル上のファミリー名（Noto Sans JP の 700 インスタンス）。 */
-const FONT_FAMILY = "Noto Sans JP Thin";
 const WIDTH = 1200;
 const HEIGHT = 630;
-const RENDER_TIMEOUT_MS = 2500;
-/** /api/og はキャッシュが無いと 2〜5 秒かかる（2026-11-14 実測）。これを超えたら文字カードへ。 */
-const MAP_FETCH_TIMEOUT_MS = 4000;
-
-function escXml(value: string): string {
-  return value.replace(/[&<>"']/g, (ch) => {
-    if (ch === "&") return "&amp;";
-    if (ch === "<") return "&lt;";
-    if (ch === ">") return "&gt;";
-    if (ch === '"') return "&quot;";
-    return "&apos;";
-  });
-}
-
-function placeFontSize(label: string): number {
-  if (label.length >= 16) return 52;
-  if (label.length >= 12) return 64;
-  if (label.length >= 9) return 76;
-  return 88;
-}
-
-export function buildShareCardSvg(label: string | null): string {
-  const place = escXml(label && label.trim() ? label.trim() : "日本のどこか");
-  const size = placeFontSize(label && label.trim() ? label.trim() : "日本のどこか");
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<svg width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" xmlns="http://www.w3.org/2000/svg">
-  <rect width="${WIDTH}" height="${HEIGHT}" fill="#00427B"/>
-  <rect x="0" y="0" width="18" height="${HEIGHT}" fill="#E3C268"/>
-  <text x="72" y="150" fill="#E3C268" font-size="36" font-family="${FONT_FAMILY}" font-weight="700">君斗りんくのすれ違ひ通信</text>
-  <text x="72" y="340" fill="#FFFFFF" font-size="${size}" font-family="${FONT_FAMILY}" font-weight="700">${place}</text>
-  <text x="72" y="430" fill="#FFFFFF" font-size="44" font-family="${FONT_FAMILY}" font-weight="700">にいるよ</text>
-  <text x="72" y="560" fill="#D6E4F0" font-size="32" font-family="${FONT_FAMILY}" font-weight="700">キミの現在地を刻む</text>
-</svg>`;
-}
+/** /api/og はキャッシュが無いと 2〜5 秒かかる（2026-11-14 / 12-01 実測）。押した時点で作るときの上限。 */
+const MAP_FETCH_TIMEOUT_MS = 5500;
 
 async function compressPng(png: Uint8Array): Promise<ShareCardImage | null> {
   let quality = 72;
@@ -65,15 +28,6 @@ async function compressPng(png: Uint8Array): Promise<ShareCardImage | null> {
   }
   if (jpeg.length > SHARE_CARD_MAX_IMAGE_BYTES) return null;
   return { body: jpeg, contentType: "image/jpeg" };
-}
-
-let fontReady = false;
-
-function assertBundledFont(): void {
-  if (fontReady) return;
-  // フォントファイルを関数バンドルの追跡対象にする（中身は resvg がパスから読む）。
-  readFileSync(FONT_PATH);
-  fontReady = true;
 }
 
 /** /api/og が描いた地図カードを取ってきて JPEG（300KB 以下）にする。失敗は null。 */
@@ -106,30 +60,9 @@ export async function fetchMapCardImage(
 export async function renderShareCardImage(
   input: ShareCardRenderInput,
 ): Promise<ShareCardImage | null> {
-  if (input.mapImageUrl) {
-    const map = await fetchMapCardImage(input.mapImageUrl);
-    if (map) return map;
-  }
-  try {
-    assertBundledFont();
-    const svg = buildShareCardSvg(input.label);
-    const rendered = await renderAsync(
-      svg,
-      {
-        font: {
-          fontFiles: [FONT_PATH],
-          loadSystemFonts: false,
-          defaultFontFamily: FONT_FAMILY,
-          sansSerifFamily: FONT_FAMILY,
-        },
-        fitTo: { mode: "width", value: WIDTH },
-        background: "#00427B",
-        textRendering: 1,
-      },
-      AbortSignal.timeout(RENDER_TIMEOUT_MS),
-    );
-    return await compressPng(rendered.asPng());
-  } catch {
-    return null;
-  }
+  // 文字だけのカード（紺の背景に地名）は描かない（2026-12-01。りんくさんの指示:
+  // カードは必ず地図＋場所）。地図が取れなければ null を返し、呼び出し側が
+  // /api/og の地図URLそのものを og:image にする。
+  if (!input.mapImageUrl) return null;
+  return fetchMapCardImage(input.mapImageUrl, fetch, input.mapTimeoutMs ?? MAP_FETCH_TIMEOUT_MS);
 }
