@@ -7,7 +7,7 @@
 
 import { View, Text, Pressable, StyleSheet, Platform } from "react-native";
 import Animated, { useSharedValue, useAnimatedStyle, withSequence, withTiming } from "react-native-reanimated";
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { color, palette, contentMaxWidth, borderRadius, spacing } from "@/theme/tokens";
 import { LazyPrecisionTileMap } from "@/lib/lazy-heavy-components";
@@ -33,6 +33,8 @@ type CheckinSuccessPanelProps = {
   /** Instagram 用にリンクをコピー（未指定なら導線を出さない） */
   onCopyInstagram?: () => void;
   isSharing: boolean;
+  /** 「X でシェアするとこう見える」プレビュー（シェアボタンの直前に出す） */
+  sharePreview?: ReactNode;
 };
 
 export function CheckinSuccessPanel({
@@ -49,6 +51,7 @@ export function CheckinSuccessPanel({
   onShare,
   onCopyInstagram,
   isSharing,
+  sharePreview,
 }: CheckinSuccessPanelProps) {
   const focusScale = useSharedValue(0.9);
 
@@ -114,6 +117,8 @@ export function CheckinSuccessPanel({
       ) : (
         <Text style={styles.encounterLine}>まだ誰も… あなたの軌跡が誰かの封筒になります</Text>
       )}
+
+      {sharePreview}
 
       <View style={styles.exitRow}>
         <Pressable

@@ -692,6 +692,15 @@
         "components/molecules/app-download-cta.tsx",
         "components/post/post-guest-screen.tsx"
       ]
+    },
+    {
+      "at": "2026-12-01T10:15:17.597Z",
+      "responsibility": "x-share-post-preview",
+      "decision": "ESTABLISH_REHOME",
+      "canonicalSource": "components/share/x-share-preview.tsx",
+      "scopePaths": [
+        "components/share/x-share-preview.tsx"
+      ]
     }
   ]
 }
