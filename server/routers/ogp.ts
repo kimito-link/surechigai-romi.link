@@ -262,7 +262,9 @@ export const ogpRouter = router({
    * 描画・Blob・DBのどれが失敗しても静的画像のURLを返し、共有自体は止めない。
    * 番地・郵便番号・生座標はカードにも外部サービスにも渡さない。
    */
-  createShareCard: protectedProcedure.mutation(async ({ ctx }) => {
+  createShareCard: protectedProcedure
+    .input(z.object({ prefetch: z.boolean().optional() }).optional())
+    .mutation(async ({ ctx, input: options }) => {
     const db = await getDb();
     let address: string | null = null;
     let area: string | null = null;
@@ -305,7 +307,15 @@ export const ogpRouter = router({
       }
     }
     return createFrozenShareCard(
-      { userId: ctx.user.id, address, area, prefecture, handle, mapImageUrl },
+      {
+        userId: ctx.user.id,
+        address,
+        area,
+        prefecture,
+        handle,
+        mapImageUrl,
+        prefetch: options?.prefetch === true,
+      },
       {
         renderImage: async (input) => {
           try {

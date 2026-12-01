@@ -16,7 +16,13 @@ import { resolveShareDetailedPlace } from "./share-meta.js";
  * 空タブを見たまま待たせない。クライアントの共有タイムアウト（8秒）より短く切る。
  * 地図カードの描画（/api/og、実測 2〜5 秒）を待てるよう 6.5 秒にしている（2026-11-14）。
  */
-export const SHARE_CARD_BUDGET_MS = 6500;
+export const SHARE_CARD_BUDGET_MS = 7000;
+/**
+ * 先回り（チェックイン完了・マイページ表示の時点）で作るときの予算。
+ * ユーザーはまだ待っていないので、地図の描画を最後まで待つ（tRPC 関数の上限 30 秒の内側）。
+ */
+export const SHARE_CARD_PREFETCH_BUDGET_MS = 20000;
+export const SHARE_CARD_PREFETCH_MAP_TIMEOUT_MS = 16000;
 export const SHARE_CARD_MAX_IMAGE_BYTES = 300 * 1024;
 
 export type ShareCardRenderInput = {
@@ -26,6 +32,8 @@ export type ShareCardRenderInput = {
    * あれば地図カードを優先し、取れなければ文字だけのカードに落とす。
    */
   mapImageUrl?: string | null;
+  /** 地図の取得を待つ上限。先回りのときだけ長くする。 */
+  mapTimeoutMs?: number;
 };
 
 export type ShareCardImage = {
@@ -41,6 +49,8 @@ export type FrozenShareCardInput = {
   handle?: string | null;
   /** 地図入りカードの描画元（/api/og。正確な座標のまま）。 */
   mapImageUrl?: string | null;
+  /** 先回りで作る（ユーザーを待たせていない）。地図の描画を長めに待つ。 */
+  prefetch?: boolean;
 };
 
 export type ShareCardRow = {
@@ -104,7 +114,8 @@ export async function createFrozenShareCard(
   deps: FrozenShareCardDeps,
 ): Promise<FrozenShareCardResult> {
   const origin = deps.origin ?? APP_ORIGIN;
-  const budgetMs = deps.budgetMs ?? SHARE_CARD_BUDGET_MS;
+  const budgetMs =
+    deps.budgetMs ?? (input.prefetch ? SHARE_CARD_PREFETCH_BUDGET_MS : SHARE_CARD_BUDGET_MS);
   const now = deps.now ?? Date.now;
   const started = now();
   const remaining = () => Math.max(0, budgetMs - (now() - started));
@@ -138,7 +149,11 @@ export async function createFrozenShareCard(
   const mapImageUrl =
     input.mapImageUrl && input.mapImageUrl.startsWith("https://") ? input.mapImageUrl : null;
   const drawn = await withDeadline(
-    deps.renderImage({ label: areaText, mapImageUrl }),
+    deps.renderImage({
+      label: areaText,
+      mapImageUrl,
+      ...(input.prefetch ? { mapTimeoutMs: SHARE_CARD_PREFETCH_MAP_TIMEOUT_MS } : {}),
+    }),
     remaining(),
   );
   let image = fitsBudget(drawn) ? drawn : null;
@@ -157,6 +172,11 @@ export async function createFrozenShareCard(
       rendered = true;
     }
   }
+
+  // 保存済みの地図が用意できなかったら、/api/og の地図URLそのものを og:image にする。
+  // 都道府県の静的画像や文字カードにはしない（カードはいつも地図＋場所。2026-12-01）。
+  // クライアントはこの URL を X を開く前に温める（CDN に載せて下書きに間に合わせる）。
+  if (!rendered && mapImageUrl) imageUrl = mapImageUrl;
 
   const fallbackResult = (): FrozenShareCardResult => ({
     id: fallbackId,

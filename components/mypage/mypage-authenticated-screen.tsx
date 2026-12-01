@@ -22,7 +22,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useTutorial } from "@/lib/tutorial-context";
 import { useOnboarding } from "@/features/onboarding/hooks/useOnboarding";
 import { trpc } from "@/lib/trpc";
-import { usePrefetchedShareCard } from "@/hooks/use-prefetched-share-card";
+import { SHARE_CARD_TAKE_TIMEOUT_MS, usePrefetchedShareCard } from "@/hooks/use-prefetched-share-card";
 import { color } from "@/theme/tokens";
 import { navigate, openTwitterShare } from "@/lib/navigation";
 import {
@@ -234,7 +234,7 @@ export function MypageAuthenticatedScreen() {
     }
     try {
       // タイムアウト必須: 「遅い」だけだと catch に来ず空タブが about:blank のまま残る
-      const res = await withShareTimeout(takeShareCard());
+      const res = await withShareTimeout(takeShareCard(), SHARE_CARD_TAKE_TIMEOUT_MS);
       const areaLabel = res.areaLabel ?? undefined;
       const shared = await shareMyLocation(res.url, areaLabel, {
         popup: sharePopup,

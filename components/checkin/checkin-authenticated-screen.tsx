@@ -45,7 +45,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { getAuthToken } from "@/lib/auth-token";
 import { sendHubSummary } from "@/lib/kimito-link-urls";
 import { trpc } from "@/lib/trpc";
-import { usePrefetchedShareCard } from "@/hooks/use-prefetched-share-card";
+import { SHARE_CARD_TAKE_TIMEOUT_MS, usePrefetchedShareCard } from "@/hooks/use-prefetched-share-card";
 import { color, palette, contentMaxWidth, CHECKIN_STICKY_DOCK_HEIGHT, CHECKIN_MOBILE_WEB_CHROME } from "@/theme/tokens";
 import { computeCheckinScrollBottomInset } from "@/lib/layout/responsive-layout";
 import type { TrailPoint } from "@/lib/map/tile-geo";
@@ -178,7 +178,7 @@ export default function CheckinAuthenticatedScreen() {
     try {
       // タイムアウト必須: 失敗ではなく「遅い」だけだと catch に来ず、
       // 空タブが about:blank のまま永久に残る。
-      const res = await withShareTimeout(takeShareCard());
+      const res = await withShareTimeout(takeShareCard(), SHARE_CARD_TAKE_TIMEOUT_MS);
       const areaLabel =
         res.areaLabel ?? checkinMunicipality ?? checkinPrefecture ?? undefined;
       const shared = await shareMyLocation(res.url, areaLabel, {
@@ -212,7 +212,7 @@ export default function CheckinAuthenticatedScreen() {
     if (shareInFlightRef.current) return;
     shareInFlightRef.current = true;
     try {
-      const res = await withShareTimeout(takeShareCard());
+      const res = await withShareTimeout(takeShareCard(), SHARE_CARD_TAKE_TIMEOUT_MS);
       const areaLabel =
         res.areaLabel ?? checkinMunicipality ?? checkinPrefecture ?? undefined;
       const copied = await copyShareLinkForInstagram(res.url, areaLabel);
