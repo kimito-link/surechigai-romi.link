@@ -11,6 +11,14 @@ export function nearbyRideOpenUrl(campaign = "checkin"): string {
 export const NEARBY_RIDE_OPEN_URL = nearbyRideOpenUrl("checkin");
 
 /**
+ * その場所の近くを Google マップで検索する URL（API 不使用＝料金0円）。
+ * 評価・口コミは Google の画面で見てもらう。座標は丸めない（場所は正確に出す方針）。
+ */
+export function googleMapsNearbyUrl(lat: number, lng: number, query = "グルメ"): string {
+  return `https://www.google.com/maps/search/${encodeURIComponent(query)}/@${lat},${lng},17z`;
+}
+
+/**
  * 中継APIに渡す座標の丸め（小数3桁 ≒ 約100m）。
  * 同じ場所の問い合わせを CDN で1分まとめられる（上流への負荷と費用を抑える）。徒歩の分数は1分程度しか変わらない。
  */

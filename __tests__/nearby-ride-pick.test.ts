@@ -53,3 +53,12 @@ describe("roundForNearby / NEARBY_RIDE_OPEN_URL", () => {
     expect(new URL(NEARBY_RIDE_OPEN_URL).searchParams.get("utm_source")).toBe("surechigai");
   });
 });
+
+describe("googleMapsNearbyUrl", () => {
+  it("座標を丸めずに Google マップの検索 URL を作る", async () => {
+    const { googleMapsNearbyUrl } = await import("@/lib/nearby-ride/types");
+    const url = googleMapsNearbyUrl(36.238123, 137.972456);
+    expect(url.startsWith("https://www.google.com/maps/search/")).toBe(true);
+    expect(url).toContain("@36.238123,137.972456,17z");
+  });
+});

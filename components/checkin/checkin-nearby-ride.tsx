@@ -14,7 +14,7 @@ import { View, Text, Pressable, StyleSheet } from "react-native";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { color, palette, contentMaxWidth, borderRadius, spacing } from "@/theme/tokens";
 import { useNearbyRide } from "@/hooks/use-nearby-ride";
-import { nearbyRideOpenUrl, NEARBY_RIDE_SITE, type NearbyRideItem } from "@/lib/nearby-ride/types";
+import { googleMapsNearbyUrl, nearbyRideOpenUrl, NEARBY_RIDE_SITE, type NearbyRideItem } from "@/lib/nearby-ride/types";
 import { openExternalUrl } from "@/lib/navigation/external-links";
 import { shareToTwitter, prepareSharePopup } from "@/lib/share";
 
@@ -109,6 +109,15 @@ export function CheckinNearbyRide({
         >
           <MaterialIcons name="map" size={16} color={color.textOnAccent} />
           <Text style={styles.buttonPrimaryText}>地図で全部見る</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => void openExternalUrl(googleMapsNearbyUrl(lat, lng))}
+          style={({ pressed }) => [styles.button, styles.buttonGhost, pressed && styles.pressed]}
+          accessibilityRole="link"
+          testID={`${testID}-google-food`}
+        >
+          <MaterialIcons name="restaurant" size={16} color={color.accentPrimary} />
+          <Text style={styles.buttonGhostText}>近くのおいしい店（Google マップ）</Text>
         </Pressable>
         {isEmpty ? null : (
         <Pressable
