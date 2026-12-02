@@ -701,6 +701,38 @@
       "scopePaths": [
         "components/share/x-share-preview.tsx"
       ]
+    },
+    {
+      "at": "2026-12-02T14:57:09.650Z",
+      "responsibility": "river-camera-data-and-nearest-api",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "lib/live-camera/river-camera.ts",
+        "lib/live-camera/river-cameras-data.ts",
+        "scripts/build-river-cameras-lite.mjs",
+        "api/river-cameras.ts",
+        "hooks/use-river-cameras.ts"
+      ]
+    },
+    {
+      "at": "2026-12-02T14:57:09.802Z",
+      "responsibility": "river-camera-map-pins-and-sheet",
+      "decision": "LOCAL",
+      "canonicalSource": "components/map/footprint-sheet.tsx",
+      "scopePaths": [
+        "components/map/river-camera-pins.tsx",
+        "components/map/river-camera-sheet.tsx"
+      ]
+    },
+    {
+      "at": "2026-12-02T14:58:11.645Z",
+      "responsibility": "river-camera-tests",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/river-camera.test.ts"
+      ]
     }
   ]
 }
