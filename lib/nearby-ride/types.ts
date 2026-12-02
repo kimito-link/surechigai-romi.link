@@ -5,7 +5,10 @@
 export const NEARBY_RIDE_SITE = "https://nearby-ride-map.vercel.app";
 
 /** 「地図で全部見る」の行き先。流入元が分かるよう utm を付ける（nearby-ride-map 側で inbound として計測） */
-export const NEARBY_RIDE_OPEN_URL = `${NEARBY_RIDE_SITE}/?utm_source=surechigai&utm_medium=referral&utm_campaign=checkin`;
+export function nearbyRideOpenUrl(campaign = "checkin"): string {
+  return `${NEARBY_RIDE_SITE}/?utm_source=surechigai&utm_medium=referral&utm_campaign=${encodeURIComponent(campaign)}`;
+}
+export const NEARBY_RIDE_OPEN_URL = nearbyRideOpenUrl("checkin");
 
 /**
  * 中継APIに渡す座標の丸め（小数3桁 ≒ 約100m）。
