@@ -116,7 +116,6 @@ export function CheckinNearbyRide({
           accessibilityRole="link"
           testID={`${testID}-google-food`}
         >
-          <MaterialIcons name="restaurant" size={16} color={color.accentPrimary} />
           <Text style={styles.buttonGhostText}>近くのおいしい店（Google マップ）</Text>
         </Pressable>
         {isEmpty ? null : (
