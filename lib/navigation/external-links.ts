@@ -57,6 +57,9 @@ const ALLOWED_EXTERNAL_DOMAINS = [
   // 姉妹サービス「近くの乗りもの・トイレ」（チェックイン後の「地図で全部見る」）。
   // components/checkin/checkin-nearby-ride.tsx から開く。ここに無いと無言で false になる。
   "nearby-ride-map.vercel.app",
+  // Google マップ（同じ欄の「近くのおいしい店を Google マップで見る」）。
+  // Places API は使わずリンクだけ＝料金0円・規約の表示制限なし（2026-12-02）。
+  "www.google.com",
   // その他
   "line.me",
   // lin.ee は LINE 公式アカウントの短縮URL（友だち追加の流入経路つき）。
