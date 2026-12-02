@@ -6,10 +6,10 @@
  *   足あとのピンは「丸・紺/紫」。カメラは「角丸の四角・ティール（teal400）・白い縁・白いビデオカメラ」にして、
  *   形と色の両方で足あとと見分けられるようにする。押しやすいように hitSlop を広めに取る。
  */
-import { View, Text, Pressable, StyleSheet } from "react-native";
+import { Text, Pressable, StyleSheet } from "react-native";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { color } from "@/theme/tokens";
-import type { RiverCameraNear } from "@/lib/live-camera/river-camera";
+import { nearestOf, riverCameraChipLabel, type RiverCameraNear } from "@/lib/live-camera/river-camera";
 
 type Pixel = { x: number; y: number };
 
@@ -25,10 +25,20 @@ type Props = {
   onPress?: (camera: RiverCameraNear) => void;
 };
 
-export function RiverCameraPins({ cameras, project, width, height, onPress }: Props) {
-  const visible = cameras
+/** 画面内（ピンの大きさ分の余白込み）に入るカメラと、その画面上の位置。札の台数もこれで数える。 */
+export function visibleRiverCameras(
+  cameras: readonly RiverCameraNear[],
+  project: (point: { lat: number; lng: number }) => Pixel,
+  width: number,
+  height: number,
+): { camera: RiverCameraNear; pixel: Pixel }[] {
+  return cameras
     .map((camera) => ({ camera, pixel: project(camera) }))
     .filter(({ pixel }) => pixel.x >= -PIN && pixel.x <= width + PIN && pixel.y >= -PIN && pixel.y <= height + PIN);
+}
+
+export function RiverCameraPins({ cameras, project, width, height, onPress }: Props) {
+  const visible = visibleRiverCameras(cameras, project, width, height);
 
   return (
     <>
@@ -54,14 +64,35 @@ export function RiverCameraPins({ cameras, project, width, height, onPress }: Pr
   );
 }
 
-/** 地図の右上（ズームの下）に出す「ライブカメラ N台」。0台なら出さない。 */
-export function RiverCameraCountChip({ count }: { count: number }) {
-  if (count <= 0) return null;
+/**
+ * 地図の右上（ズームの下）の札。押すといちばん近いカメラのシートを開く。
+ * 画面内にピンがあれば「ライブカメラ N台」、なければ「最寄りのライブカメラ 356m」。0台なら出さない。
+ */
+export function RiverCameraCountChip({
+  cameras,
+  visibleCount,
+  onPress,
+}: {
+  cameras: readonly RiverCameraNear[];
+  visibleCount: number;
+  onPress?: (camera: RiverCameraNear) => void;
+}) {
+  const label = riverCameraChipLabel(cameras, visibleCount);
+  const nearest = nearestOf(cameras);
+  if (!label || !nearest) return null;
   return (
-    <View pointerEvents="none" style={styles.chip} testID="river-camera-count">
+    <Pressable
+      onPress={onPress ? () => onPress(nearest) : undefined}
+      disabled={!onPress}
+      hitSlop={HIT_SLOP}
+      style={({ pressed }) => [styles.chip, pressed && { opacity: 0.75 }]}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}。押すと${nearest.name}を開きます`}
+      testID="river-camera-count"
+    >
       <MaterialIcons name="videocam" size={14} color={color.teal500} />
-      <Text style={styles.chipText}>ライブカメラ {count}台</Text>
-    </View>
+      <Text style={styles.chipText}>{label}</Text>
+    </Pressable>
   );
 }
 

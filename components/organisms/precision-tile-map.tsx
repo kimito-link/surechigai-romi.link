@@ -30,7 +30,7 @@ import {
 } from "@/lib/map/tile-geo";
 // ★座標の有限性は既存の正本を使う（依存ゼロのモジュール。h3-js を巻き込まない）。
 import { assertFiniteLatLng } from "@/modules/encounter/core/lat-lng";
-import { RiverCameraPins, RiverCameraCountChip } from "@/components/map/river-camera-pins";
+import { RiverCameraPins, RiverCameraCountChip, visibleRiverCameras } from "@/components/map/river-camera-pins";
 import { RIVER_MAP_ATTRIBUTION_SHORT, type RiverCameraNear } from "@/lib/live-camera/river-camera";
 
 export {
@@ -492,7 +492,13 @@ const MAX_ZOOM = 19;
         </View>
       )}
 
-      <RiverCameraCountChip count={cameras?.length ?? 0} />
+      {cameras && cameras.length > 0 ? (
+        <RiverCameraCountChip
+          cameras={cameras}
+          visibleCount={visibleRiverCameras(cameras, (p) => projectPoint(p, topLeft, zoom), mapWidth, mapHeight).length}
+          onPress={onCameraPress}
+        />
+      ) : null}
 
       <Text pointerEvents="none" style={styles.mapAttribution}>
         © OpenStreetMap contributors

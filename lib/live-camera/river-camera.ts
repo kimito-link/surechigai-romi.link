@@ -143,6 +143,31 @@ export function formatDistance(m: number): string {
   return `${(m / 1000).toFixed(m < 10_000 ? 1 : 0)}km`;
 }
 
+/**
+ * 地図の右上の札の文言。
+ * 初期ズーム（18）では画面の幅が数百mしかなく、近い40台の多くは画面の外になる。
+ * 画面内にピンが1本以上あれば「ライブカメラ N台」、1本もなければ最寄りの距離を出す
+ * （「40台」とだけ出てピンが見えない、を作らない）。カメラが無ければ null。
+ */
+export function riverCameraChipLabel(
+  cameras: readonly Pick<RiverCameraNear, "distanceM">[],
+  visibleCount: number,
+): string | null {
+  if (cameras.length === 0) return null;
+  if (visibleCount > 0) return `ライブカメラ ${visibleCount}台`;
+  const nearest = Math.min(...cameras.map((c) => c.distanceM));
+  return `最寄りのライブカメラ ${formatDistance(nearest)}`;
+}
+
+/** 札を押したときに開く、いちばん近いカメラ（同じ距離は id 順） */
+export function nearestOf<T extends Pick<RiverCameraNear, "id" | "distanceM">>(cameras: readonly T[]): T | null {
+  let best: T | null = null;
+  for (const c of cameras) {
+    if (!best || c.distanceM < best.distanceM || (c.distanceM === best.distanceM && c.id < best.id)) best = c;
+  }
+  return best;
+}
+
 // ---------------------------------------------------------------------------
 // 軽量データ（タブ区切り）の読み書き
 // ---------------------------------------------------------------------------

@@ -19,6 +19,8 @@ import {
   decodeRiverCameras,
   encodeRiverCameraRow,
   formatDistance,
+  riverCameraChipLabel,
+  nearestOf,
   type RiverCamera,
 } from "@/lib/live-camera/river-camera";
 import { RIVER_CAMERAS_COMPACT } from "@/lib/live-camera/river-cameras-data";
@@ -107,6 +109,40 @@ describe("nearestRiverCameras", () => {
   it("座標は約1kmに丸める", () => {
     expect(roundForRiverCameras(36.123456)).toBe(36.12);
     expect(roundForRiverCameras(138.987)).toBe(138.99);
+  });
+});
+
+describe("地図の札", () => {
+  const near = [
+    { id: "b", distanceM: 1234 },
+    { id: "a", distanceM: 356 },
+    { id: "c", distanceM: 356 },
+  ];
+
+  it("画面内にピンが無ければ最寄りの距離を出す（「40台」だけ出てピンが見えない、を作らない）", () => {
+    expect(riverCameraChipLabel(near, 0)).toBe("最寄りのライブカメラ 356m");
+    expect(riverCameraChipLabel([{ distanceM: 1234 }], 0)).toBe("最寄りのライブカメラ 1.2km");
+  });
+
+  it("画面内にピンがあれば見えている台数を出す", () => {
+    expect(riverCameraChipLabel(near, 2)).toBe("ライブカメラ 2台");
+  });
+
+  it("カメラが無ければ出さない", () => {
+    expect(riverCameraChipLabel([], 0)).toBeNull();
+    expect(nearestOf([])).toBeNull();
+  });
+
+  it("押して開くのはいちばん近いカメラ（同じ距離は id 順）", () => {
+    expect(nearestOf(near)?.id).toBe("a");
+  });
+
+  it("札は押せる（pointerEvents none に戻さない）", () => {
+    const src = readFileSync(resolve(__dirname, "../components/map/river-camera-pins.tsx"), "utf8");
+    const chip = src.slice(src.indexOf("export function RiverCameraCountChip"));
+    expect(chip).toContain("<Pressable");
+    expect(chip).toContain("onPress(nearest)");
+    expect(chip).not.toContain('pointerEvents="none"');
   });
 });
 
