@@ -13,7 +13,8 @@ const BASE = process.env.DIFF_BASE || "origin/main";
 const HEAD = process.env.DIFF_HEAD || "HEAD";
 
 function sh(cmd) {
-  return execSync(cmd, { stdio: ["ignore", "pipe", "pipe"] }).toString("utf-8");
+  // maxBuffer: 既定の1MBだと大きなデータファイルを含む差分で ENOBUFS になり、判定前に落ちる（2026-12-03、PR #150）
+  return execSync(cmd, { stdio: ["ignore", "pipe", "pipe"], maxBuffer: 256 * 1024 * 1024 }).toString("utf-8");
 }
 
 function loadRules() {
