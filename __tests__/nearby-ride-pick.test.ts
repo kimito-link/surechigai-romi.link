@@ -69,3 +69,23 @@ describe("googleMapsNearbyUrl（コンビニ）", () => {
     expect(googleMapsNearbyUrl(35.6, 139.7, "コンビニ")).toContain(encodeURIComponent("コンビニ"));
   });
 });
+
+describe("トイレ情報（X で教える・見る）", () => {
+  it("下書き文に場所と3項目が入る", async () => {
+    const { toiletReportText } = await import("@/lib/nearby-ride/types");
+    const t = toiletReportText("港区赤坂");
+    expect(t).toContain("港区赤坂");
+    expect(t).toContain("借りられた");
+    expect(t).toContain("ウォシュレット");
+    expect(t).toContain("便座除菌");
+  });
+  it("X 検索 URL はハッシュタグと地名を含む", async () => {
+    const { toiletSearchUrl, TOILET_HASHTAG } = await import("@/lib/nearby-ride/types");
+    const q = new URL(toiletSearchUrl("港区")).searchParams.get("q");
+    expect(q).toBe(`#${TOILET_HASHTAG} 港区`);
+  });
+  it("場所の URL は座標を丸めない", async () => {
+    const { googleMapsPlaceUrl } = await import("@/lib/nearby-ride/types");
+    expect(googleMapsPlaceUrl(35.672345, 139.736789)).toContain("35.672345,139.736789");
+  });
+});
