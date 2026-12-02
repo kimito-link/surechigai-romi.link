@@ -53,6 +53,17 @@ function collectPrefCodes(node, out = new Set()) {
   return out;
 }
 
+/**
+ * カメラは1台1行で書く（字下げつきの整形だと 5MB を超え、リポの「5MB超の追跡ファイル」検査に掛かるため）。
+ * 差分は「どのカメラの行が変わったか」で読める。
+ */
+function formatOutput(out) {
+  const { cameras, ...head } = out;
+  const headJson = JSON.stringify(head, null, 2).replace(/\n}$/, '');
+  const rows = cameras.map((c) => `    ${JSON.stringify(c)}`).join(',\n');
+  return `${headJson},\n  "cameras": [\n${rows}\n  ]\n}\n`;
+}
+
 const KIND = { cctv: 'cctv', scam: 'simple' }; // simple = 簡易型河川監視カメラ
 
 async function main() {
@@ -93,7 +104,10 @@ async function main() {
             kind: KIND[key],
             owner: c.ownName ?? null,
             river: c.rvrNm ?? null,
-            sourcePage: `${ORIGIN}/kawabou/pc/tm?zm=15&itmkndCd=${key === 'cctv' ? 100 : 200}&scamId=${c.scamId}&ownCd=${c.ownCd}&sysCamId=${c.sysCamId}`,
+            // 観測所ページの URL はこの2つと kind・id から組み立てる（lib/live-camera/river-camera.ts の buildRiverSourcePage）。
+            // URL そのものを入れると一覧が 5MB を超えるので入れない。
+            ownCd: String(c.ownCd),
+            sysCamId: String(c.sysCamId),
           });
           n++;
         }
@@ -113,7 +127,7 @@ async function main() {
     cameras,
   };
   await mkdir(dirname(OUT), { recursive: true });
-  await writeFile(OUT, JSON.stringify(out, null, 2) + '\n', 'utf8');
+  await writeFile(OUT, formatOutput(out), 'utf8');
   console.error(`合計 ${cameras.length} 件 → ${OUT}`);
 }
 
