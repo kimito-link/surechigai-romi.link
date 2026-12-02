@@ -62,3 +62,10 @@ describe("googleMapsNearbyUrl", () => {
     expect(url).toContain("@36.238123,137.972456,17z");
   });
 });
+
+describe("googleMapsNearbyUrl（コンビニ）", () => {
+  it("検索語を差し替えられる", async () => {
+    const { googleMapsNearbyUrl } = await import("@/lib/nearby-ride/types");
+    expect(googleMapsNearbyUrl(35.6, 139.7, "コンビニ")).toContain(encodeURIComponent("コンビニ"));
+  });
+});

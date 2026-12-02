@@ -118,6 +118,14 @@ export function CheckinNearbyRide({
         >
           <Text style={styles.buttonGhostText}>近くのおいしい店（Google マップ）</Text>
         </Pressable>
+        <Pressable
+          onPress={() => void openExternalUrl(googleMapsNearbyUrl(lat, lng, "コンビニ"))}
+          style={({ pressed }) => [styles.button, styles.buttonGhost, pressed && styles.pressed]}
+          accessibilityRole="link"
+          testID={`${testID}-google-konbini`}
+        >
+          <Text style={styles.buttonGhostText}>近くのコンビニ（Google マップ）</Text>
+        </Pressable>
         {isEmpty ? null : (
         <Pressable
           onPress={onPost}
