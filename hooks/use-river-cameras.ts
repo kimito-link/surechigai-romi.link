@@ -10,8 +10,8 @@
  */
 // ★ストア版（ネイティブ）では相対パス "/api/..." が届かないので getApiBaseUrl() を前に付ける
 import { getApiBaseUrl } from "@/lib/api/config";
-import { useEffect, useState } from "react";
-import { roundForRiverCameras, type RiverCameraNear } from "@/lib/live-camera/river-camera";
+import { useEffect, useMemo, useState } from "react";
+import { roundForRiverCameras, withDistanceFrom, type RiverCameraNear } from "@/lib/live-camera/river-camera";
 
 const EMPTY: RiverCameraNear[] = [];
 
@@ -53,5 +53,14 @@ export function useRiverCameras(center: { lat: number; lng: number } | null | un
     };
   }, [lat, lng]);
 
-  return cameras;
+  // 距離は地図の本当の中心から測り直す（API の距離は丸めた地点から）
+  const exactLat = center?.lat;
+  const exactLng = center?.lng;
+  return useMemo(
+    () =>
+      cameras.length > 0 && Number.isFinite(exactLat) && Number.isFinite(exactLng)
+        ? withDistanceFrom(cameras, { lat: exactLat as number, lng: exactLng as number })
+        : cameras,
+    [cameras, exactLat, exactLng],
+  );
 }

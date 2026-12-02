@@ -21,6 +21,7 @@ import {
   formatDistance,
   riverCameraChipLabel,
   nearestOf,
+  withDistanceFrom,
   type RiverCamera,
 } from "@/lib/live-camera/river-camera";
 import { RIVER_CAMERAS_COMPACT } from "@/lib/live-camera/river-cameras-data";
@@ -104,6 +105,13 @@ describe("nearestRiverCameras", () => {
     const before = list.map((c) => c.id);
     nearestRiverCameras(list, 35, 138);
     expect(list.map((c) => c.id)).toEqual(before);
+  });
+
+  it("画面では地図の本当の中心から測り直して並べ直す（丸めた地点の距離を出さない）", () => {
+    const fromRounded = nearestRiverCameras(list, 36.0, 138.0);
+    const got = withDistanceFrom(fromRounded, { lat: 36.1, lng: 138.0 });
+    expect(got[0].id).toBe("b");
+    expect(got[0].distanceM).toBe(0);
   });
 
   it("座標は約1kmに丸める", () => {

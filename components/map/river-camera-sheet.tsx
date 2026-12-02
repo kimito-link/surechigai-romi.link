@@ -10,7 +10,7 @@
  * 見た目は足あとカード（footprint-sheet.tsx）に揃える。ネストカード禁止のため、シート自体が唯一のカード。
  */
 import { useState } from "react";
-import { View, Text, Pressable, StyleSheet, Modal, Image } from "react-native";
+import { View, Text, Pressable, StyleSheet, Modal, Image, useWindowDimensions } from "react-native";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { color, contentMaxWidth, borderRadius, spacing } from "@/theme/tokens";
 import { useLiveStream, formatLiveStreamLabel } from "@/hooks/use-live-stream";
@@ -34,6 +34,10 @@ export function RiverCameraSheet({ camera, onClose }: Props) {
   const { stream } = useLiveStream(camera?.prefecture, camera?.municipality);
   const [openFailed, setOpenFailed] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
+  // 画像は 4:3 で幅いっぱいにすると、横長の画面ではシートが画面の上にはみ出して名前が見えなくなる（2026-12-03 実画面）。
+  // 高さを画面の約4割までにし、幅もそれに合わせて縮める。
+  const { height: windowHeight } = useWindowDimensions();
+  const imageMaxHeight = Math.round(windowHeight * 0.38);
 
   if (!camera) return null;
 
@@ -72,14 +76,14 @@ export function RiverCameraSheet({ camera, onClose }: Props) {
           {camera.national ? (
             <View style={styles.imageBlock}>
               {imageFailed ? (
-                <View style={[styles.image, styles.imageFallback]}>
+                <View style={[styles.image, { maxHeight: imageMaxHeight, maxWidth: (imageMaxHeight * 4) / 3 }, styles.imageFallback]}>
                   <MaterialIcons name="videocam" size={28} color={color.textMuted} />
                   <Text style={styles.note}>画像を読み込めませんでした</Text>
                 </View>
               ) : (
                 <Image
                   source={{ uri: riverCameraImageUrl(camera.id) }}
-                  style={styles.image}
+                  style={[styles.image, { maxHeight: imageMaxHeight, maxWidth: (imageMaxHeight * 4) / 3 }]}
                   resizeMode="cover"
                   onError={() => setImageFailed(true)}
                   accessibilityLabel={`${camera.name}の現在の画像`}
@@ -180,6 +184,7 @@ const styles = StyleSheet.create({
   // 川の防災情報の画像は 4:3（640x480 など）
   image: {
     width: "100%",
+    alignSelf: "center",
     aspectRatio: 4 / 3,
     borderRadius: borderRadius.md,
     backgroundColor: color.surfaceAlt,

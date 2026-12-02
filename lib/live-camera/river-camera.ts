@@ -137,6 +137,19 @@ export function nearestRiverCameras(
     .slice(0, limit);
 }
 
+/**
+ * API は約1kmに丸めた地点からの距離を返すので、画面では地図の本当の中心から測り直して並べ直す。
+ * （丸めたままだと、目の前のカメラが「地図の中心から 500m」と出る。2026-12-03 実画面で確認）
+ */
+export function withDistanceFrom<T extends RiverCamera>(
+  cameras: readonly T[],
+  center: { lat: number; lng: number },
+): (T & { distanceM: number })[] {
+  return cameras
+    .map((c) => ({ ...c, distanceM: Math.round(distanceMeters(center.lat, center.lng, c.lat, c.lng)) }))
+    .sort((a, b) => a.distanceM - b.distanceM || a.id.localeCompare(b.id));
+}
+
 /** 「1.2km」「850m」 */
 export function formatDistance(m: number): string {
   if (m < 1000) return `${Math.round(m)}m`;
