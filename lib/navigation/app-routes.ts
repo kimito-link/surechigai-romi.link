@@ -227,9 +227,15 @@ export const navigate = {
     router.push(STATIC_ROUTES.SPECIAL_THANKS as never);
   },
 
-  toPremium: () => {
+  /** entry は課金ファネルの入口（modules/encounter/core/funnel.ts の FUNNEL_ENTRIES）。 */
+  toPremium: (entry?: string) => {
     console.log("[Navigation] Navigating to premium");
-    router.push(STATIC_ROUTES.PREMIUM as never);
+    // onPress に直接渡されるとイベントが入ってくるので、文字列のときだけ付ける
+    const href =
+      typeof entry === "string"
+        ? `${STATIC_ROUTES.PREMIUM}?entry=${encodeURIComponent(entry)}`
+        : STATIC_ROUTES.PREMIUM;
+    router.push(href as never);
   },
 
   /** 年間ふり返り（app/review.tsx） */

@@ -6,11 +6,10 @@
  * （計測の失敗で利用者の操作を止めない）。
  */
 import { z } from "zod";
-import { sql } from "drizzle-orm";
 import { publicProcedure, router } from "../_core/trpc.js";
 import { getDb } from "../db/connection.js";
-import { funnelDaily } from "../../drizzle/schema/index.js";
-import { funnelDayJst, normalizeFunnelEvent } from "../../modules/encounter/core/funnel.js";
+import { recordFunnelEvent } from "../db/funnel.js";
+import { normalizeFunnelEvent } from "../../modules/encounter/core/funnel.js";
 
 export const funnelRouter = router({
   track: publicProcedure
@@ -26,13 +25,7 @@ export const funnelRouter = router({
       try {
         const db = await getDb();
         if (!db) return { ok: true as const };
-        await db
-          .insert(funnelDaily)
-          .values({ day: funnelDayJst(), step: event.step, entry: event.entry, count: 1 })
-          .onConflictDoUpdate({
-            target: [funnelDaily.day, funnelDaily.step, funnelDaily.entry],
-            set: { count: sql`${funnelDaily.count} + 1` },
-          });
+        await recordFunnelEvent(db, event.step, event.entry);
       } catch {
         // 計測は best-effort。失敗しても利用者には影響させない。
       }

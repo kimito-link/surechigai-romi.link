@@ -22,6 +22,7 @@ import { ScreenContainer } from "@/components/organisms/screen-container";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { APP_ORIGIN } from "@/lib/site-urls";
 import { prepareSharePopup, closePreparedSharePopup, shareToTwitter, withShareTimeout } from "@/lib/share";
+import { trackFunnel } from "@/lib/funnel-track";
 import { buildYearReviewShareText, jstYear, type YearReview } from "@/modules/encounter/core/year-review";
 
 const MONTH_LABELS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
@@ -72,7 +73,6 @@ function ReviewBody() {
     Number.isInteger(parsed) && parsed >= FIRST_YEAR && parsed <= thisYear ? parsed : thisYear,
   );
   const query = trpc.zukan.yearReview.useQuery({ year });
-  const track = trpc.funnel.track.useMutation();
   const slugMutation = trpc.ogp.getOrCreateShareSlug.useMutation();
   const [sharing, setSharing] = useState(false);
   const tracked = useRef(false);
@@ -81,7 +81,7 @@ function ReviewBody() {
   useEffect(() => {
     if (tracked.current) return;
     tracked.current = true;
-    track.mutate({ step: "review_view", entry: typeof params.from === "string" ? params.from : "none" });
+    trackFunnel("review_view", typeof params.from === "string" ? params.from : undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -94,7 +94,7 @@ function ReviewBody() {
     const popup = Platform.OS === "web" ? prepareSharePopup() : null;
     try {
       const { slug } = await withShareTimeout(slugMutation.mutateAsync());
-      track.mutate({ step: "review_share", entry: "year_review" });
+      trackFunnel("review_share", "year_review");
       await shareToTwitter(buildYearReviewShareText(review), `${APP_ORIGIN}/u/${slug}`, ["すれ違ひ通信"], {
         popup,
       });
@@ -103,7 +103,7 @@ function ReviewBody() {
     } finally {
       setSharing(false);
     }
-  }, [review, sharing, slugMutation, track]);
+  }, [review, sharing, slugMutation]);
 
   const years: number[] = [];
   for (let y = thisYear; y >= FIRST_YEAR; y--) years.push(y);

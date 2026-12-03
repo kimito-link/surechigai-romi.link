@@ -21,14 +21,15 @@
  *
  * ★色は semantic の color を使う（palette 直参照はコントラスト検証の外に出るため避ける）。
  */
-import React, { useCallback } from "react";
+import React, { useCallback, useEffect } from "react";
 import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, Text, View } from "react-native";
-import { Link, Redirect, type Href } from "expo-router";
+import { Link, Redirect, useLocalSearchParams, type Href } from "expo-router";
 import Head from "expo-router/head";
 import { useAuth } from "@/hooks/use-auth";
 import { useLoginGuide } from "@/hooks/use-login-guide";
 import { PREMIUM_FEATURES, useIsPremium } from "@/lib/premium-features";
 import { useTrpcReady } from "@/lib/trpc-ready-context";
+import { trackFunnel } from "@/lib/funnel-track";
 import { color } from "@/theme/tokens";
 import { ScreenContainer } from "@/components/organisms/screen-container";
 
@@ -157,6 +158,19 @@ function PremiumScreenBody() {
     // RevenueCat 導入時にここで Purchases.purchasePackage / restorePurchases を呼ぶ。
   }, []);
 
+  // 課金ファネル: どの入口から来たか（/premium?entry=mypage_tile 等）。未知の値はサーバーが捨てる
+  const { entry } = useLocalSearchParams<{ entry?: string }>();
+  const funnelEntry = typeof entry === "string" ? entry : undefined;
+  useEffect(() => {
+    trackFunnel("paywall_view", funnelEntry);
+  }, [funnelEntry]);
+
+  /** 申し込みボタン。復元ボタンとは分けて「購入を始めた」だけを数える */
+  const onStartPurchase = useCallback(() => {
+    trackFunnel("checkout_start", funnelEntry);
+    onPurchase();
+  }, [funnelEntry, onPurchase]);
+
   const showNativePurchase = Platform.OS !== "web" && isAuthenticated;
 
   return (
@@ -259,7 +273,7 @@ function PremiumScreenBody() {
             </View>
           ) : (
             <Pressable
-              onPress={onPurchase}
+              onPress={onStartPurchase}
               disabled={!PURCHASE_AVAILABLE || isPremium}
               accessibilityRole="button"
               accessibilityState={{ disabled: !PURCHASE_AVAILABLE || isPremium }}
