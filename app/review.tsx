@@ -11,7 +11,8 @@
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Platform, Pressable, ScrollView, Text, View } from "react-native";
-import { useLocalSearchParams, router } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
+import { navigate } from "@/lib/navigation/app-routes";
 import Head from "expo-router/head";
 import { useAuth } from "@/hooks/use-auth";
 import { useLoginGuide } from "@/hooks/use-login-guide";
@@ -167,7 +168,7 @@ function EmptyState({ year }: { year: number }) {
         {year}年の足あとは、まだありません。今いる場所を記録すると、ここに一年分が積み上がっていきます。
       </Text>
       <Pressable
-        onPress={() => router.push("/(tabs)/checkin" as never)}
+        onPress={() => navigate.toCheckinTab()}
         style={({ pressed }) => [ctaStyle, pressed && { opacity: 0.8 }]}
         accessibilityRole="button"
       >
@@ -214,7 +215,7 @@ function ReviewContent({
           <Text style={ctaTextStyle}>{sharing ? "準備中…" : "Xでシェアする"}</Text>
         </Pressable>
         <Pressable
-          onPress={() => router.push("/(tabs)/map" as never)}
+          onPress={() => navigate.toMapTab()}
           style={({ pressed }) => [secondaryStyle, pressed && { opacity: 0.7 }]}
           accessibilityRole="button"
         >
