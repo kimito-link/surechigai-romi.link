@@ -20,6 +20,7 @@ describe("ネイティブのタブ外画面の戻るボタン", () => {
   it.each([
     ["app/premium.tsx"],
     ["app/special-thanks.tsx"],
+    ["app/review.tsx"],
     ["components/photo-import/photo-import-screen.tsx"],
   ])("%s は画面名を渡している", (file) => {
     const src = read(file);

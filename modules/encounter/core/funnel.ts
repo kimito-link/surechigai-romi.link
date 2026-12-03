@@ -10,6 +10,8 @@ export const FUNNEL_STEPS = [
   "signup",
   "first_checkin",
   "activated_3in7",
+  "review_view",
+  "review_share",
   "paywall_view",
   "checkout_start",
   "purchase",
