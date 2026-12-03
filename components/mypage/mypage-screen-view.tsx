@@ -528,7 +528,7 @@ export function MypageScreenView(props: MypageScreenViewProps) {
           */}
           {Platform.OS !== "ios" && (
           <Pressable
-            onPress={navigate.toPremium}
+            onPress={() => navigate.toPremium("mypage_tile")}
             style={({ pressed }) => [styles.menuItem, pressed && { opacity: 0.7 }]}
           >
             <MaterialIcons

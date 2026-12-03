@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  checkinFunnelSteps,
+  funnelStepForRevenueCatEvent,
   FUNNEL_ENTRIES,
   FUNNEL_STEPS,
   funnelDayJst,
@@ -46,5 +48,41 @@ describe("funnelDayJst", () => {
   it("UTC 15:00 以降は日本時間の翌日になる", () => {
     expect(funnelDayJst(new Date("2026-12-02T14:59:59Z"))).toBe("2026-12-02");
     expect(funnelDayJst(new Date("2026-12-02T15:00:00Z"))).toBe("2026-12-03");
+  });
+});
+
+describe("funnelStepForRevenueCatEvent", () => {
+  it("初回購入と解約だけ数える", () => {
+    expect(funnelStepForRevenueCatEvent("INITIAL_PURCHASE")).toBe("purchase");
+    expect(funnelStepForRevenueCatEvent("CANCELLATION")).toBe("cancel");
+  });
+  it("更新・復帰・返金・未知は数えない", () => {
+    for (const t of ["RENEWAL", "UNCANCELLATION", "PRODUCT_CHANGE", "EXPIRATION", "REFUND", "TEST", ""]) {
+      expect(funnelStepForRevenueCatEvent(t)).toBeNull();
+    }
+  });
+});
+
+describe("checkinFunnelSteps", () => {
+  const base = { checkinsTotal: 5, checkinsToday: 2, activeDaysInFirstWeek: 2, withinFirstWeek: true };
+  it("総数1で first_checkin", () => {
+    expect(checkinFunnelSteps({ ...base, checkinsTotal: 1, checkinsToday: 1, activeDaysInFirstWeek: 1 })).toEqual([
+      "first_checkin",
+    ]);
+  });
+  it("2回目以降は first_checkin を数えない", () => {
+    expect(checkinFunnelSteps({ ...base, checkinsTotal: 2 })).toEqual([]);
+  });
+  it("7日以内に3日目の1回目で activated_3in7", () => {
+    expect(checkinFunnelSteps({ ...base, checkinsToday: 1, activeDaysInFirstWeek: 3 })).toEqual(["activated_3in7"]);
+  });
+  it("同じ日の2回目では数え直さない", () => {
+    expect(checkinFunnelSteps({ ...base, checkinsToday: 2, activeDaysInFirstWeek: 3 })).toEqual([]);
+  });
+  it("4日目・7日を過ぎた後は数えない", () => {
+    expect(checkinFunnelSteps({ ...base, checkinsToday: 1, activeDaysInFirstWeek: 4 })).toEqual([]);
+    expect(checkinFunnelSteps({ ...base, checkinsToday: 1, activeDaysInFirstWeek: 3, withinFirstWeek: false })).toEqual(
+      [],
+    );
   });
 });

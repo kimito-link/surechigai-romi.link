@@ -15,6 +15,20 @@ export const config = {
   matcher: ["/u/:slug", "/s/:id"],
 };
 
+/** funnel.track を同じオリジンへ投げる（個人IDは送らない）。 */
+async function trackShareView(url: URL): Promise<void> {
+  try {
+    await fetch(new URL("/api/trpc/funnel.track", url).toString(), {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ json: { step: "share_view" } }),
+      signal: AbortSignal.timeout(800),
+    });
+  } catch {
+    // 計測は best-effort
+  }
+}
+
 export default async function middleware(request: Request): Promise<Response | undefined> {
   const url = new URL(request.url);
   const ua = request.headers.get("user-agent") ?? "";
@@ -23,6 +37,8 @@ export default async function middleware(request: Request): Promise<Response | u
   const shareCard = url.pathname.match(/^\/s\/([A-Za-z0-9]{1,16})$/);
   if (shareCard) {
     if (!isBot) {
+      // 課金ファネル: シェアカードを人間が開いた。待つのは最大 800ms で、失敗しても遷移は止めない
+      await trackShareView(url);
       // Response.redirect のヘッダは immutable なので、自前で組む。
       // ボット向けHTMLを人間に配らない。リダイレクト自体はキャッシュしない。
       return new Response(null, {

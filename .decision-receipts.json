@@ -770,6 +770,24 @@
       "scopePaths": [
         "__tests__/funnel-daily.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-03T02:41:17.998Z",
+      "responsibility": "funnel_daily へ書く唯一の口（router・webhook・upsertUser・checkIn が共用）。チェックイン後の段階判定は core の純関数を使う",
+      "decision": "REUSE",
+      "canonicalSource": "modules/encounter/core/funnel.ts",
+      "scopePaths": [
+        "server/db/funnel.ts"
+      ]
+    },
+    {
+      "at": "2026-12-03T02:41:18.121Z",
+      "responsibility": "画面側からファネルを送りっぱなしで数える。ゲストで tRPC Provider が遅れる経路があるのでフックでなく fetch",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "lib/funnel-track.ts"
+      ]
     }
   ]
 }
