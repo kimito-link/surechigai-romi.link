@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<!--
+  ひと目で分かる版の LP（2026-12-03 りんくさん「わけてだせるようにしたい」）。
+  世界観の LP（/lp/）はそのまま残し、こちらは「何のアプリで、何が嬉しいか」を最初の1画面で伝える説明型。
+  ヒーローの絵は本番 /api/og が描く本物の地図カード（CLAUDE.md ディレクティブ 0.7。文字だけのカードにしない）。
+-->
+<title>君斗りんくのすれ違ひ通信｜いまいる場所を、地図つきで 𝕏 へ</title>
+<meta name="application-name" content="君斗りんくのすれ違ひ通信" />
+<meta name="description" content="ボタンひとつで、いまいる場所を正確に記録。地図カードつきで 𝕏 に「〇〇にいるよ」と投稿できます。足あとは消えずに残り、あとからその場所へ戻れる。近くを通った人とは、すれ違ひも。" />
+<meta property="og:title" content="いまいる場所を、地図つきで 𝕏 へ ― すれ違ひ通信" />
+<meta property="og:description" content="ボタンひとつで現在地を記録。地図カードつきで 𝕏 に投稿、足あとは消えずに残る。" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://surechigai.kimito.link/lp/simple/" />
+<meta property="og:site_name" content="君斗りんくのすれ違ひ通信" />
+<meta property="og:image" content="https://surechigai.kimito.link/api/og?lat=35.65905&amp;lng=139.69872&amp;zoom=14&amp;area=%E6%B8%8B%E8%B0%B7%E5%8C%BA%E9%81%93%E7%8E%84%E5%9D%82%E4%BA%8C%E4%B8%81%E7%9B%AE&amp;pref=%E6%9D%B1%E4%BA%AC%E9%83%BD&amp;name=streamerfunch&amp;avatar=https%3A%2F%2Fsurechigai.kimito.link%2Flp%2Fbrand%2Favatar-sample.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" content="#00427B" />
+<link rel="icon" href="../favicon.ico" sizes="any" />
+<link rel="apple-touch-icon" href="../apple-touch-icon.png" />
+<link rel="canonical" href="https://surechigai.kimito.link/lp/simple/" />
+<style>
+  :root{
+    --bg:#F0F4F8; --surface:#FFFFFF; --emph:#E2EDF7; --border:#E2E8F0;
+    --text:#0F172A; --text2:#334155; --muted:#475569;
+    --navy:#00427B; --orange:#DD6500;
+    --sans:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",system-ui,sans-serif;
+    --klf-bg:var(--bg); --klf-fg:var(--muted);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.7}
+  a{color:inherit}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+
+  header.top{background:var(--emph);border-bottom:1px solid var(--border)}
+  header.top .wrap{display:flex;align-items:center;justify-content:space-between;height:52px;gap:12px}
+  .brand{display:flex;align-items:center;gap:8px;text-decoration:none;font-weight:700;color:var(--navy);font-size:15px}
+  .brand img{width:28px;height:28px;border-radius:6px}
+  .top-link{font-size:13px;color:var(--navy);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+
+  /* ===== ヒーロー: 一文で「何のアプリか」→ 本物の地図カード → はじめる ===== */
+  .hero{padding:20px 0 28px}
+  .hero .wrap{display:grid;gap:18px}
+  .eyebrow{margin:0;font-size:13px;font-weight:700;color:var(--navy);letter-spacing:.02em}
+  .eyebrow em{font-style:normal;color:var(--orange)}
+  h1{margin:4px 0 0;font-size:28px;line-height:1.35;letter-spacing:.01em}
+  h1 .hl{color:var(--orange)}
+  .lead{margin:10px 0 0;font-size:15px;color:var(--text2)}
+  .lead b{color:var(--text)}
+
+  .xpost{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px;display:flex;gap:10px;box-shadow:0 6px 20px rgba(0,66,123,.08)}
+  .xpost .av{width:36px;height:36px;border-radius:50%;flex:none}
+  .xpost .body{min-width:0;flex:1}
+  .xpost .name{margin:0;font-size:13px;color:var(--muted)}
+  .xpost .name b{color:var(--text);margin-right:4px}
+  .xpost .txt{margin:2px 0 8px;font-size:14px;line-height:1.55}
+  .xpost .txt a{color:#1d9bf0;text-decoration:none}
+  .xpost .card{border:1px solid var(--border);border-radius:12px;overflow:hidden;aspect-ratio:1200/630;background:var(--emph)}
+  .xpost .card img{display:block;width:100%;height:100%;object-fit:cover}
+  .xpost .from{margin:4px 0 0;font-size:12px;color:var(--muted)}
+  .caption{margin:8px 2px 0;font-size:12px;color:var(--muted)}
+  .places{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+  .places .ex{font-size:12px;color:var(--muted);align-self:center}
+  .places button{font:inherit;font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--navy);cursor:pointer}
+  .places button[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+
+  .cta{display:flex;flex-direction:column;gap:10px}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 20px;border-radius:8px;background:var(--navy);color:#fff;text-decoration:none;font-weight:700;font-size:16px}
+  .btn small{font-weight:400;font-size:12px;opacity:.9}
+  .stores{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .stores img{height:44px;width:auto;display:block}
+  .cta-note{margin:0;font-size:12px;color:var(--muted)}
+
+  /* ===== 3ステップ ===== */
+  section{padding:28px 0;border-top:1px solid var(--border)}
+  h2{margin:0 0 14px;font-size:21px;line-height:1.4}
+  .steps{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+  .steps li{display:flex;gap:12px;align-items:flex-start}
+  .num{flex:none;width:32px;height:32px;border-radius:50%;background:var(--navy);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:15px}
+  .steps h3{margin:2px 0 2px;font-size:16px}
+  .steps p{margin:0;font-size:14px;color:var(--text2)}
+
+  .uses{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+  .uses li{background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--orange);border-radius:8px;padding:12px 14px}
+  .uses h3{margin:0 0 2px;font-size:16px}
+  .uses p{margin:0;font-size:14px;color:var(--text2)}
+
+  .faq dt{font-weight:700;margin-top:12px;font-size:15px}
+  .faq dd{margin:2px 0 0;font-size:14px;color:var(--text2)}
+
+  .bottom{text-align:center}
+  .bottom .cta{max-width:420px;margin:0 auto}
+  .bottom .stores{justify-content:center}
+  .world{display:inline-block;margin-top:18px;font-size:14px;color:var(--navy)}
+
+  @media (min-width:880px){
+    .hero{padding:44px 0 48px}
+    .hero .wrap{grid-template-columns:1fr 1.05fr;align-items:center;gap:40px}
+    .hero .copy{grid-row:1}
+    .hero .visual{grid-column:2;grid-row:1 / span 2}
+    .hero .cta{grid-column:1}
+    h1{font-size:40px}
+    .lead{font-size:16px}
+    .cta{max-width:420px}
+    .steps{grid-template-columns:repeat(3,1fr);gap:20px}
+    .uses{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/lp/simple/"><img src="../brand/icon-tab.png" alt="" width="28" height="28" />すれ違ひ通信</a>
+    <a class="top-link" href="/lp/">世界観で読む</a>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <div class="wrap">
+      <div class="copy">
+        <p class="eyebrow"><em>現在地</em>でつながる、すれ違ひ通信</p>
+        <h1>いまいる場所を、<br /><span class="hl">地図つき</span>で 𝕏 に。</h1>
+        <p class="lead">ボタンひとつで「〇〇にいるよ」を<b>地図カードで投稿</b>。<br />足あとは<b>消えずに残り</b>、近くを通った人とは<b>すれ違ひ</b>も。</p>
+      </div>
+
+      <figure class="visual" style="margin:0" aria-label="𝕏 でシェアしたときの見え方">
+        <div class="places" role="group" aria-label="見本の場所を選ぶ"><span class="ex">例：</span>
+          <button type="button" aria-pressed="true" data-lat="35.65905" data-lng="139.69872" data-area="渋谷区道玄坂二丁目" data-pref="東京都">渋谷</button>
+          <button type="button" aria-pressed="false" data-lat="34.99485" data-lng="135.78504" data-area="京都市東山区清水一丁目" data-pref="京都府">京都・清水</button>
+          <button type="button" aria-pressed="false" data-lat="43.06107" data-lng="141.35640" data-area="札幌市中央区大通西一丁目" data-pref="北海道">札幌</button>
+          <button type="button" aria-pressed="false" data-lat="26.21440" data-lng="127.68950" data-area="那覇市牧志三丁目" data-pref="沖縄県">那覇</button>
+        </div>
+        <div class="xpost">
+          <img class="av" src="../brand/avatar-sample.png" alt="" width="36" height="36" />
+          <div class="body">
+            <p class="name"><b>りんく</b>@streamerfunch · いま</p>
+            <p class="txt"><span class="area">渋谷区道玄坂二丁目</span>にいるよ。キミの現在地を刻む。 <a>surechigai.kimito.link/s/…</a></p>
+            <div class="card">
+              <img class="og" alt="渋谷区道玄坂二丁目の地図カード" width="1200" height="630" fetchpriority="high"
+                src="/api/og?lat=35.65905&amp;lng=139.69872&amp;zoom=14&amp;area=%E6%B8%8B%E8%B0%B7%E5%8C%BA%E9%81%93%E7%8E%84%E5%9D%82%E4%BA%8C%E4%B8%81%E7%9B%AE&amp;pref=%E6%9D%B1%E4%BA%AC%E9%83%BD&amp;name=streamerfunch&amp;avatar=https%3A%2F%2Fsurechigai.kimito.link%2Flp%2Fbrand%2Favatar-sample.png" />
+            </div>
+            <p class="from">surechigai.kimito.link から</p>
+          </div>
+        </div>
+        <figcaption class="caption">↑ 𝕏 では、こう表示されます。</figcaption>
+      </figure>
+
+      <div class="cta">
+        <a class="btn" href="https://surechigai.kimito.link/sign-in" data-store="web">𝕏 アカウントで、無料ではじめる</a>
+        <div class="stores">
+          <a href="https://apps.apple.com/jp/app/id6796909175" target="_blank" rel="noopener" data-store="ios"><img src="/store-badges/apple-appstore-ja.svg" alt="App Storeからダウンロード" height="44" /></a>
+          <a href="https://play.google.com/store/apps/details?id=com.kimito.link.surechigai" target="_blank" rel="noopener" data-store="android"><img src="/store-badges/google-play-ja.png" alt="Google Playで手に入れよう" width="114" height="44" /></a>
+        </div>
+        <p class="cta-note">ブラウザでもアプリでも、同じ 𝕏 アカウントで使えます。</p>
+      </div>
+    </div>
+  </div>
+
+  <section>
+    <div class="wrap">
+      <h2>使い方は、3つだけ</h2>
+      <ol class="steps">
+        <li><span class="num">1</span><div><h3>いる場所で「チェックイン」</h3><p>ボタンを押すと、その場所が地図に足あととして残ります。</p></div></li>
+        <li><span class="num">2</span><div><h3>地図カードつきで 𝕏 に投稿</h3><p>投稿前の下書きで、ピンの位置と「〇〇にいるよ」を確かめられます。</p></div></li>
+        <li><span class="num">3</span><div><h3>足あとが残る、すれ違ふ</h3><p>行った場所は消えずに地図に残り、近くを通った人とはすれ違ひが届きます。</p></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>こんなときに</h2>
+      <ul class="uses">
+        <li><h3>旅や遠出の「いまここ」を伝えたい</h3><p>文字だけより、地図があると一瞬で伝わります。</p></li>
+        <li><h3>あの日の場所に、もう一度行きたい</h3><p>足あとは正確な場所で残るので、あとから地図でたどれます。</p></li>
+        <li><h3>推しが行った場所を巡りたい（聖地巡礼）</h3><p>憧れの人の足あとをたどって、同じ景色を見に行けます。</p></li>
+        <li><h3>近くにいた人と、ゆるくつながりたい</h3><p>同じ場所を通った人と、すれ違ひ。やりとりはスタンプだけで、続きは 𝕏 で。</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>よくある質問</h2>
+      <dl class="faq">
+        <dt>お金はかかりますか？</dt>
+        <dd>無料ではじめられます。</dd>
+        <dt>𝕏 に勝手に投稿されますか？</dt>
+        <dd>されません。𝕏 に出るのは、自分で投稿したときだけです。投稿前に下書きで地図を確かめられます。</dd>
+        <dt>足あとは、誰に見えますか？</dt>
+        <dd>設定で「自分だけ／リンクを知っている人／すれ違った人／みんな」から選べます。いまの居場所をリアルタイムで出す機能は、自分でオンにしたときだけ動きます。</dd>
+        <dt>何が必要ですか？</dt>
+        <dd>𝕏（旧Twitter）のアカウントだけです。ブラウザ、iPhone、Android で使えます。</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="bottom">
+    <div class="wrap">
+      <h2>キミの現在地を、刻もう。</h2>
+      <div class="cta">
+        <a class="btn" href="https://surechigai.kimito.link/sign-in" data-store="web">𝕏 アカウントで、無料ではじめる</a>
+        <div class="stores">
+          <a href="https://apps.apple.com/jp/app/id6796909175" target="_blank" rel="noopener" data-store="ios"><img src="/store-badges/apple-appstore-ja.svg" alt="App Storeからダウンロード" height="44" /></a>
+          <a href="https://play.google.com/store/apps/details?id=com.kimito.link.surechigai" target="_blank" rel="noopener" data-store="android"><img src="/store-badges/google-play-ja.png" alt="Google Playで手に入れよう" width="114" height="44" /></a>
+        </div>
+      </div>
+      <a class="world" href="/lp/">四季をめぐる「世界観の LP」を読む →</a>
+    </div>
+  </section>
+</main>
+
+<script>(function(){var f=document.querySelector(".visual");if(!f)return;var img=f.querySelector(".og"),area=f.querySelector(".area"),bs=f.querySelectorAll(".places button");
+  function pick(b){for(var i=0;i<bs.length;i++)bs[i].setAttribute("aria-pressed",bs[i]===b?"true":"false");
+    var q=new URLSearchParams({lat:b.dataset.lat,lng:b.dataset.lng,zoom:"14",area:b.dataset.area,pref:b.dataset.pref,name:"streamerfunch",avatar:"https://surechigai.kimito.link/lp/brand/avatar-sample.png"});
+    img.src="/api/og?"+q.toString();img.alt=b.dataset.area+"の地図カード";area.textContent=b.dataset.area;}
+  for(var i=0;i<bs.length;i++)bs[i].addEventListener("click",function(){pick(this)});})();</script>
+<script src="../kimito-legal-footer.js" data-service-name="君斗りんくのすれ違ひ通信" data-terms="/terms/" data-privacy="/privacy/"></script>
+</body>
+</html>
