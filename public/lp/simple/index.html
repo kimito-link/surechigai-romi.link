@@ -77,6 +77,17 @@
   .stores img{height:44px;width:auto;display:block}
   .cta-note{margin:0;font-size:12px;color:var(--muted)}
 
+  .near-lead{margin:8px 0 4px;font-size:13px;font-weight:700;color:var(--navy)}
+  .near{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:5px}
+  .near li{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:3px 8px 3px 3px}
+  .near .ic{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 3px;border-radius:999px;background:var(--orange);color:#fff;font-size:10px}
+  .handy{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+  .handy li{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px 14px}
+  .handy .ic{flex:none;display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:var(--orange);color:#fff;font-weight:700;font-size:13px}
+  .handy h3{margin:0 0 2px;font-size:16px}
+  .handy p{margin:0;font-size:14px;color:var(--text2)}
+  @media (min-width:880px){ .handy{grid-template-columns:repeat(2,1fr)} }
+
   /* ===== 3ステップ ===== */
   section{padding:28px 0;border-top:1px solid var(--border)}
   h2{margin:0 0 14px;font-size:21px;line-height:1.4}
@@ -128,6 +139,14 @@
         <p class="eyebrow"><em>現在地</em>でつながる、すれ違ひ通信</p>
         <h1>いまいる場所を、<br /><span class="hl">地図つき</span>で 𝕏 に。</h1>
         <p class="lead">ボタンひとつで「〇〇にいるよ」を<b>地図カードで投稿</b>。<br />足あとは<b>消えずに残り</b>、近くを通った人とは<b>すれ違ひ</b>も。</p>
+        <!-- 2026-12-03 mitsu さん「トイレと、チャリがわかる！とかないの？」→ 既にある機能を1画面目で見せる -->
+        <p class="near-lead">行った先の近くも、すぐわかる</p>
+        <ul class="near" aria-label="チェックインした場所の近くでわかること">
+          <li><span class="ic">WC</span>トイレ</li>
+          <li><span class="ic">乗</span>チャリ</li>
+          <li><span class="ic">コ</span>コンビニ</li>
+          <li><span class="ic">食</span>おいしい店</li>
+        </ul>
       </div>
 
       <figure class="visual" style="margin:0" aria-label="𝕏 でシェアしたときの見え方">
@@ -171,6 +190,19 @@
         <li><span class="num">2</span><div><h3>地図カードつきで 𝕏 に投稿</h3><p>投稿前の下書きで、ピンの位置と「〇〇にいるよ」を確かめられます。</p></div></li>
         <li><span class="num">3</span><div><h3>足あとが残る、すれ違ふ</h3><p>行った場所は消えずに地図に残り、近くを通った人とはすれ違ひが届きます。</p></div></li>
       </ol>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>行った先で、すぐ役に立つ</h2>
+      <p style="margin:-6px 0 14px;font-size:14px;color:var(--text2)">チェックインした場所の近くにあるものが、地図とボタンですぐわかります。</p>
+      <ul class="handy">
+        <li><span class="ic">WC</span><div><h3>近くのトイレ</h3><p>公衆トイレや借りられるトイレを地図で。使えたかどうかは 𝕏 で教え合えます。</p></div></li>
+        <li><span class="ic">乗</span><div><h3>近くのチャリ・乗りもの</h3><p>シェアサイクルなどの乗りものの場所を、地図でまとめて見られます。</p></div></li>
+        <li><span class="ic">コ</span><div><h3>近くのコンビニ</h3><p>ボタンひとつで、Google マップに近くのコンビニを出します。</p></div></li>
+        <li><span class="ic">食</span><div><h3>近くのおいしい店</h3><p>ボタンひとつで、Google マップに近くのおいしい店を出します。</p></div></li>
+      </ul>
     </div>
   </section>
 
