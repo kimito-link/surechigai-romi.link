@@ -32,6 +32,7 @@ export const STATIC_ROUTES = {
   /** みんなの居場所（地図＋近い順リスト）。タブの1つ。実体は app/(tabs)/nearby.tsx */
   NEARBY: "/(tabs)/nearby",
   PREMIUM: "/premium",
+  REVIEW: "/review",
   TERMS: "/terms",
   
   // 設定関連
@@ -105,6 +106,7 @@ export type RouteParams = {
   [STATIC_ROUTES.LOGOUT]: undefined;
   [STATIC_ROUTES.SPECIAL_THANKS]: undefined;
   [STATIC_ROUTES.PREMIUM]: undefined;
+  [STATIC_ROUTES.REVIEW]: undefined;
   [STATIC_ROUTES.SETTINGS]: undefined;
   [STATIC_ROUTES.NOTIFICATION_SETTINGS]: undefined;
   [STATIC_ROUTES.PROFILE_EDIT]: undefined;
@@ -228,6 +230,11 @@ export const navigate = {
   toPremium: () => {
     console.log("[Navigation] Navigating to premium");
     router.push(STATIC_ROUTES.PREMIUM as never);
+  },
+
+  /** 年間ふり返り（app/review.tsx） */
+  toReview: (from?: string) => {
+    router.push((from ? { pathname: STATIC_ROUTES.REVIEW, params: { from } } : STATIC_ROUTES.REVIEW) as never);
   },
   
   // 設定関連

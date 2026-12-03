@@ -770,6 +770,35 @@
       "scopePaths": [
         "__tests__/funnel-daily.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-03T02:41:58.762Z",
+      "responsibility": "年間ふり返りの集計（日本時間の年・月・都道府県・初訪問の市区町村）。既存に年単位の集計もJST年ヘルパーも無いことを確認（zukan.myAreas は累計の訪問エリアのみ）",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "modules/encounter/core/year-review.ts",
+        "__tests__/year-review.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-03T02:41:58.813Z",
+      "responsibility": "年間ふり返りのDB読み出し。locations の読み出しは queries.ts の慣習（DB型・schema import）に揃え、ファイル肥大を避けて別ファイルにした",
+      "decision": "REUSE",
+      "canonicalSource": "modules/encounter/db/queries.ts",
+      "scopePaths": [
+        "modules/encounter/db/year-review-queries.ts"
+      ]
+    },
+    {
+      "at": "2026-12-03T02:41:58.847Z",
+      "responsibility": "マイページのふり返りタイル。マイページ部品は components/mypage/ に置く既存慣習、色は theme/tokens の semantic color",
+      "decision": "REUSE",
+      "canonicalSource": "components/mypage/mypage-screen-view.tsx",
+      "scopePaths": [
+        "components/mypage/year-review-tile.tsx",
+        "app/review.tsx"
+      ]
     }
   ]
 }
