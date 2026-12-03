@@ -1341,13 +1341,21 @@
     .flake,.semi,.furin .bell,.yakiimo .yuge,.onsen .yuge2,.onsen .saru,.yukimichi .ato,.yukimichi .tabibito,.ma.in .shishi .tsutsu,.blizzard .gust,.kagerou,.scroll-hint::after,.kisha .kemuri,.senko .tama,.tanbo .ine,.ayu .hono,.suikawari .bou,.mato .mato-c,.nukegara,.ma .shishi .tobimizu,.ma .shishi .mizumo,.shishi-stage .tsutsu,.shishi-stage .tobimizu,.shishi-stage .mizumo,.shishi-stage .shizuku{ animation:none !important }
   }
   /* ひと目で分かる版(/lp/simple/)への入口（2026-12-03 りんくさん「わけてだせるようにしたい」）。世界観を崩さないよう、序の上に小さく。 */
-  .quick-link{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:60;font-family:"Hiragino Sans","Yu Gothic UI",sans-serif;font-size:12px;line-height:1;padding:9px 14px;border-radius:999px;background:rgba(239,231,214,.92);color:#23201b;text-decoration:none;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+  .quick-card{position:absolute;left:12px;right:12px;top:calc(100vh - 136px);top:calc(100svh - 136px);z-index:60;max-width:580px;margin:0 auto;display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:8px;background:rgba(239,231,214,.95);color:#23201b;text-decoration:none;box-shadow:0 6px 24px rgba(0,0,0,.35);font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI",sans-serif}
+  .quick-card img{flex:none;width:118px;height:62px;object-fit:cover;border-radius:6px;background:#d9d0bc}
+  .quick-card .qc-t{display:block;font-size:14px;font-weight:700;line-height:1.45}
+  .quick-card .qc-t b{color:#a8572f}
+  .quick-card .qc-go{display:inline-block;margin-top:6px;font-size:12px;font-weight:700;color:#fff;background:#00427B;border-radius:6px;padding:6px 10px}
 </style>
 <script>(function(){var hrefs=["/fonts/lp/shippori-mincho-lp.css"];function inject(){if(document.documentElement.hasAttribute("data-lp-fonts-loaded"))return;document.documentElement.setAttribute("data-lp-fonts-loaded","1");for(var i=0;i<hrefs.length;i++){var l=document.createElement("link");l.rel="stylesheet";l.href=hrefs[i];document.head.appendChild(l);}}function schedule(){if("requestIdleCallback"in window){requestIdleCallback(inject,{timeout:2000});}else{setTimeout(inject,200);}}if(document.readyState==="complete"){schedule();}else{window.addEventListener("load",schedule,{once:true});}})();</script>
 <noscript><link rel="stylesheet" href="/fonts/lp/shippori-mincho-lp.css" /></noscript>
 </head>
 <body data-sub="day">
-<a class="quick-link" href="/lp/simple/">30秒でわかる説明はこちら →</a>
+<!-- 物語の最初の画面で「何のアプリか」を先に伝える（2026-12-03 知人「素人ではたどり着かない。へーこんなんあるんだ！って見てくれるように」）。物語は消さず、1画面目の下に要約を重ねるだけ。スクロールすると流れて消える -->
+<a class="quick-card" href="/lp/simple/">
+  <img src="/api/og?lat=35.65905&amp;lng=139.69872&amp;zoom=14&amp;area=%E6%B8%8B%E8%B0%B7%E5%8C%BA%E9%81%93%E7%8E%84%E5%9D%82%E4%BA%8C%E4%B8%81%E7%9B%AE&amp;pref=%E6%9D%B1%E4%BA%AC%E9%83%BD&amp;name=streamerfunch&amp;avatar=https%3A%2F%2Fsurechigai.kimito.link%2Flp%2Fbrand%2Favatar-sample.png" alt="𝕏 に出る地図カードの見本" width="118" height="62" />
+  <span><span class="qc-t">いまいる場所を、<b>地図つき</b>で 𝕏 に投稿できるアプリです。</span><span class="qc-go">30秒でわかる説明を見る →</span></span>
+</a>
 
 <button class="oto muted" id="oto" aria-label="音の入り切り"><span class="on">♪</span><span class="off">♪̸</span></button>
 <div class="oto-hint" id="otoHint">画面にふれると、音が灯ります</div>
