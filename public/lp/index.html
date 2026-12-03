@@ -342,6 +342,12 @@
     .nv-tate{ display:none; }
     .novel .nv-inner{ margin-top:0; }
   }
+  /* ★題字の下に「便り」カード(.quick-card)を差し込んだぶん、序のまとまりが縦中央寄せで上へずれて縦書きに重なる。
+     カードの高さぶん下へ送る(2026-12-03 実ページ 390x844 / 1440x900 で測定)。 */
+  .novel .nv-inner{ padding-top:150px; }
+  @media (max-height:700px){ .novel .nv-inner{ padding-top:60px; } }
+  @media (max-height:560px){ .novel .nv-inner{ padding-top:0; } }
+  @media (max-width:380px){ .quick-card{gap:10px} .quick-card img{width:96px;height:50px} .quick-card .qc-t{font-size:13px} }
 
   /* ★英文の一行（冒頭と巻末で同じ言葉を置く＝円環の目印）。
      ★日本語が読めない人にも、最初の画面で世界観が伝わるようにする。 */
@@ -1341,21 +1347,19 @@
     .flake,.semi,.furin .bell,.yakiimo .yuge,.onsen .yuge2,.onsen .saru,.yukimichi .ato,.yukimichi .tabibito,.ma.in .shishi .tsutsu,.blizzard .gust,.kagerou,.scroll-hint::after,.kisha .kemuri,.senko .tama,.tanbo .ine,.ayu .hono,.suikawari .bou,.mato .mato-c,.nukegara,.ma .shishi .tobimizu,.ma .shishi .mizumo,.shishi-stage .tsutsu,.shishi-stage .tobimizu,.shishi-stage .mizumo,.shishi-stage .shizuku{ animation:none !important }
   }
   /* ひと目で分かる版(/lp/simple/)への入口（2026-12-03 りんくさん「わけてだせるようにしたい」）。世界観を崩さないよう、序の上に小さく。 */
-  .quick-card{position:absolute;left:12px;right:12px;top:calc(100vh - 136px);top:calc(100svh - 136px);z-index:60;max-width:580px;margin:0 auto;display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:8px;background:rgba(239,231,214,.95);color:#23201b;text-decoration:none;box-shadow:0 6px 24px rgba(0,0,0,.35);font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI",sans-serif}
-  .quick-card img{flex:none;width:118px;height:62px;object-fit:cover;border-radius:6px;background:#d9d0bc}
-  .quick-card .qc-t{display:block;font-size:14px;font-weight:700;line-height:1.45}
-  .quick-card .qc-t b{color:#a8572f}
-  .quick-card .qc-go{display:inline-block;margin-top:6px;font-size:12px;font-weight:700;color:#fff;background:#00427B;border-radius:6px;padding:6px 10px}
+  /* 「便り」の一筆箋。物語の小道具として、旅先から届いた地図つきの便りに見せる（2026-12-03 会議の結論）。足元の二人の影は隠さない */
+  .quick-card{position:relative;z-index:3;max-width:560px;margin:0 auto 1.8em;text-align:left;display:flex;gap:14px;align-items:center;padding:12px 14px 12px 12px;border-radius:3px;background:#efe7d6;color:#23201b;text-decoration:none;border:1px solid rgba(168,87,47,.35);box-shadow:0 8px 28px rgba(0,0,0,.38);font-family:var(--mincho)}
+  .quick-card::before{content:"";position:absolute;inset:4px;border:1px solid rgba(168,87,47,.18);border-radius:2px;pointer-events:none}
+  .quick-card img{flex:none;width:112px;height:59px;object-fit:cover;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transform:rotate(-3deg);background:#d9d0bc}
+  .quick-card .qc-l{display:block;font-size:11px;letter-spacing:.4em;color:#a8572f;margin-bottom:2px}
+  .quick-card .qc-t{display:block;font-size:14px;font-weight:400;line-height:1.6}
+  .quick-card .qc-go{display:inline-block;margin-top:4px;font-size:13px;font-weight:400;color:#a8572f;border-bottom:1px solid #a8572f;padding-bottom:1px}
+  @media (min-width:880px){ .quick-card{max-width:600px} .quick-card .qc-t{font-size:15px} }
 </style>
 <script>(function(){var hrefs=["/fonts/lp/shippori-mincho-lp.css"];function inject(){if(document.documentElement.hasAttribute("data-lp-fonts-loaded"))return;document.documentElement.setAttribute("data-lp-fonts-loaded","1");for(var i=0;i<hrefs.length;i++){var l=document.createElement("link");l.rel="stylesheet";l.href=hrefs[i];document.head.appendChild(l);}}function schedule(){if("requestIdleCallback"in window){requestIdleCallback(inject,{timeout:2000});}else{setTimeout(inject,200);}}if(document.readyState==="complete"){schedule();}else{window.addEventListener("load",schedule,{once:true});}})();</script>
 <noscript><link rel="stylesheet" href="/fonts/lp/shippori-mincho-lp.css" /></noscript>
 </head>
 <body data-sub="day">
-<!-- 物語の最初の画面で「何のアプリか」を先に伝える（2026-12-03 知人「素人ではたどり着かない。へーこんなんあるんだ！って見てくれるように」）。物語は消さず、1画面目の下に要約を重ねるだけ。スクロールすると流れて消える -->
-<a class="quick-card" href="/lp/simple/">
-  <img src="/api/og?lat=35.65905&amp;lng=139.69872&amp;zoom=14&amp;area=%E6%B8%8B%E8%B0%B7%E5%8C%BA%E9%81%93%E7%8E%84%E5%9D%82%E4%BA%8C%E4%B8%81%E7%9B%AE&amp;pref=%E6%9D%B1%E4%BA%AC%E9%83%BD&amp;name=streamerfunch&amp;avatar=https%3A%2F%2Fsurechigai.kimito.link%2Flp%2Fbrand%2Favatar-sample.png" alt="𝕏 に出る地図カードの見本" width="118" height="62" />
-  <span><span class="qc-t">いまいる場所を、<b>地図つき</b>で 𝕏 に投稿できるアプリです。</span><span class="qc-go">30秒でわかる説明を見る →</span></span>
-</a>
 
 <button class="oto muted" id="oto" aria-label="音の入り切り"><span class="on">♪</span><span class="off">♪̸</span></button>
 <div class="oto-hint" id="otoHint">画面にふれると、音が灯ります</div>
@@ -1519,6 +1523,11 @@
   </svg>
   <div class="nv-inner">
     <p class="nv-title">君斗りんくの<br />すれ違ひ通信</p>
+    <!-- 物語の最初の画面で「何のアプリか」を先に伝える（2026-12-03 知人「素人ではたどり着かない。へーこんなんあるんだ！って見てくれるように」）。物語は消さず、題字のすぐ下に「便り」として差し込む(重ねると序の本文を隠すため) -->
+    <a class="quick-card" href="/lp/simple/">
+      <img src="/api/og?lat=35.65905&amp;lng=139.69872&amp;zoom=14&amp;area=%E6%B8%8B%E8%B0%B7%E5%8C%BA%E9%81%93%E7%8E%84%E5%9D%82%E4%BA%8C%E4%B8%81%E7%9B%AE&amp;pref=%E6%9D%B1%E4%BA%AC%E9%83%BD&amp;name=streamerfunch&amp;avatar=https%3A%2F%2Fsurechigai.kimito.link%2Flp%2Fbrand%2Favatar-sample.png" alt="𝕏 に出る地図カードの見本" width="118" height="62" />
+      <span><span class="qc-l">― 便り ―</span><span class="qc-t">いまいる場所を、<br />地図にしるして 𝕏 へ。<br />そんな便りを出すアプリです。</span><span class="qc-go">三十秒でわかる説明へ →</span></span>
+    </a>
     <p class="nv-label">― 序 ―</p>
     <p class="nv-text">
       <span class="l">月日は百代の過客にして、</span>
