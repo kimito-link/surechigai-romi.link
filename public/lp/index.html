@@ -1340,11 +1340,14 @@
     .reveal,.kisetsu{opacity:1;transform:none;transition:none} html{scroll-behavior:auto}
     .flake,.semi,.furin .bell,.yakiimo .yuge,.onsen .yuge2,.onsen .saru,.yukimichi .ato,.yukimichi .tabibito,.ma.in .shishi .tsutsu,.blizzard .gust,.kagerou,.scroll-hint::after,.kisha .kemuri,.senko .tama,.tanbo .ine,.ayu .hono,.suikawari .bou,.mato .mato-c,.nukegara,.ma .shishi .tobimizu,.ma .shishi .mizumo,.shishi-stage .tsutsu,.shishi-stage .tobimizu,.shishi-stage .mizumo,.shishi-stage .shizuku{ animation:none !important }
   }
+  /* ひと目で分かる版(/lp/simple/)への入口（2026-12-03 りんくさん「わけてだせるようにしたい」）。世界観を崩さないよう、序の上に小さく。 */
+  .quick-link{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:60;font-family:"Hiragino Sans","Yu Gothic UI",sans-serif;font-size:12px;line-height:1;padding:9px 14px;border-radius:999px;background:rgba(239,231,214,.92);color:#23201b;text-decoration:none;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.25)}
 </style>
 <script>(function(){var hrefs=["/fonts/lp/shippori-mincho-lp.css"];function inject(){if(document.documentElement.hasAttribute("data-lp-fonts-loaded"))return;document.documentElement.setAttribute("data-lp-fonts-loaded","1");for(var i=0;i<hrefs.length;i++){var l=document.createElement("link");l.rel="stylesheet";l.href=hrefs[i];document.head.appendChild(l);}}function schedule(){if("requestIdleCallback"in window){requestIdleCallback(inject,{timeout:2000});}else{setTimeout(inject,200);}}if(document.readyState==="complete"){schedule();}else{window.addEventListener("load",schedule,{once:true});}})();</script>
 <noscript><link rel="stylesheet" href="/fonts/lp/shippori-mincho-lp.css" /></noscript>
 </head>
 <body data-sub="day">
+<a class="quick-link" href="/lp/simple/">30秒でわかる説明はこちら →</a>
 
 <button class="oto muted" id="oto" aria-label="音の入り切り"><span class="on">♪</span><span class="off">♪̸</span></button>
 <div class="oto-hint" id="otoHint">画面にふれると、音が灯ります</div>
@@ -2397,16 +2400,16 @@
       </div>
     </div>
     <div class="ai-badges">
-      <a class="store-badge" href="https://surechigai.kimito.link/sign-in" data-store="ios" aria-label="App Store（準備中）">
-        <span class="sb-glyph"></span>
-        <span class="sb-txt"><small>Download on the</small><b>App&nbsp;Store</b></span>
+      <!-- ★2026-12-01 iOS 公開済み。準備中の自作バッジ(→sign-in)から公式バッジ＋本物のストアへ -->
+      <a class="store-badge-official" href="https://apps.apple.com/jp/app/id6796909175" target="_blank" rel="noopener" data-store="ios" aria-label="App Storeからダウンロード">
+        <img src="/store-badges/apple-appstore-ja.svg" alt="App Storeからダウンロード" height="48" />
       </a>
       <!-- ★2026-11-22 Google Play は配信中（15_APP_LINK_FROM_WEB）。公式バッジ（/store-badges/・無改変・高さ48px）で本物のストアへ。 -->
       <a class="store-badge-official" href="https://play.google.com/store/apps/details?id=com.kimito.link.surechigai" target="_blank" rel="noopener" data-store="android" aria-label="Google Playで手に入れよう">
         <img src="/store-badges/google-play-ja.png" alt="Google Playで手に入れよう" width="124" height="48" />
       </a>
       <a class="store-web" href="https://surechigai.kimito.link/sign-in">𝕏 まづはブラウザで旅をはじめる</a>
-      <p class="ai-note">※ Android は Google Play で配信中。App Store は準備中。今すぐ 𝕏 で、はじめられます。</p>
+      <p class="ai-note">※ App Store・Google Play で配信中。ブラウザなら、今すぐ 𝕏 で、はじめられます。</p>
     </div>
   </div>
   <div class="ai-feats">
@@ -2600,7 +2603,7 @@
     <span class="ok-row"><b>道具</b>三十二種――絵空事なし、みな今日も動く</span>
     <span class="ok-row"><b>国</b>四十七州――灯の咲くのを待ってゐる</span>
     <span class="ok-row"><b>幻燈</b>六巻――すべて実の画面の写し</span>
-    <span class="ok-row"><b>入り口</b>𝕏 ひとつ――ブラウザで今すぐ。ストアは支度中</span>
+    <span class="ok-row"><b>入り口</b>𝕏 ひとつ――ブラウザで今すぐ。App Store・Google Play にも</span>
   </div>
 
   <p class="footnote">
