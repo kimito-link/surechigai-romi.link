@@ -232,3 +232,21 @@ export function decodeRiverCameras(compact: string): RiverCamera[] {
   }
   return out;
 }
+
+/** 地図の中での四角い範囲（onLayout の値そのまま） */
+export type MapRect = { x: number; y: number; width: number; height: number };
+
+/** 中心 center・半径 half の正方形が rect にかかるか（辺が接するだけなら false） */
+export function boxOverlapsRect(
+  center: { x: number; y: number },
+  half: number,
+  rect: MapRect | null | undefined,
+): boolean {
+  if (!rect) return false;
+  return (
+    center.x + half > rect.x &&
+    center.x - half < rect.x + rect.width &&
+    center.y + half > rect.y &&
+    center.y - half < rect.y + rect.height
+  );
+}
