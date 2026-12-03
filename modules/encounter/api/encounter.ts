@@ -40,6 +40,7 @@ import {
 } from "../core/checkin-guards.js";
 import { reactions, users } from "../../../drizzle/schema/index.js";
 import { eq } from "drizzle-orm";
+import { recordCheckinFunnel } from "../../../server/db/funnel.js";
 import {
   insertLocation,
   insertImportedLocation,
@@ -187,6 +188,9 @@ export const encounterRouter = router({
           saved: false,
         };
       }
+
+      // 課金ファネル: 初チェックイン・登録7日で3日目。throw しない（server/db/funnel.ts）
+      await recordCheckinFunnel(db, userId);
 
       getMostFrequentNightH3R8(db, userId).then((cell) => {
         upsertUserSettings(db, userId, { homeMaskCell: cell }).catch(() => {});
