@@ -9,9 +9,16 @@
 import { Text, Pressable, StyleSheet } from "react-native";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { color } from "@/theme/tokens";
-import { nearestOf, riverCameraChipLabel, type RiverCameraNear } from "@/lib/live-camera/river-camera";
+import {
+  boxOverlapsRect,
+  nearestOf,
+  riverCameraChipLabel,
+  type MapRect,
+  type RiverCameraNear,
+} from "@/lib/live-camera/river-camera";
 
 type Pixel = { x: number; y: number };
+export type { MapRect };
 
 const PIN = 24;
 const HIT_SLOP = { top: 12, bottom: 12, left: 12, right: 12 };
@@ -23,6 +30,11 @@ type Props = {
   width: number;
   height: number;
   onPress?: (camera: RiverCameraNear) => void;
+  /**
+   * 「最新の足あと」の札が占める範囲。ここにかかるピンだけ札より前に出す。
+   * 全部のピンを前に出すと、地図の中心にある足あとのピンを覆って押しにくくなるため。
+   */
+  raiseOver?: MapRect | null;
 };
 
 /** 画面内（ピンの大きさ分の余白込み）に入るカメラと、その画面上の位置。札の台数もこれで数える。 */
@@ -37,7 +49,12 @@ export function visibleRiverCameras(
     .filter(({ pixel }) => pixel.x >= -PIN && pixel.x <= width + PIN && pixel.y >= -PIN && pixel.y <= height + PIN);
 }
 
-export function RiverCameraPins({ cameras, project, width, height, onPress }: Props) {
+/** ピン（押せる余白込み）が札の範囲にかかるか */
+export function pinOverlapsRect(pixel: Pixel, rect: MapRect | null | undefined): boolean {
+  return boxOverlapsRect(pixel, PIN / 2 + HIT_SLOP.top, rect);
+}
+
+export function RiverCameraPins({ cameras, project, width, height, onPress, raiseOver }: Props) {
   const visible = visibleRiverCameras(cameras, project, width, height);
 
   return (
@@ -51,6 +68,7 @@ export function RiverCameraPins({ cameras, project, width, height, onPress }: Pr
           style={({ pressed }) => [
             styles.pin,
             { left: pixel.x - PIN / 2, top: pixel.y - PIN / 2 },
+            pinOverlapsRect(pixel, raiseOver) && styles.pinRaised,
             pressed && { opacity: 0.75 },
           ]}
           accessibilityRole="button"
@@ -107,6 +125,10 @@ const styles = StyleSheet.create({
     borderColor: color.textWhite,
     alignItems: "center",
     justifyContent: "center",
+  },
+  // 「最新の足あと」の札（zIndex 5）より前、詳細の吹き出し（zIndex 10）より後ろ
+  pinRaised: {
+    zIndex: 7,
   },
   chip: {
     position: "absolute",

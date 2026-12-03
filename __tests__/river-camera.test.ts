@@ -22,6 +22,7 @@ import {
   riverCameraChipLabel,
   nearestOf,
   withDistanceFrom,
+  boxOverlapsRect,
   type RiverCamera,
 } from "@/lib/live-camera/river-camera";
 import { RIVER_CAMERAS_COMPACT } from "@/lib/live-camera/river-cameras-data";
@@ -151,6 +152,24 @@ describe("地図の札", () => {
     expect(chip).toContain("<Pressable");
     expect(chip).toContain("onPress(nearest)");
     expect(chip).not.toContain('pointerEvents="none"');
+  });
+});
+
+describe("「最新の足あと」の札と重なるピン", () => {
+  const panel = { x: 12, y: 500, width: 351, height: 70 };
+  it("札にかかるピンだけ前に出す対象になる", () => {
+    expect(boxOverlapsRect({ x: 100, y: 530 }, 24, panel)).toBe(true);
+    expect(boxOverlapsRect({ x: 100, y: 480 }, 24, panel)).toBe(true); // 押せる余白が札にかかる
+    expect(boxOverlapsRect({ x: 100, y: 300 }, 24, panel)).toBe(false);
+    expect(boxOverlapsRect({ x: 100, y: 476 }, 24, panel)).toBe(false); // 辺が接するだけ
+    expect(boxOverlapsRect({ x: 100, y: 530 }, 24, null)).toBe(false);
+  });
+  it("前に出すのは札にかかるピンだけ（足あとのピンを覆わない）", () => {
+    const src = readFileSync(resolve(__dirname, "../components/map/river-camera-pins.tsx"), "utf8");
+    expect(src).toMatch(/pinOverlapsRect\(pixel, raiseOver\) && styles\.pinRaised/);
+    expect(src).not.toMatch(/pin: \{[^}]*zIndex/);
+    const map = readFileSync(resolve(__dirname, "../components/organisms/precision-tile-map.tsx"), "utf8");
+    expect(map).toMatch(/raiseOver=\{showInfoPanel && latest \? infoPanelRect : null\}/);
   });
 });
 
