@@ -817,6 +817,24 @@
         "components/mypage/year-review-tile.tsx",
         "app/review.tsx"
       ]
+    },
+    {
+      "at": "2026-12-04T01:07:20.114Z",
+      "responsibility": "checkin-food-share-ui",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "components/checkin/checkin-food-share.tsx"
+      ]
+    },
+    {
+      "at": "2026-12-04T01:07:20.145Z",
+      "responsibility": "food-share-text-test",
+      "decision": "REUSE",
+      "canonicalSource": "lib/share.ts",
+      "scopePaths": [
+        "__tests__/food-share-text.test.ts"
+      ]
     }
   ]
 }

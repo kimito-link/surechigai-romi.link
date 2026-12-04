@@ -26,6 +26,8 @@ type Props = {
   heading?: string;
   /** 「地図で全部見る」の utm_campaign（どの画面から来たか） */
   campaign?: string;
+  /** 「近くのおいしい店」を出さない（チェックイン画面ではグルメ欄 CheckinFoodShare が持つ） */
+  hideFoodLink?: boolean;
   testID?: string;
 };
 
@@ -59,6 +61,7 @@ export function CheckinNearbyRide({
   placeLabel,
   heading = "この近くの乗りもの・トイレ",
   campaign = "checkin",
+  hideFoodLink = false,
   testID = "checkin-nearby-ride",
 }: Props) {
   const state = useNearbyRide(lat, lng);
@@ -115,6 +118,7 @@ export function CheckinNearbyRide({
           <MaterialIcons name="map" size={16} color={color.textOnAccent} />
           <Text style={styles.buttonPrimaryText}>地図で全部見る</Text>
         </Pressable>
+        {hideFoodLink ? null : (
         <Pressable
           onPress={() => void openExternalUrl(googleMapsNearbyUrl(lat, lng))}
           style={({ pressed }) => [styles.button, styles.buttonGhost, pressed && styles.pressed]}
@@ -123,6 +127,7 @@ export function CheckinNearbyRide({
         >
           <Text style={styles.buttonGhostText}>近くのおいしい店（Google マップ）</Text>
         </Pressable>
+        )}
         <Pressable
           onPress={() => void openExternalUrl(googleMapsNearbyUrl(lat, lng, "コンビニ"))}
           style={({ pressed }) => [styles.button, styles.buttonGhost, pressed && styles.pressed]}
