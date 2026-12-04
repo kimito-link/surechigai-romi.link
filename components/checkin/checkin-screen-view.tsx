@@ -31,6 +31,7 @@ import { SponsorCard, type SponsorCardData } from "@/components/molecules/sponso
 import { CheckinPreviewCard } from "@/components/checkin/checkin-preview-card";
 import { CheckinSuccessPanel } from "@/components/checkin/checkin-success-panel";
 import { CheckinNearbyRide } from "@/components/checkin/checkin-nearby-ride";
+import { CheckinFoodShare } from "@/components/checkin/checkin-food-share";
 import { navigate } from "@/lib/navigation";
 import { PostLoginLocationIntro } from "@/features/onboarding/components/PostLoginLocationIntro";
 import type { AuthUser } from "@/lib/auth-context";
@@ -76,6 +77,8 @@ export type CheckinScreenViewProps = {
   handleRetryLocation: () => void;
   handleCheckin: () => void;
   handleShareLocation: () => void;
+  /** 「ここでおいしいもの食べた」を X の下書きで開く（同じ地図カード・本文だけグルメ向け） */
+  handleShareFood?: () => void;
   /** 先回りで作った共有カード（シェア前プレビュー用） */
   sharePreview: ShareCardPreview;
   /** 共有カードの地名が返る前に本文へ出す地名（シェア時と同じ市区町村→都道府県の順） */
@@ -127,6 +130,7 @@ export function CheckinScreenView(props: CheckinScreenViewProps) {
     handleRetryLocation,
     handleCheckin,
     handleShareLocation,
+    handleShareFood,
     sharePreview,
     shareAreaFallback,
     handleCopyInstagramLink,
@@ -236,11 +240,22 @@ export function CheckinScreenView(props: CheckinScreenViewProps) {
               />
             ) : null}
 
+            {(state === "success" || state === "zero") && handleShareFood ? (
+              <CheckinFoodShare
+                lat={(fixedMapCenter ?? mapPoint).lat}
+                lng={(fixedMapCenter ?? mapPoint).lng}
+                placeLabel={placeLine}
+                onShare={handleShareFood}
+                isSharing={isSharing}
+              />
+            ) : null}
+
             {state === "success" || state === "zero" ? (
               <CheckinNearbyRide
                 lat={(fixedMapCenter ?? mapPoint).lat}
                 lng={(fixedMapCenter ?? mapPoint).lng}
                 placeLabel={placeLine}
+                hideFoodLink={handleShareFood != null}
               />
             ) : null}
 
