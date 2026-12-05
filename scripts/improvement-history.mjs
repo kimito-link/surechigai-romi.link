@@ -65,5 +65,17 @@ export const IMPROVEMENT_HISTORY = Object.freeze([
   Object.freeze({
     version: '1.0.1', metric: 'selftest-missing', value: 7,
     source: '[auto] node scripts/qa/count-metric.mjs selftest-missing'
+  }),
+  Object.freeze({
+    version: '1.0.2', metric: 'tests-passed', value: 1225,
+    source: '[auto] node scripts/qa/count-metric.mjs tests-passed'
+  }),
+  Object.freeze({
+    version: '1.0.2', metric: 'gates', value: 18,
+    source: '[auto] node scripts/qa/count-metric.mjs gates'
+  }),
+  Object.freeze({
+    version: '1.0.2', metric: 'selftest-missing', value: 7,
+    source: '[auto] node scripts/qa/count-metric.mjs selftest-missing'
   })
 ]);
