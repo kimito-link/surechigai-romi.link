@@ -102,6 +102,26 @@
   .uses h3{margin:0 0 2px;font-size:16px}
   .uses p{margin:0;font-size:14px;color:var(--text2)}
 
+  .trust{background:var(--surface);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+  .trust ul{list-style:none;margin:0;padding:12px 0;display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:13px;color:var(--text2)}
+  .trust li{padding-left:18px;position:relative}
+  .trust li::before{content:"✓";position:absolute;left:0;color:var(--orange);font-weight:700}
+  .trust b{color:var(--text)}
+  .sub{margin:-6px 0 14px;font-size:14px;color:var(--text2)}
+  .groups{display:grid;gap:14px}
+  .group{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px}
+  .group h3{margin:0 0 8px;font-size:16px;display:flex;align-items:center;gap:8px}
+  .group .tag{flex:none;font-size:12px;color:#fff;background:var(--navy);border-radius:4px;padding:2px 8px}
+  .group.safe .tag{background:#2f6b4f}
+  .group ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .group li{font-size:14px;color:var(--text2);line-height:1.6}
+  .group li b{display:block;color:var(--text);font-size:14px}
+  .group li a{color:var(--navy);font-weight:700;white-space:nowrap}
+  .sticky-cta{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:50;display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:8px;background:var(--navy);color:#fff;font-weight:700;font-size:16px;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.25);transform:translateY(140%);transition:transform .25s}
+  .sticky-cta.on{transform:none}
+  @media (max-width:879px){body{padding-bottom:76px}}
+  @media (min-width:880px){.sticky-cta{display:none}.trust ul{grid-template-columns:repeat(4,auto);justify-content:space-between}.groups{grid-template-columns:repeat(2,1fr)}}
+  @media (prefers-reduced-motion:reduce){.sticky-cta{transition:none}}
   .faq dt{font-weight:700;margin-top:12px;font-size:15px}
   .faq dd{margin:2px 0 0;font-size:14px;color:var(--text2)}
 
@@ -182,6 +202,17 @@
     </div>
   </div>
 
+  <div class="trust" aria-label="はじめる前に">
+    <div class="wrap">
+      <ul>
+        <li><b>無料</b>ではじめられる</li>
+        <li><b>𝕏 アカウント</b>だけでOK</li>
+        <li><b>iPhone・Android・ブラウザ</b>で同じ記録</li>
+        <li>𝕏 に出るのは<b>自分で投稿したときだけ</b></li>
+      </ul>
+    </div>
+  </div>
+
   <section>
     <div class="wrap">
       <h2>使い方は、3つだけ</h2>
@@ -193,16 +224,71 @@
     </div>
   </section>
 
-  <section>
+  <!-- 2026-12-05 りんくさん「アプリ説明ページを強化」「100年後安心できる設計でCVR・LTV・CPA」。
+       いま動いている機能を、ふだんの言葉で全部ならべる（ぱっと見て分からない機能は無いのと同じ）。 -->
+  <section id="features">
     <div class="wrap">
-      <h2>行った先で、すぐ役に立つ</h2>
-      <p style="margin:-6px 0 14px;font-size:14px;color:var(--text2)">チェックインした場所の近くにあるものが、地図とボタンですぐわかります。</p>
-      <ul class="handy">
-        <li><span class="ic">WC</span><div><h3>近くのトイレ</h3><p>公衆トイレや借りられるトイレを地図で。使えたかどうかは 𝕏 で教え合えます。</p></div></li>
-        <li><span class="ic">乗</span><div><h3>近くのチャリ・乗りもの</h3><p>シェアサイクルなどの乗りものの場所を、地図でまとめて見られます。</p></div></li>
-        <li><span class="ic">コ</span><div><h3>近くのコンビニ</h3><p>ボタンひとつで、Google マップに近くのコンビニを出します。</p></div></li>
-        <li><span class="ic">食</span><div><h3>近くのおいしい店</h3><p>ボタンひとつで、Google マップに近くのおいしい店を出します。</p></div></li>
-      </ul>
+      <h2>できること</h2>
+      <p class="sub">すべて、いま使える機能です。</p>
+      <div class="groups">
+        <div class="group">
+          <h3><span class="tag">残す</span>行った場所が、消えずに残る</h3>
+          <ul>
+            <li><b>足あと</b>チェックインした場所を、正確な位置で記録。何年たっても地図でたどれます。</li>
+            <li><b>軌跡の地図</b>歩いた道すじが、地図の上に線で残ります。</li>
+            <li><b>年間ふり返り</b>「〇〇年の足あと」で、1年に行った場所をまとめて見返せます。</li>
+          </ul>
+        </div>
+        <div class="group">
+          <h3><span class="tag">伝える</span>𝕏 に、地図ごとシェア</h3>
+          <ul>
+            <li><b>地図カードで投稿</b>「〇〇にいるよ」が、ピンつきの地図カードで 𝕏 に出ます。</li>
+            <li><b>投稿前に下書きで確認</b>ピンの位置とカードを、自分の目で確かめてから投稿できます。</li>
+            <li><b>食べたお店もシェア</b>チェックインした場所で食べたものを、そのまま 𝕏 に。</li>
+          </ul>
+        </div>
+        <div class="group">
+          <h3><span class="tag">近く</span>行った先で、すぐ役に立つ</h3>
+          <ul>
+            <li><b>トイレ</b>公衆トイレや借りられるトイレを地図で。使えたかは 𝕏 で教え合えます。</li>
+            <li><b>チャリ・乗りもの</b>シェアサイクルなどの場所を、地図でまとめて。</li>
+            <li><b>コンビニ・おいしい店</b>ボタンひとつで、Google マップに近くのお店を出します。</li>
+          </ul>
+        </div>
+        <div class="group">
+          <h3><span class="tag">出会う</span>近くを通った人と、すれ違ひ</h3>
+          <ul>
+            <li><b>すれ違ひ通知</b>近くを通った人と、封筒が届くようにすれ違えます。すぐ近くから遠くまで5段階。</li>
+            <li><b>時間をこえて</b>30日以内に同じ場所を通った人とも、すれ違えます。</li>
+            <li><b>スタンプで返事</b>やりとりはスタンプひとつだけ。話の続きは 𝕏 で。</li>
+          </ul>
+        </div>
+        <div class="group">
+          <h3><span class="tag">巡る</span>推しの足あとを、たどる</h3>
+          <ul>
+            <li><b>都道府県の図鑑</b>行った都道府県に、切手のように印が貯まります。</li>
+            <li><b>自分のページ</b>𝕏 の名前がそのままページになり、最新の場所を見せられます。</li>
+            <li><b>聖地巡礼</b>推しが行った場所をたどって、同じ景色を見に行けます。<a href="/lp/seichi-junrei/">使い方 →</a></li>
+          </ul>
+        </div>
+        <div class="group">
+          <h3><span class="tag">集まる</span>オフ会・配信の集まりへ</h3>
+          <ul>
+            <li><b>集まりをつくる・探す</b>オフ会や配信の予定を、カレンダーと地図で。</li>
+            <li><b>合言葉で参加</b>合言葉を知っている人だけに、会場を見せられます。</li>
+            <li><b>道案内</b>ボタンひとつで、Google マップや Apple マップの道案内に。</li>
+          </ul>
+        </div>
+        <div class="group safe">
+          <h3><span class="tag">安心</span>見せ方は、自分で決める</h3>
+          <ul>
+            <li><b>公開範囲</b>足あとは「自分だけ／リンクを知っている人／すれ違った人／みんな」から選べます。</li>
+            <li><b>自宅を隠す</b>自宅のあたりは、すれ違った相手にも隠せます。</li>
+            <li><b>記録を休む</b>最長72時間、足あとの記録を止められます。</li>
+            <li><b>ブロック・通報</b>困った相手は、すぐにブロック・通報できます。</li>
+          </ul>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -228,6 +314,10 @@
         <dd>されません。𝕏 に出るのは、自分で投稿したときだけです。投稿前に下書きで地図を確かめられます。</dd>
         <dt>足あとは、誰に見えますか？</dt>
         <dd>設定で「自分だけ／リンクを知っている人／すれ違った人／みんな」から選べます。いまの居場所をリアルタイムで出す機能は、自分でオンにしたときだけ動きます。</dd>
+        <dt>自宅がばれませんか？</dt>
+        <dd>自宅のあたりは、すれ違った相手にも隠す設定があります。旅や遠出用に、𝕏 の別アカウントで使う方法もおすすめです。</dd>
+        <dt>記録を止めたいときは？</dt>
+        <dd>最長72時間、足あとの記録を休められます。チェックインしなければ、その場所は残りません。</dd>
         <dt>何が必要ですか？</dt>
         <dd>𝕏（旧Twitter）のアカウントだけです。ブラウザ、iPhone、Android で使えます。</dd>
       </dl>
@@ -249,6 +339,12 @@
   </section>
 </main>
 
+<!-- スマホ: ヒーローのボタンが見えなくなったら、下に「無料ではじめる」を出す（CVR） -->
+<a class="sticky-cta" href="https://surechigai.kimito.link/sign-in" data-store="web" aria-hidden="true" tabindex="-1">𝕏 アカウントで、無料ではじめる</a>
+<script>(function(){var c=document.querySelector(".hero .cta"),b=document.querySelector(".bottom .cta"),s=document.querySelector(".sticky-cta");if(!c||!s||!("IntersectionObserver" in window))return;
+  var hv=true,bv=false;function u(){var on=!hv&&!bv;s.classList.toggle("on",on);s.setAttribute("aria-hidden",on?"false":"true");s.tabIndex=on?0:-1;}
+  new IntersectionObserver(function(e){hv=e[0].isIntersecting;u();}).observe(c);
+  if(b)new IntersectionObserver(function(e){bv=e[0].isIntersecting;u();}).observe(b);})();</script>
 <script>(function(){var f=document.querySelector(".visual");if(!f)return;var img=f.querySelector(".og"),area=f.querySelector(".area"),bs=f.querySelectorAll(".places button");
   function pick(b){for(var i=0;i<bs.length;i++)bs[i].setAttribute("aria-pressed",bs[i]===b?"true":"false");
     var q=new URLSearchParams({lat:b.dataset.lat,lng:b.dataset.lng,zoom:"14",area:b.dataset.area,pref:b.dataset.pref,name:"streamerfunch",avatar:"https://surechigai.kimito.link/lp/brand/avatar-sample.png"});
