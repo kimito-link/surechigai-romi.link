@@ -26,3 +26,9 @@ The app is iPhone-only (not built for iPad) and runs in iPhone compatibility mod
 
 ACCOUNT DELETION (5.1.1(v))
 Users can delete their account in My Page or at https://surechigai.kimito.link/deletion.
+
+NEW IN THIS VERSION (all posting happens on X, not in the app)
+After a check-in, the check-in screen offers three new helpers. None of them adds an in-app posting, chat or messaging feature:
+- "ここでおいしいもの食べた？" (Did you eat something good here?): opens an X post draft with the usual map card link. The user writes the shop name on X.
+- "ほかにも近くを探す" (Find more nearby): opens Google Maps searches for phone charging, coin lockers, ATMs, gas stations, parking and nursing rooms near the check-in place. No data is stored.
+- "ご近所でやりとり" (Neighborhood give / look for / help): opens an X post draft with the hashtag #すれ違ひジモト, or an X search for nearby posts. The draft states that no money or rewards are exchanged and that we do not mediate. Users judge each other by their X profiles, and can report/block on X. The in-app Terms of Use prohibit using it for illegal or dangerous items and for paid requests, and state that we do not mediate or handle any payment or hand-over.
