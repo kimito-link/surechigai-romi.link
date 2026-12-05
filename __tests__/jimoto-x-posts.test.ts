@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import * as jimoto from "@/lib/jimoto/x-posts";
 import { JIMOTO_HASHTAG, JIMOTO_NOTICE, jimotoArea, jimotoPostText, jimotoSearchUrl } from "@/lib/jimoto/x-posts";
 
 describe("jimoto x posts", () => {
@@ -12,12 +11,13 @@ describe("jimoto x posts", () => {
     expect(jimotoArea(undefined)).toBeNull();
     expect(jimotoArea("  ")).toBeNull();
   });
-  it("下書きは種類と地名と、自宅以外での受け渡しを含む", () => {
-    const t = jimotoPostText("give", "町田市");
-    expect(t).toContain("【ゆずります】町田市のあたり");
-    expect(t).toContain("自宅以外");
-    expect(jimotoPostText("want", "大町市")).toContain("【さがしてます】大町市のあたり");
-    expect(jimotoPostText("help", null)).toContain("【手伝って】このあたり");
+  it("下書きは種類と市区町村名と、チェックインした場所をぼかさず含む", () => {
+    const t = jimotoPostText("give", "町田市", "町田駅前のカフェ");
+    expect(t).toContain("【ゆずります】町田市");
+    expect(t).toContain("場所：町田駅前のカフェのあたり");
+    expect(jimotoPostText("want", "大町市")).toContain("【さがしてます】大町市");
+    expect(jimotoPostText("help", null)).toContain("【手伝って】");
+    expect(jimotoPostText("give", "大町市", null)).not.toContain("場所：");
   });
   it("下書きの最後はトラブル防止の一行。手伝っては報酬つきの依頼をしない案内つき", () => {
     for (const kind of ["give", "want", "help"] as const) {
@@ -37,8 +37,7 @@ describe("jimoto x posts", () => {
 });
 
 describe("jimoto share url", () => {
-  it("投稿に添える URL は持たない（説明ページの見本地図で誤解させない）", () => {
-    expect("JIMOTO_SHARE_URL" in jimoto).toBe(false);
-    expect(jimotoPostText("give", "大町市")).not.toMatch(/https?:\/\//);
+  it("本文に URL は入れない（地図リンクは shareToTwitter の url で付ける）", () => {
+    expect(jimotoPostText("give", "大町市", "大町駅")).not.toMatch(/https?:\/\//);
   });
 });

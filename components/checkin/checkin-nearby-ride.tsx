@@ -92,8 +92,8 @@ export function CheckinNearbyRide({
   // ご近所のゆずります・さがしてます・手伝って。投稿も閲覧も 𝕏 で完結（lib/jimoto/x-posts.ts）
   const onJimoto = (kind: JimotoKind) => {
     const popup = prepareSharePopup();
-    // URL は添えない（説明ページの og:image が渋谷の見本地図で、ご近所投稿に誤解を招くため）
-    void shareToTwitter(jimotoPostText(kind, municipality), undefined, [JIMOTO_HASHTAG, "君斗りんくのすれ違ひ通信"], { popup });
+    // 場所はぼかさない: チェックインした場所の名前と、その場所の地図リンク（トイレ情報と同じ）
+    void shareToTwitter(jimotoPostText(kind, municipality, placeLabel), googleMapsPlaceUrl(lat, lng), [JIMOTO_HASHTAG, "君斗りんくのすれ違ひ通信"], { popup });
   };
   const onReportToilet = () => {
     const popup = prepareSharePopup();
@@ -200,7 +200,7 @@ export function CheckinNearbyRide({
       {jimotoOpen ? (
         <>
           <Text style={styles.jimotoLead}>
-            相手の人柄は 𝕏 の投稿を参考に。あやしいと思ったら通報・ブロックを。受け渡しは駅やお店で
+            いまいる場所と地図つきで 𝕏 に出ます。相手の人柄は 𝕏 の投稿を参考に。あやしいと思ったら通報・ブロックを
           </Text>
           <View style={styles.actions}>
             {JIMOTO_KINDS.map((k) => (

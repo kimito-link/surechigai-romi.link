@@ -5,8 +5,9 @@
  * 投稿も閲覧も 𝕏 で完結させ、相手の人柄は 𝕏 のプロフィールと過去の投稿で見てもらう。
  * トイレ情報（lib/nearby-ride/types.ts の TOILET_HASHTAG）と同じ作り。
  *
- * ★投稿に URL は添えない。説明ページの og:image は渋谷の見本地図で、
- *   ご近所の投稿に付くと「渋谷の話」と誤解されるため。
+ * ★場所はぼかさない（りんくさん 2026-12-05「あえて居場所を教えるもの」「そのための X」）。
+ *   チェックインした場所の名前（駅・お店・住所）と、その場所の地図リンク（座標は丸めない）を付ける。
+ *   市区町村名は 𝕏 検索で見つけてもらうために別に入れる。
  * ★運営はやりとりを仲立ちしない。お金・報酬の絡む依頼や売買の仲介は扱わない。
  */
 
@@ -25,7 +26,6 @@ export const JIMOTO_NOTICE = "※お金・報酬のやりとり、売買の仲�
 
 /**
  * 𝕏 で探しやすい地名。市区町村名（例: "大町市"・"町田市"）をそのまま使う。
- * 住所や店名が入りうる placeLabel は使わない（呼び出し元から municipality だけ渡す）。
  * 投稿と検索で同じ語を使えば、言い方のばらつきで見つからないことが減る。
  */
 export function jimotoArea(municipality: string | null | undefined): string | null {
@@ -33,13 +33,19 @@ export function jimotoArea(municipality: string | null | undefined): string | nu
   return t ? t : null;
 }
 
-/** 下書きの本文。受け渡しは自宅ではなく駅やお店を案内する。 */
-export function jimotoPostText(kind: JimotoKind, municipality: string | null | undefined): string {
+/** 下書きの本文。場所はチェックインした場所の名前をそのまま出す。 */
+export function jimotoPostText(
+  kind: JimotoKind,
+  municipality: string | null | undefined,
+  placeLabel?: string | null,
+): string {
   const area = jimotoArea(municipality);
+  const place = placeLabel?.trim() || null;
   const label = JIMOTO_KINDS.find((k) => k.id === kind)?.label ?? "ゆずります";
-  const where = area ? `${area}のあたり` : "このあたり";
+  const head = area ? `【${label}】${area}` : `【${label}】`;
   const what = kind === "help" ? "手伝ってほしいこと（報酬つきの依頼はしないでね）" : "もの";
-  return `【${label}】${where}\n${what}：\n受け渡し：駅やお店など（自宅以外）\n${JIMOTO_NOTICE}\n`;
+  const where = place ? `場所：${place}のあたり\n` : "";
+  return `${head}\n${where}${what}：\n${JIMOTO_NOTICE}\n`;
 }
 
 /** 𝕏 でこの近くのジモト投稿を探す URL（新しい順） */
