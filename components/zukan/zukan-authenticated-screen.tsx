@@ -309,6 +309,7 @@ export function ZukanAuthenticatedScreen() {
                 lat={trailLocations[0].lat}
                 lng={trailLocations[0].lng}
                 placeLabel={trailLocations[0].municipality ?? trailLocations[0].prefecture ?? null}
+                municipality={trailLocations[0].municipality ?? null}
                 heading={`最後にいた場所${trailLocations[0].municipality ? `（${trailLocations[0].municipality}）` : ""}の近くの乗りもの・トイレ`}
                 campaign="zukan"
                 testID="zukan-nearby-ride"
