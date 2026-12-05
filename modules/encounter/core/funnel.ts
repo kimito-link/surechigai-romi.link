@@ -20,6 +20,8 @@ export const FUNNEL_STEPS = [
   "lp_view",
   "lp_cta",
   "lp_store",
+  // 説明ページの「はじめる」から来た人がログインを終えた（app/sign-in.tsx、流入元つき）
+  "lp_signin",
 ] as const;
 
 export const FUNNEL_ENTRIES = [
