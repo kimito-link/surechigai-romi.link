@@ -8,12 +8,18 @@ import { NON_SESSION_CLERK_STORAGE_KEYS } from "@/lib/clerk-public-routes";
 // ★起動画面の絵を CSS に直接埋め込む（data URI）。このファイル（Node 側の静的レンダリング専用）だけが import する。
 import { BOOT_SPLASH_DATA_URI } from "@/theme/tokens/boot-splash-data";
 import { ROOT_VIEWPORT_CONTENT } from "@/shared/web-viewport";
+import appConfig from "@/app.config.json";
 import type { PropsWithChildren } from "react";
 
 /**
  * This file is web-only and used to configure the root HTML for every web page during static rendering.
  * The contents of this function only run in Node.js environments and do not have access to the DOM or browser APIs.
  */
+// iPhone の Safari 用バナー(Smart App Banner)の App Store ID。lib/store-links.ts と同じく、
+// 公開済み(iosPublished)のときだけ出す(未公開の ID で 404 に送らない)。
+// 決まり: kimito-link/web-ios-android docs/ai-rules/15_APP_LINK_FROM_WEB.md
+const SMART_BANNER_APP_ID = appConfig.stores.iosPublished ? appConfig.stores.ascAppId : null;
+
 export default function Root({ children }: PropsWithChildren) {
   const enableSpeedInsights = process.env.NODE_ENV === "production";
 
@@ -34,6 +40,9 @@ export default function Root({ children }: PropsWithChildren) {
         {/* canonical / og:url は画面ごとに WebDocumentHead（components/brand/web-document-head.tsx）が今のパスで書く。
             ここで全ページに「/」を焼くと、/support 等が全部トップの複製扱いになり検索に載らない（2026-12-05）。 */}
         <link rel="alternate" href={MARKETING_URL} title="kimito.link 公式紹介" />
+        {SMART_BANNER_APP_ID ? (
+          <meta name="apple-itunes-app" content={`app-id=${SMART_BANNER_APP_ID}, app-argument=${APP_ORIGIN}/`} />
+        ) : null}
         {/* OGP / Twitter Card */}
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="君斗りんくのすれ違ひ通信" />
