@@ -16,9 +16,25 @@ export const FUNNEL_STEPS = [
   "checkout_start",
   "purchase",
   "cancel",
+  // アプリ説明ページ（public/lp/simple/）。Cookie・ID なしの日次件数だけ（2026-12-05）
+  "lp_view",
+  "lp_cta",
+  "lp_store",
 ] as const;
 
-export const FUNNEL_ENTRIES = ["mypage_tile", "in_context", "year_review", "notice", "none"] as const;
+export const FUNNEL_ENTRIES = [
+  "mypage_tile",
+  "in_context",
+  "year_review",
+  "notice",
+  // アプリ説明ページの流入元。配る URL に ?from=x 等を付ける。許可外は "none" に寄せる（public/lp/simple/）
+  "from_x",
+  "from_line",
+  "from_qr",
+  "from_ads",
+  "from_story",
+  "none",
+] as const;
 
 export type FunnelStep = (typeof FUNNEL_STEPS)[number];
 export type FunnelEntry = (typeof FUNNEL_ENTRIES)[number];
