@@ -31,7 +31,8 @@ export default function Root({ children }: PropsWithChildren) {
           content="位置情報で近くにいた人とすれ違える、無料のすれ違ひ通信アプリ。キミの現在地を刻んで、あとからその場所をたどれる。"
         />
         <meta name="robots" content="index, follow" />
-        <link rel="canonical" href={`${APP_ORIGIN}/`} />
+        {/* canonical / og:url は画面ごとに WebDocumentHead（components/brand/web-document-head.tsx）が今のパスで書く。
+            ここで全ページに「/」を焼くと、/support 等が全部トップの複製扱いになり検索に載らない（2026-12-05）。 */}
         <link rel="alternate" href={MARKETING_URL} title="kimito.link 公式紹介" />
         {/* OGP / Twitter Card */}
         <meta property="og:type" content="website" />
@@ -41,7 +42,6 @@ export default function Root({ children }: PropsWithChildren) {
           property="og:description"
           content="位置情報で近くにいた人とすれ違える、無料のすれ違ひ通信アプリ。キミの現在地を刻んで、あとからその場所をたどれる。"
         />
-        <meta property="og:url" content={`${APP_ORIGIN}/`} />
         <meta property="og:image" content={`${APP_ORIGIN}/og-default.png`} />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
