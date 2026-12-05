@@ -26,6 +26,39 @@ function walk(dir, files = []) {
   return files;
 }
 
+/** 1ファイル分の中身から、拡張子省略の相対importを拾う。純粋関数 */
+function findViolations(content) {
+  const found = [];
+  let match;
+  IMPORT_RE.lastIndex = 0;
+  while ((match = IMPORT_RE.exec(content)) !== null) {
+    const spec = match[1];
+    if (!/\.(js|json|jsx|mjs|cjs)$/.test(spec)) {
+      const line = content.slice(0, match.index).split("\n").length;
+      found.push({ line, spec });
+    }
+  }
+  return found;
+}
+
+// --selftest: 検査そのものが毒を見逃さないか（ファイルを読まずに判定だけ確かめる）
+if (process.argv.includes("--selftest")) {
+  const cases = [
+    ['import { a } from "./foo";', 1, "★毒: 拡張子なし"],
+    ['const m = await import("../bar");', 1, "★毒: 動的importの拡張子なし"],
+    ['import { a } from "./foo.js";\nimport b from "./c.json";', 0, "拡張子あり"],
+    ['import { z } from "zod";', 0, "パッケージ名は対象外"],
+  ];
+  let ng = 0;
+  for (const [src, want, label] of cases) {
+    const got = findViolations(src).length;
+    const ok = got === want;
+    if (!ok) ng += 1;
+    console.log(`${ok ? "✅" : "❌"} ${label} → ${got}件（期待 ${want}件）`);
+  }
+  process.exit(ng === 0 ? 0 : 1);
+}
+
 let violations = [];
 
 for (const dir of TARGET_DIRS) {
@@ -33,14 +66,8 @@ for (const dir of TARGET_DIRS) {
   if (!fs.existsSync(abs)) continue;
   for (const file of walk(abs)) {
     const content = fs.readFileSync(file, "utf8");
-    let match;
-    IMPORT_RE.lastIndex = 0;
-    while ((match = IMPORT_RE.exec(content)) !== null) {
-      const spec = match[1];
-      if (!/\.(js|json|jsx|mjs|cjs)$/.test(spec)) {
-        const line = content.slice(0, match.index).split("\n").length;
-        violations.push({ file: path.relative(ROOT, file), line, spec });
-      }
+    for (const v of findViolations(content)) {
+      violations.push({ file: path.relative(ROOT, file), ...v });
     }
   }
 }

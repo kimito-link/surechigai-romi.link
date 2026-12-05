@@ -375,15 +375,29 @@ async function ensureLocalization(api, versionId, sourceLocId, whatsNew) {
   return ja;
 }
 
+// 公開済みアプリでは appInfos が「公開中（編集不可）」と「次の版用（編集可）」の2件になる。
+// 編集できる方（PREPARE_FOR_SUBMISSION 等、公開中でないもの）を優先して返す。
+// 新しい ASC は状態を `state`、古いものは `appStoreState` に入れるので両方見る。
+const LIVE_APP_INFO_STATES = new Set(['READY_FOR_DISTRIBUTION', 'READY_FOR_SALE', 'REPLACED_WITH_NEW_INFO']);
+function appInfoState(ai) {
+  return ai?.attributes?.state || ai?.attributes?.appStoreState || '';
+}
+function pickEditableAppInfo(list) {
+  const arr = list || [];
+  return (
+    arr.find((ai) => appInfoState(ai) === 'PREPARE_FOR_SUBMISSION') ||
+    arr.find((ai) => !LIVE_APP_INFO_STATES.has(appInfoState(ai))) ||
+    arr[0] ||
+    null
+  );
+}
+
 async function ensureAppInfoLocalization(api, appId) {
   console.log('  sync App Info localization (name / subtitle / privacy URLs)');
   let appInfo = null;
   try {
-    const appInfos = await api('GET', `/v1/apps/${appId}/appInfos?limit=10&fields[appInfos]=appStoreState`);
-    appInfo =
-      (appInfos.data || []).find((ai) => ai.attributes?.appStoreState === 'PREPARE_FOR_SUBMISSION') ||
-      (appInfos.data || [])[0] ||
-      null;
+    const appInfos = await api('GET', `/v1/apps/${appId}/appInfos?limit=10&fields[appInfos]=appStoreState,state`);
+    appInfo = pickEditableAppInfo(appInfos.data);
   } catch (e) {
     console.log(`  WARN: appInfos read failed; privacy URL may need ASC UI check: ${e.message.slice(0, 240)}`);
     return;
@@ -759,7 +773,16 @@ async function resolveAgeRatingDeclaration(api, versionId, appId) {
   if (appId) {
     try {
       const infos = await api('GET', `/v1/apps/${appId}/appInfos?limit=10`);
-      for (const ai of infos.data || []) {
+      // ★公開済み（2本目以降の版）では appInfos が「公開中（編集不可）」と「次の版用（編集可）」の
+      //   2件になる。先頭をそのまま使うと公開中の方を PATCH して
+      //   409 "This age rating declaration is not editable" で落ちる（2026-12-01 1.0.1 で実際に踏んだ）。
+      //   → 公開中の状態のものを後ろに回し、編集できる方から試す。
+      const ordered = [...(infos.data || [])].sort(
+        (a, b) =>
+          Number(LIVE_APP_INFO_STATES.has(appInfoState(a))) - Number(LIVE_APP_INFO_STATES.has(appInfoState(b))),
+      );
+      for (const ai of ordered) {
+        console.log(`  [diag] appInfo id=${ai.id} state=${appInfoState(ai) || '?'}`);
         d = await tryGet(`appInfo(${ai.id})/ageRatingDeclaration`, `/v1/appInfos/${ai.id}/ageRatingDeclaration`);
         if (d) return d;
       }
@@ -873,6 +896,12 @@ async function ensureAgeRating(api, versionId, appId) {
           console.log('  age rating: 新しめの任意 boolean 群を除外して再試行');
           continue;
         }
+      }
+      // 編集できない（公開中の appInfo しか無い）なら、公開中の年齢区分がそのまま次の版に引き継がれる。
+      // ここで提出全体を止める理由はないので、警告だけ出して先へ進む。
+      if (/not editable/i.test(msg)) {
+        console.log('  WARN: age rating は編集不可（公開中の設定を引き継ぎ）。PATCH を省いて続行します。');
+        return;
       }
       console.log(`  WARN: age rating PATCH 失敗: ${msg.slice(0, 500)}`);
       console.log(`  送った属性: ${Object.keys(attrs).join(', ')}`);
@@ -1036,12 +1065,9 @@ async function ensureCategory(api, appId) {
   try {
     const infos = await api(
       'GET',
-      `/v1/apps/${appId}/appInfos?limit=10&include=primaryCategory,secondaryCategory&fields[appInfos]=appStoreState,primaryCategory,secondaryCategory`,
+      `/v1/apps/${appId}/appInfos?limit=10&include=primaryCategory,secondaryCategory&fields[appInfos]=appStoreState,state,primaryCategory,secondaryCategory`,
     );
-    appInfo =
-      (infos.data || []).find((ai) => ai.attributes?.appStoreState === 'PREPARE_FOR_SUBMISSION') ||
-      (infos.data || [])[0] ||
-      null;
+    appInfo = pickEditableAppInfo(infos.data);
     const cur = appInfo?.relationships?.primaryCategory?.data?.id || '(未設定)';
     console.log(`  [diag] appInfo id=${appInfo?.id} primaryCategory=${cur}`);
   } catch (e) {

@@ -92,6 +92,34 @@ describe("createFrozenShareCard のフォールバック", () => {
     expect(seen[1]?.mapImageUrl).toBeNull();
   });
 
+  it("地図の保存が間に合わなくても、og:image は /api/og の地図にする（静的画像・文字カードにしない）", async () => {
+    const map = "https://surechigai.kimito.link/api/og?area=%E8%AB%8F%E8%A8%AA%E5%B8%82&lat=36.041234&lng=138.083612&zoom=14";
+    const { deps: d, inserted } = deps({ renderImage: async () => null });
+    const result = await createFrozenShareCard(
+      { userId: 7, area: "諏訪市", prefecture: "長野県", mapImageUrl: map },
+      d,
+    );
+    expect(result.imageUrl).toBe(map);
+    expect(result.ogImageUrl).toBe("https://surechigai.kimito.link/api/s/Abcd2345efgh?img=1");
+    expect(result.url).toBe("https://surechigai.kimito.link/s/Abcd2345efgh");
+    expect((inserted[0] as { imageUrl: string }).imageUrl).toBe(map);
+  });
+
+  it("先回り（prefetch）のときは地図の描画を長く待つ", async () => {
+    const seen: ShareCardRenderInput[] = [];
+    const { deps: d } = deps({
+      renderImage: async (input) => {
+        seen.push(input);
+        return null;
+      },
+    });
+    const map = "https://surechigai.kimito.link/api/og?lat=36.04&lng=138.08";
+    await createFrozenShareCard({ userId: 7, area: "諏訪市", mapImageUrl: map, prefetch: true }, d);
+    await createFrozenShareCard({ userId: 7, area: "諏訪市", mapImageUrl: map }, d);
+    expect(seen[0]?.mapTimeoutMs).toBeGreaterThanOrEqual(15_000);
+    expect(seen[1]?.mapTimeoutMs).toBeUndefined();
+  });
+
   it("DB挿入が失敗しても都道府県の静的カードURLを返す", async () => {
     const { deps: d } = deps({
       insertCard: async () => {

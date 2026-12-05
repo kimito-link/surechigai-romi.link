@@ -7,13 +7,15 @@ import { execSync } from "node:child_process";
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const BASE = process.env.DIFF_BASE || "origin/main";
 const HEAD = process.env.DIFF_HEAD || "HEAD";
 
 function sh(cmd) {
-  return execSync(cmd, { stdio: ["ignore", "pipe", "pipe"] }).toString("utf-8");
+  // maxBuffer: 既定の1MBだと大きなデータファイルを含む差分で ENOBUFS になり、判定前に落ちる（2026-12-03、PR #150）
+  return execSync(cmd, { stdio: ["ignore", "pipe", "pipe"], maxBuffer: 256 * 1024 * 1024 }).toString("utf-8");
 }
 
 function loadRules() {
@@ -26,6 +28,27 @@ function loadRules() {
   return {
     dangerFiles: Array.isArray(raw.dangerFiles) ? raw.dangerFiles : [],
     forbiddenWords: Array.isArray(raw.forbiddenWords) ? raw.forbiddenWords : [],
+  };
+}
+
+// ★危険な場所の変更は、PR本文で宣言したものだけ通す（2026-12-05、kimito-link/web-ios-android#329）。
+//   書式: 行頭に「危険な場所を変える: <パス>（理由）」を1件ずつ書く。
+//   パスは変更したファイルと完全に一致させる（フォルダ名だけでは通らない）。理由は空にできない。
+//   宣言の無い危険な変更は今までどおり赤。宣言はPR本文に残るので、誰が何を通したか後から追える。
+//   以前は抜け道が無く、workflow を足すPRは理由に関係なく赤になり、赤のままマージするのが常態になっていた。
+export function parseDangerDeclarations(body) {
+  const out = new Map();
+  for (const line of String(body || "").split(/\r?\n/)) {
+    const m = line.match(/^\s*(?:[-*]\s*)?危険な場所を変える[:：]\s*(\S+?)\s*[（(]([^）)]*)[）)]\s*$/);
+    if (m && m[2].trim()) out.set(m[1], m[2].trim());
+  }
+  return out;
+}
+
+export function splitDanger(matchedDanger, declarations) {
+  return {
+    declared: matchedDanger.filter((f) => declarations.has(f)),
+    undeclared: matchedDanger.filter((f) => !declarations.has(f)),
   };
 }
 
@@ -67,9 +90,18 @@ function main() {
   console.log("Changed files:", files.length);
   files.forEach((f) => console.log(" -", f));
 
-  if (matchedDanger.length) {
+  const declarations = parseDangerDeclarations(process.env.PR_BODY);
+  const { declared, undeclared } = splitDanger(matchedDanger, declarations);
+
+  if (declared.length) {
+    console.log("\n[DECLARED] Dangerous paths changed with a declaration in the PR body:");
+    declared.forEach((f) => console.log(" -", f, "理由:", declarations.get(f)));
+  }
+
+  if (undeclared.length) {
     console.log("\n[BLOCK] Dangerous paths touched:");
-    matchedDanger.forEach((f) => console.log(" -", f));
+    undeclared.forEach((f) => console.log(" -", f));
+    console.log("  通すときは PR 本文の行頭に「危険な場所を変える: <パス>（理由）」を1件ずつ書く。");
   }
 
   if (matchedForbidden.length) {
@@ -77,8 +109,8 @@ function main() {
     matchedForbidden.forEach((w) => console.log(" -", w));
   }
 
-  if (matchedDanger.length) {
-    console.error("\n❌ Gate1 blocked: dangerous paths were modified.");
+  if (undeclared.length) {
+    console.error("\n❌ Gate1 blocked: dangerous paths were modified without a declaration.");
     process.exit(1);
   }
 
@@ -90,4 +122,7 @@ function main() {
   console.log("\n✅ Gate1 ok: no dangerous paths or forbidden words.");
 }
 
-main();
+// テストから関数だけを読み込めるよう、直接実行したときだけ動かす
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main();
+}

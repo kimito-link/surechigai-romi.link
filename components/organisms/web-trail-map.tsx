@@ -26,6 +26,9 @@ import { PlaceContextBar } from "@/components/molecules/place-context-bar";
 import { TabMapLoadingFallback, TabQueryShell } from "@/components/molecules/tab-query-shell";
 import { FootprintSheet } from "@/components/map/footprint-sheet";
 import { PlaceNoteModal } from "@/components/map/place-note-modal";
+import { RiverCameraSheet } from "@/components/map/river-camera-sheet";
+import { useRiverCameras } from "@/hooks/use-river-cameras";
+import type { RiverCameraNear } from "@/lib/live-camera/river-camera";
 import { openTwitterShare } from "@/lib/navigation/external-links";
 import { isStatCardInteractive } from "@/components/organisms/web-trail-map-stats";
 import type { LocationVisibility } from "@/modules/encounter/core/location-visibility";
@@ -167,6 +170,9 @@ export function WebTrailMap({
   const [notePoint, setNotePoint] = useState<TrailPoint | null>(null);
   const [focusCenter, setFocusCenter] = useState<{ lat: number; lng: number } | undefined>(undefined);
   const appliedFocusRef = useRef<string | null>(null);
+  const [selectedCamera, setSelectedCamera] = useState<RiverCameraNear | null>(null);
+  // 地図の中心の近くの河川カメラ（国交省「川の防災情報」）。中心は地図と同じ決め方（フォーカス先→最新の足あと）
+  const riverCameras = useRiverCameras(focusCenter ?? locations[0] ?? null);
 
   useEffect(() => {
     if (locations.length === 0) return;
@@ -246,6 +252,8 @@ export function WebTrailMap({
           customCenter={focusCenter}
           onZoomChange={setZoom}
           onPointPress={setSelectedPoint}
+          cameras={riverCameras}
+          onCameraPress={setSelectedCamera}
         />
       </TabQueryShell>
 
@@ -314,6 +322,9 @@ export function WebTrailMap({
         isDeleting={selectedPoint != null && deletingLocationId === selectedPoint.id}
         isUpdatingVisibility={selectedPoint != null && updatingLocationId === selectedPoint.id}
       />
+      {selectedCamera ? (
+        <RiverCameraSheet key={selectedCamera.id} camera={selectedCamera} onClose={() => setSelectedCamera(null)} />
+      ) : null}
       {onSaveNote ? (
         <PlaceNoteModal
           visible={notePoint != null}

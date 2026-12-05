@@ -172,6 +172,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
     }
 
+    // 課金ファネル: 初回購入と解約だけ数える（個人IDは書かない・失敗しても 200 を返す）
+    const { funnelStepForRevenueCatEvent } = await import("../modules/encounter/core/funnel.js");
+    const funnelStep = funnelStepForRevenueCatEvent(type);
+    if (funnelStep) {
+      const { recordFunnelEvent } = await import("../server/db/funnel.js");
+      await recordFunnelEvent(db, funnelStep);
+    }
+
     res.status(200).json({ ok: true, type, userId });
   } catch (err) {
     console.error("[api/revenuecat-webhook] Error:", err);

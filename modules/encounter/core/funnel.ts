@@ -1,0 +1,82 @@
+/**
+ * 課金ファネルの段階 (step) と入口 (entry) の許可リスト。
+ *
+ * サーバーは外から来た値をここで正規化してから数える。未知の値は null を返し、
+ * 呼び出し側は何もしない（任意の文字列でテーブルの行を増やされないため）。
+ * DB や外部依存を import しない純関数に保つこと。
+ */
+export const FUNNEL_STEPS = [
+  "share_view",
+  "signup",
+  "first_checkin",
+  "activated_3in7",
+  "review_view",
+  "review_share",
+  "paywall_view",
+  "checkout_start",
+  "purchase",
+  "cancel",
+] as const;
+
+export const FUNNEL_ENTRIES = ["mypage_tile", "in_context", "year_review", "notice", "none"] as const;
+
+export type FunnelStep = (typeof FUNNEL_STEPS)[number];
+export type FunnelEntry = (typeof FUNNEL_ENTRIES)[number];
+
+export type FunnelEvent = { step: FunnelStep; entry: FunnelEntry };
+
+function isOneOf<T extends string>(list: readonly T[], value: unknown): value is T {
+  return typeof value === "string" && (list as readonly string[]).includes(value);
+}
+
+/**
+ * step は必須。entry は省略（undefined / null）なら "none"。
+ * どちらかが許可リスト外なら null。
+ */
+export function normalizeFunnelEvent(input: { step: unknown; entry?: unknown }): FunnelEvent | null {
+  if (!isOneOf(FUNNEL_STEPS, input.step)) return null;
+  const rawEntry = input.entry ?? "none";
+  if (!isOneOf(FUNNEL_ENTRIES, rawEntry)) return null;
+  return { step: input.step, entry: rawEntry };
+}
+
+/** 日本時間の日付 (YYYY-MM-DD)。 */
+export function funnelDayJst(now: Date = new Date()): string {
+  return new Date(now.getTime() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+/**
+ * RevenueCat の webhook イベント種別 → ファネルの段階。
+ * 更新(RENEWAL)や復帰(UNCANCELLATION)は「新しく買った」ではないので数えない。
+ */
+export function funnelStepForRevenueCatEvent(type: string): FunnelStep | null {
+  if (type === "INITIAL_PURCHASE") return "purchase";
+  if (type === "CANCELLATION") return "cancel";
+  return null;
+}
+
+/** チェックイン直後に DB から集めた事実（その場のチェックインのみ。写真取り込みは含めない）。 */
+export type CheckinFunnelFacts = {
+  /** これまでのチェックイン総数（今回を含む・消した足あとも含む） */
+  checkinsTotal: number;
+  /** 今日（日本時間）のチェックイン数（今回を含む） */
+  checkinsToday: number;
+  /** 登録から7日以内にチェックインした日数（日本時間の日付で数える・今回を含む） */
+  activeDaysInFirstWeek: number;
+  /** 今が登録から7日以内か */
+  withinFirstWeek: boolean;
+};
+
+/**
+ * チェックイン1回で数える段階を決める。各段階は1人1回だけ数えるように条件を絞る:
+ * - first_checkin: 総数がちょうど1
+ * - activated_3in7: 登録7日以内に「3日目」のチェックインをした瞬間（その日の1回目のときだけ）
+ */
+export function checkinFunnelSteps(facts: CheckinFunnelFacts): FunnelStep[] {
+  const steps: FunnelStep[] = [];
+  if (facts.checkinsTotal === 1) steps.push("first_checkin");
+  if (facts.withinFirstWeek && facts.checkinsToday === 1 && facts.activeDaysInFirstWeek === 3) {
+    steps.push("activated_3in7");
+  }
+  return steps;
+}

@@ -30,6 +30,7 @@ import { useTrailLocationActions } from "@/hooks/use-trail-location-actions";
 import { ZukanCompleteHeader } from "@/components/zukan/zukan-complete-header";
 import { MunicipalityStampCard } from "@/components/zukan/municipality-stamp-card";
 import { SponsorSlot } from "@/components/molecules/sponsor-slot";
+import { CheckinNearbyRide } from "@/components/checkin/checkin-nearby-ride";
 
 /** 図鑑タブ内でスクロール移動できるセクション */
 type ZukanSection = "encounterOrigins" | "visitedMunicipalities";
@@ -301,6 +302,16 @@ export function ZukanAuthenticatedScreen() {
               <PlaceContextBar
                 prefecture={trailLocations[0]?.prefecture}
                 municipality={trailLocations[0]?.municipality}
+              />
+              {/* 最後にいた場所の近くの乗りもの・トイレ。チェックイン直後にしか出ていなかったため
+                  「さがす」から見つけられなかった（2026-12-02 りんくさん）。地図のすぐ下に置く。 */}
+              <CheckinNearbyRide
+                lat={trailLocations[0].lat}
+                lng={trailLocations[0].lng}
+                placeLabel={trailLocations[0].municipality ?? trailLocations[0].prefecture ?? null}
+                heading={`最後にいた場所${trailLocations[0].municipality ? `（${trailLocations[0].municipality}）` : ""}の近くの乗りもの・トイレ`}
+                campaign="zukan"
+                testID="zukan-nearby-ride"
               />
               <View style={styles.trailHistoryWrap}>
                 <TrailHistoryList

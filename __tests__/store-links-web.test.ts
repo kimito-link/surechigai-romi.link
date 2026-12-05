@@ -54,18 +54,18 @@ describe("web で共有リンクを見ているとき", () => {
   //   true にしても緑のまま通ってしまう（実際に反転させて緑を確認した）。
   //   「いま出荷してよい状態か」は事実として固定し、公開時に人が明示的に
   //   書き換える。書き換え忘れれば落ちるので、リリース手順の栞にもなる。
-  it("【出荷ゲート】iOS は未公開なので App Store 導線を出してはいけない", () => {
-    // 公開したらこの2行を true / 期待値ありに書き換える（同時に app.config.json も）
-    expect(appConfig.stores.iosPublished).toBe(false);
-    expect(iosStoreUrl()).toBeNull();
+  it("【出荷ゲート】iOS は公開中なので App Store 導線を出す", () => {
+    // ★2026-12-01 iOS 1.0.0 の App Store 公開を確認（itunes.apple.com/lookup?id=6796909175&country=jp が 1件）。
+    expect(appConfig.stores.iosPublished).toBe(true);
+    expect(iosStoreUrl()).toBe("https://apps.apple.com/jp/app/id6796909175");
   });
 
-  it("【出荷ゲート】Play は公開中なので Google Play 導線だけを出す", () => {
+  it("【出荷ゲート】Play も公開中なので App Store と Google Play の2件を出す", () => {
     // ★2026-11-22 Play の公開を確認（play.google.com/store/apps/details?id=com.kimito.link.surechigai が 200、
     //   存在しない id は 404 の対照つき）。playAppId に Play Console のアプリ ID を入れた。
     //   iOS を公開したら上の iOS の出荷ゲートと一緒に、ここも2件に書き換える。
     expect((appConfig.stores.playAppId || "").trim()).toBe("4974108202924371469");
-    expect(availableStoreLinks().map((l) => l.kind)).toEqual(["android"]);
+    expect(availableStoreLinks().map((l) => l.kind)).toEqual(["ios", "android"]);
     expect(androidStoreUrl()).toBe(
       "https://play.google.com/store/apps/details?id=com.kimito.link.surechigai"
     );

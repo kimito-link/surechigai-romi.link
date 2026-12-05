@@ -56,11 +56,23 @@ export async function upsertUser(user: InsertUser): Promise<void> {
       updateSet.lastSignedIn = new Date();
     }
 
+    // 課金ファネルの signup を数えるため、書く前に既存かどうかだけ見る
+    const existing = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.openId, user.openId))
+      .limit(1);
+
     // MySQL: onDuplicateKeyUpdate → Postgres: onConflictDoUpdate (target: openId)
     await db.insert(users).values(values).onConflictDoUpdate({
       target: users.openId,
       set: updateSet,
     });
+
+    if (existing.length === 0) {
+      const { recordFunnelEvent } = await import("./funnel.js");
+      await recordFunnelEvent(db, "signup");
+    }
   } catch (error) {
     console.error("[Database] Failed to upsert user:", error);
     throw error;

@@ -5,6 +5,8 @@
  * 呼び出し側(CheckinAuthenticatedScreen)が持つ状態・ハンドラーを
  * そのままpropsとして受け取り、830-1066行にあったJSXをそのまま配置する。
  */
+import { XSharePreview } from "@/components/share/x-share-preview";
+import type { ShareCardPreview } from "@/hooks/use-prefetched-share-card";
 import {
   View,
   Text,
@@ -29,6 +31,7 @@ import { SponsorCard, type SponsorCardData } from "@/components/molecules/sponso
 import { CheckinPreviewCard } from "@/components/checkin/checkin-preview-card";
 import { CheckinSuccessPanel } from "@/components/checkin/checkin-success-panel";
 import { CheckinNearbyRide } from "@/components/checkin/checkin-nearby-ride";
+import { CheckinFoodShare } from "@/components/checkin/checkin-food-share";
 import { navigate } from "@/lib/navigation";
 import { PostLoginLocationIntro } from "@/features/onboarding/components/PostLoginLocationIntro";
 import type { AuthUser } from "@/lib/auth-context";
@@ -74,6 +77,12 @@ export type CheckinScreenViewProps = {
   handleRetryLocation: () => void;
   handleCheckin: () => void;
   handleShareLocation: () => void;
+  /** 「ここでおいしいもの食べた」を X の下書きで開く（同じ地図カード・本文だけグルメ向け） */
+  handleShareFood?: () => void;
+  /** 先回りで作った共有カード（シェア前プレビュー用） */
+  sharePreview: ShareCardPreview;
+  /** 共有カードの地名が返る前に本文へ出す地名（シェア時と同じ市区町村→都道府県の順） */
+  shareAreaFallback: string | null;
   /** Instagram 用にリンクをコピー（未指定なら導線を出さない） */
   handleCopyInstagramLink?: () => void;
   handleSponsorPress: (card: SponsorCardData) => void;
@@ -121,6 +130,9 @@ export function CheckinScreenView(props: CheckinScreenViewProps) {
     handleRetryLocation,
     handleCheckin,
     handleShareLocation,
+    handleShareFood,
+    sharePreview,
+    shareAreaFallback,
     handleCopyInstagramLink,
     handleSponsorPress,
     handleLocationIntroNext,
@@ -213,6 +225,28 @@ export function CheckinScreenView(props: CheckinScreenViewProps) {
                 onShare={handleShareLocation}
                 onCopyInstagram={handleCopyInstagramLink}
                 isSharing={isSharing}
+                sharePreview={
+                  user ? (
+                    <XSharePreview
+                      preview={sharePreview}
+                      fallbackAreaLabel={shareAreaFallback}
+                      userName={user.name || user.username || "あなた"}
+                      userHandle={user.username}
+                      userImageUrl={user.profileImage}
+                      testID="checkin-x-share-preview"
+                    />
+                  ) : null
+                }
+              />
+            ) : null}
+
+            {(state === "success" || state === "zero") && handleShareFood ? (
+              <CheckinFoodShare
+                lat={(fixedMapCenter ?? mapPoint).lat}
+                lng={(fixedMapCenter ?? mapPoint).lng}
+                placeLabel={placeLine}
+                onShare={handleShareFood}
+                isSharing={isSharing}
               />
             ) : null}
 
@@ -221,6 +255,7 @@ export function CheckinScreenView(props: CheckinScreenViewProps) {
                 lat={(fixedMapCenter ?? mapPoint).lat}
                 lng={(fixedMapCenter ?? mapPoint).lng}
                 placeLabel={placeLine}
+                hideFoodLink={handleShareFood != null}
               />
             ) : null}
 

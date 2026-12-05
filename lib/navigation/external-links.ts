@@ -50,6 +50,9 @@ const ALLOWED_EXTERNAL_DOMAINS = [
   // 画像APIは有償なので取り込まず、公式の一覧ページへリンクするだけ。
   // ここに無いと openExternalUrl が無言で false を返し、押しても何も起きない。
   "mlit.go.jp",
+  // 国交省「川の防災情報」。地図の河川カメラのシート（components/map/river-camera-sheet.tsx）から
+  // そのカメラの公式ページを開く（自治体管理のカメラは画像を出せないので、ここが唯一の導線）。
+  "river.go.jp",
   // 本家 kimito.link（共通アカウントの拠点）。ヘッダーの「kimito.link マイページ」導線
   // （components/organisms/header-kimito-dashboard-link.tsx）がネイティブでここを通る。
   // ここに無いと openExternalUrl が無言で false を返し、押しても何も起きない。
@@ -57,6 +60,9 @@ const ALLOWED_EXTERNAL_DOMAINS = [
   // 姉妹サービス「近くの乗りもの・トイレ」（チェックイン後の「地図で全部見る」）。
   // components/checkin/checkin-nearby-ride.tsx から開く。ここに無いと無言で false になる。
   "nearby-ride-map.vercel.app",
+  // Google マップ（同じ欄の「近くのおいしい店を Google マップで見る」）。
+  // Places API は使わずリンクだけ＝料金0円・規約の表示制限なし（2026-12-02）。
+  "www.google.com",
   // その他
   "line.me",
   // lin.ee は LINE 公式アカウントの短縮URL（友だち追加の流入経路つき）。
