@@ -534,7 +534,8 @@ export function MypageScreenView(props: MypageScreenViewProps) {
           {/* 自分の足あとの持ち出し（無料・全機種に出す。課金の文言なし） */}
           <DataExportRow />
 
-          {Platform.OS !== "ios" && (
+          {/* 2026-12-05: Android でも出さない（Web だけで売る。app/premium.tsx の注記） */}
+          {Platform.OS === "web" && (
           <Pressable
             onPress={() => navigate.toPremium("mypage_tile")}
             style={({ pressed }) => [styles.menuItem, pressed && { opacity: 0.7 }]}

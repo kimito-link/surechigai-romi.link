@@ -13,13 +13,15 @@ export type AuditRoute = {
   skipHeaderOverlap?: boolean;
   /** console.error 監視を省略（Clerk / 静的 LP 等） */
   skipSmokeClean?: boolean;
+  /** 開いたあと自動で別サイト（X のログイン）へ移る。同じタブで次のルートを開くと goto が ERR_ABORTED になるので、別タブで監査する */
+  leavesSite?: boolean;
 };
 
 export const TAB_ROUTES: AuditRoute[] = [
   {
     path: "/",
     label: "ポスト",
-    expectText: /現在地でつながる|キミの現在地|封筒と足あと|移動の足あと/,
+    expectText: /仲間と交差|足あと公開中|封筒と足あと|移動の足あと/,
     guestOk: true,
   },
   {
@@ -31,7 +33,7 @@ export const TAB_ROUTES: AuditRoute[] = [
   {
     path: "/zukan",
     label: "現在地",
-    expectText: /現在地でつながる|キミの現在地|あなたの記録/,
+    expectText: /県をタップして|現在地でつながる|あなたの記録/,
     guestOk: true,
   },
   {
@@ -56,6 +58,7 @@ export const EXTRA_ROUTES: AuditRoute[] = [
     label: "Xログイン案内",
     expectText: /.*/,
     guestOk: true,
+    leavesSite: true,
     skipHeaderOverlap: true,
     skipSmokeClean: true,
   },

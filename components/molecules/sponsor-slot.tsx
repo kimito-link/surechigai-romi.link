@@ -15,6 +15,7 @@
  * 既存の checkin 実装は props で受け取る作りなのでそのまま。
  * こちらは自己完結型で、画面側は <SponsorSlot slot="..." /> を置くだけでよい。
  */
+import { Platform } from "react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/hooks/use-auth";
@@ -48,7 +49,7 @@ export function SponsorSlot({
   const trackSponsor = trpc.ads.track.useMutation();
 
   const sponsorQuery = trpc.ads.getCards.useQuery(
-    { slot, prefecture, municipality },
+    { slot, prefecture, municipality, platform: Platform.OS === "web" ? "web" : Platform.OS === "ios" ? "ios" : "android" },
     {
       enabled: isAuthenticated && canRequest,
       retry: false,
