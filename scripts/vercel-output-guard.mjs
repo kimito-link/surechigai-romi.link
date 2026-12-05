@@ -95,12 +95,15 @@ export function guardConfig(config, hasFunction) {
 function main() {
   const outDir = process.argv[2] ?? ".vercel/output";
   const file = join(outDir, "config.json");
-  if (!existsSync(file)) {
-    console.error(`[vercel-output-guard] 🔴 ${file} がありません（vercel build の後に走らせる）`);
+  let raw;
+  try {
+    raw = readFileSync(file, "utf8");
+  } catch {
+    console.error(`[vercel-output-guard] 🔴 ${file} を読めません（vercel build の後に走らせる）`);
     process.exit(1);
   }
   const hasFunction = (p) => existsSync(join(outDir, "functions", `${p === "/" ? "index" : p.replace(/^\//, "")}.func`));
-  const { config, removed, problems } = guardConfig(JSON.parse(readFileSync(file, "utf8")), hasFunction);
+  const { config, removed, problems } = guardConfig(JSON.parse(raw), hasFunction);
   for (const r of removed) {
     console.log(`[vercel-output-guard] 行き先の関数が無い道順を外しました: ${JSON.stringify(r)}`);
   }
