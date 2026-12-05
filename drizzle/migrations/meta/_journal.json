@@ -64,6 +64,13 @@
       "when": 1789300000000,
       "tag": "0008_share_cards",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796260000000,
+      "tag": "0009_funnel_daily",
+      "breakpoints": true
     }
   ]
 }

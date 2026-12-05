@@ -31,6 +31,14 @@ const REPO = path.resolve(__dirname, '..');
 const OUT_PATH = path.join(REPO, 'release-notes', 'CURRENT-ja.txt');
 const WRITE = process.argv.includes('--write');
 
+// release-notes/.manual があるときは手書きの CURRENT-ja.txt を残す（1.0.1 から）。
+// 自動生成はコミット文そのままなので tRPC・CDN などの開発用語が whatsNew に出てしまう。
+// CI(ios-appstore-release)はこのスクリプトを --write で呼ぶので、ここで止める。
+if (WRITE && fs.existsSync(path.join(REPO, 'release-notes', '.manual'))) {
+  console.log('release-notes/.manual found: keep hand-written release-notes/CURRENT-ja.txt');
+  process.exit(0);
+}
+
 // 注意: ラベルに絵文字を入れない。App Store Connect の whatsNew は一部の絵文字
 // (✨ 等)を拒否する（INVALID_CHARACTERS: "can't contain ... ✨"）。Play も将来
 // 同様のリスクがあるため、表示は絵文字なしのプレーン日本語に統一する。

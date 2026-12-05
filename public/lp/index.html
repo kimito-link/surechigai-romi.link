@@ -342,6 +342,12 @@
     .nv-tate{ display:none; }
     .novel .nv-inner{ margin-top:0; }
   }
+  /* ★題字の下に「便り」カード(.quick-card)を差し込んだぶん、序のまとまりが縦中央寄せで上へずれて縦書きに重なる。
+     カードの高さぶん下へ送る(2026-12-03 実ページ 390x844 / 1440x900 で測定)。 */
+  .novel .nv-inner{ padding-top:110px; }
+  @media (max-height:700px){ .novel .nv-inner{ padding-top:60px; } }
+  @media (max-height:560px){ .novel .nv-inner{ padding-top:0; } }
+  @media (max-width:380px){ .quick-card{gap:10px} .quick-card img{width:96px;height:50px} .quick-card .qc-t{font-size:13px} }
 
   /* ★英文の一行（冒頭と巻末で同じ言葉を置く＝円環の目印）。
      ★日本語が読めない人にも、最初の画面で世界観が伝わるようにする。 */
@@ -1208,34 +1214,26 @@
   @keyframes hi-saku{ 0%{opacity:0; transform:scale(.3)} 60%{opacity:1; transform:scale(1.4)} 100%{opacity:.85; transform:scale(1)} }
   .finale .fin-mitate{ display:block; margin-top:.9em; font-family:var(--mincho); font-size:11.5px; letter-spacing:.06em; color:#6f88a8; }
   @media(prefers-reduced-motion:reduce){ .finale .fin-hi{ opacity:.7; animation:none !important; } }
-  /* Xシェア絵札の見本(追体験): api/og の夜景フォールバックと同じ絵柄をCSSで写す */
-  .app-intro .ai-ofuda{ margin:clamp(26px,5vw,40px) auto 0; max-width:480px; }
-  .app-intro .ofuda-card{ position:relative; aspect-ratio:1200/630; border-radius:14px; overflow:clip;
-    background:linear-gradient(180deg,#050b18 0%,#081226 45%,#0d1d36 78%,#17293f 100%);
-    border:1px solid rgba(159,192,230,.25); box-shadow:0 10px 40px rgba(0,0,0,.45); }
-  .app-intro .of-map{ position:absolute; left:50%; top:53%; transform:translate(-50%,-50%); height:92%; aspect-ratio:1/1; }
-  .app-intro .of-map .jp2{ width:100%; height:100%; opacity:.22; filter:brightness(1.5); }
-  .app-intro .of-hi{ position:absolute; width:9px; height:9px; margin:-4.5px 0 0 -4.5px; border-radius:50%; background:#ffdf8a;
-    box-shadow:0 0 14px 5px rgba(255,223,138,.6); animation:akari 2.4s ease-in-out infinite; }
-  .app-intro .of-hi2{ width:5px; height:5px; margin:-2.5px 0 0 -2.5px; opacity:.55; box-shadow:0 0 8px 3px rgba(227,194,104,.4); }
-  /* ★丸ピン＝その人の 𝕏 サムネ。とまり木(tomarigi.me)のように
-     「丸を見れば誰がどこに居るか分かる」という絵柄を LP でも見せる（2026-08-19 指示）。
-     api/og の実絵柄（96pxの白縁つき円にアイコン）と同じ形にする。 */
-  .app-intro .of-pin{ position:absolute; width:clamp(38px,11vw,52px); height:clamp(38px,11vw,52px);
-    transform:translate(-50%,-50%); border-radius:50%; overflow:hidden;
-    border:3px solid #fff; background:#0ea5a4; box-shadow:0 6px 16px rgba(0,0,0,.35);
-    display:flex; align-items:center; justify-content:center; z-index:2; }
-  .app-intro .of-pin img{ width:100%; height:100%; object-fit:cover; display:block; }
-  .app-intro .of-bubble{ position:absolute; left:59%; top:58%; transform:translate(-50%,-160%);
-    background:#fff; color:#0f172a; font-family:var(--mincho); font-weight:700; font-size:clamp(12px,3.4vw,15px);
-    border-radius:10px; padding:5px 13px; box-shadow:0 6px 18px rgba(0,0,0,.3); white-space:nowrap; }
-  .app-intro .of-brand{ position:absolute; left:12px; top:10px; display:inline-flex; align-items:center; gap:6px;
-    background:rgba(255,255,255,.92); color:#0f172a; border-radius:999px; padding:4px 12px;
-    font-size:10.5px; font-family:var(--mincho); letter-spacing:.04em; }
-  .app-intro .of-brand i{ width:8px; height:8px; border-radius:50%; background:#0ea5a4; }
-  .app-intro .of-tag{ position:absolute; left:14px; bottom:10px; display:flex; flex-direction:column; text-align:left;
-    color:#fff; font-family:var(--mincho); font-weight:700; font-size:clamp(12px,3.4vw,15px); letter-spacing:.04em; }
-  .app-intro .of-tag b{ font-weight:400; font-size:10px; color:rgba(255,255,255,.85); margin-top:2px; }
+  .app-intro .ai-ofuda{ margin:clamp(26px,5vw,40px) auto 0; max-width:512px; padding:0 16px; box-sizing:border-box; }
+  /* Xシェアの見え方プレビュー: X の投稿の見た目に寄せた白い枠。絵札は本番 /api/og の本物 */
+  .app-intro .xp-head{ font-family:var(--mincho); font-weight:700; color:#e8eef8; font-size:clamp(14px,3.8vw,16px); letter-spacing:.06em; margin:0 0 10px; text-align:center; }
+  .app-intro .xp-places{ display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:0 0 12px; }
+  .app-intro .xp-place{ font:inherit; font-size:13px; padding:6px 14px; border-radius:999px; cursor:pointer;
+    border:1px solid rgba(184,204,234,.45); background:transparent; color:#dbe6f5; }
+  .app-intro .xp-place[aria-pressed="true"]{ background:#fff; color:#0f172a; border-color:#fff; font-weight:700; }
+  .app-intro .xp-post{ display:flex; gap:12px; text-align:left; background:#fff; color:#0f1419; border:1px solid #cfd9de;
+    border-radius:16px; padding:12px; box-shadow:0 10px 40px rgba(0,0,0,.45);
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif; }
+  .app-intro .xp-avatar{ width:40px; height:40px; border-radius:50%; flex:none; object-fit:cover; background:#0ea5a4; }
+  .app-intro .xp-body{ flex:1; min-width:0; }
+  .app-intro .xp-name{ margin:0; font-size:15px; line-height:1.4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .app-intro .xp-name span{ color:#536471; margin-left:4px; font-size:14px; }
+  .app-intro .xp-text{ margin:2px 0 8px; font-size:15px; line-height:1.45; overflow-wrap:anywhere; }
+  .app-intro .xp-text a{ color:#1d9bf0; text-decoration:none; }
+  .app-intro .xp-card{ position:relative; border:1px solid #cfd9de; border-radius:16px; overflow:hidden; aspect-ratio:1200/630; background:#f7f9f9; }
+  .app-intro .xp-img{ display:block; width:100%; height:100%; object-fit:cover; transition:opacity .2s; }
+  .app-intro .ai-ofuda.xp-loading .xp-img{ opacity:.45; }
+  .app-intro .xp-from{ margin:6px 0 0; font-size:13px; color:#536471; }
   .app-intro .of-caption{ font-family:var(--mincho); font-size:clamp(12px,3.4vw,13.5px); line-height:2; letter-spacing:.04em;
     color:#b8ccea; margin:12px auto 0; }
   /* ===== 安心の作法（正確に見せる仕様の裏返しとして、見せない自由を並べる） ===== */
@@ -1348,6 +1346,16 @@
     .reveal,.kisetsu{opacity:1;transform:none;transition:none} html{scroll-behavior:auto}
     .flake,.semi,.furin .bell,.yakiimo .yuge,.onsen .yuge2,.onsen .saru,.yukimichi .ato,.yukimichi .tabibito,.ma.in .shishi .tsutsu,.blizzard .gust,.kagerou,.scroll-hint::after,.kisha .kemuri,.senko .tama,.tanbo .ine,.ayu .hono,.suikawari .bou,.mato .mato-c,.nukegara,.ma .shishi .tobimizu,.ma .shishi .mizumo,.shishi-stage .tsutsu,.shishi-stage .tobimizu,.shishi-stage .mizumo,.shishi-stage .shizuku{ animation:none !important }
   }
+  /* ひと目で分かる版(/lp/simple/)への入口（2026-12-03 りんくさん「わけてだせるようにしたい」）。世界観を崩さないよう、序の上に小さく。 */
+  /* 「便り」の一筆箋。物語の小道具として、旅先から届いた地図つきの便りに見せる（2026-12-03 会議の結論）。足元の二人の影は隠さない */
+  .quick-card{position:relative;z-index:3;max-width:560px;margin:0 auto 1.8em;text-align:left;display:flex;gap:14px;align-items:center;padding:12px 14px 12px 12px;border-radius:3px;background:#efe7d6;color:#23201b;text-decoration:none;border:1px solid rgba(168,87,47,.35);box-shadow:0 8px 28px rgba(0,0,0,.38);font-family:var(--mincho)}
+  .quick-card::before{content:"";position:absolute;inset:4px;border:1px solid rgba(168,87,47,.18);border-radius:2px;pointer-events:none}
+  .quick-card img{flex:none;width:112px;height:59px;object-fit:cover;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transform:rotate(-3deg);background:#d9d0bc}
+  .quick-card .qc-l{display:block;font-size:11px;letter-spacing:.4em;color:#a8572f;margin-bottom:2px}
+  .quick-card .qc-t{display:block;font-size:14px;font-weight:400;line-height:1.6}
+  .quick-card .qc-s{display:block;margin-top:2px;font-size:12px;line-height:1.5;color:#5a5245}
+  .quick-card .qc-go{display:inline-block;margin-top:4px;font-size:13px;font-weight:400;color:#a8572f;border-bottom:1px solid #a8572f;padding-bottom:1px}
+  @media (min-width:880px){ .quick-card{max-width:600px} .quick-card .qc-t{font-size:15px} }
 </style>
 <script>(function(){var hrefs=["/fonts/lp/shippori-mincho-lp.css"];function inject(){if(document.documentElement.hasAttribute("data-lp-fonts-loaded"))return;document.documentElement.setAttribute("data-lp-fonts-loaded","1");for(var i=0;i<hrefs.length;i++){var l=document.createElement("link");l.rel="stylesheet";l.href=hrefs[i];document.head.appendChild(l);}}function schedule(){if("requestIdleCallback"in window){requestIdleCallback(inject,{timeout:2000});}else{setTimeout(inject,200);}}if(document.readyState==="complete"){schedule();}else{window.addEventListener("load",schedule,{once:true});}})();</script>
 <noscript><link rel="stylesheet" href="/fonts/lp/shippori-mincho-lp.css" /></noscript>
@@ -1516,6 +1524,11 @@
   </svg>
   <div class="nv-inner">
     <p class="nv-title">君斗りんくの<br />すれ違ひ通信</p>
+    <!-- 物語の最初の画面で「何のアプリか」を先に伝える（2026-12-03 知人「素人ではたどり着かない。へーこんなんあるんだ！って見てくれるように」）。物語は消さず、題字のすぐ下に「便り」として差し込む(重ねると序の本文を隠すため) -->
+    <a class="quick-card" href="/lp/simple/">
+      <img src="/api/og?lat=35.65905&amp;lng=139.69872&amp;zoom=14&amp;area=%E6%B8%8B%E8%B0%B7%E5%8C%BA%E9%81%93%E7%8E%84%E5%9D%82%E4%BA%8C%E4%B8%81%E7%9B%AE&amp;pref=%E6%9D%B1%E4%BA%AC%E9%83%BD&amp;name=streamerfunch&amp;avatar=https%3A%2F%2Fsurechigai.kimito.link%2Flp%2Fbrand%2Favatar-sample.png" alt="𝕏 に出る地図カードの見本" width="118" height="62" />
+      <span><span class="qc-l">― 便り ―</span><span class="qc-t">いまいる場所を、<br />地図にしるして 𝕏 へ。<br />そんな便りを出すアプリです。</span><span class="qc-s">行った先の近くの、<br />トイレ・チャリ・コンビニ・おいしい店も。</span><span class="qc-go">三十秒でわかる説明へ →</span></span>
+    </a>
     <p class="nv-label">― 序 ―</p>
     <p class="nv-text">
       <span class="l">月日は百代の過客にして、</span>
@@ -2405,16 +2418,16 @@
       </div>
     </div>
     <div class="ai-badges">
-      <a class="store-badge" href="https://surechigai.kimito.link/sign-in" data-store="ios" aria-label="App Store（準備中）">
-        <span class="sb-glyph"></span>
-        <span class="sb-txt"><small>Download on the</small><b>App&nbsp;Store</b></span>
+      <!-- ★2026-12-01 iOS 公開済み。準備中の自作バッジ(→sign-in)から公式バッジ＋本物のストアへ -->
+      <a class="store-badge-official" href="https://apps.apple.com/jp/app/id6796909175" target="_blank" rel="noopener" data-store="ios" aria-label="App Storeからダウンロード">
+        <img src="/store-badges/apple-appstore-ja.svg" alt="App Storeからダウンロード" height="48" />
       </a>
       <!-- ★2026-11-22 Google Play は配信中（15_APP_LINK_FROM_WEB）。公式バッジ（/store-badges/・無改変・高さ48px）で本物のストアへ。 -->
       <a class="store-badge-official" href="https://play.google.com/store/apps/details?id=com.kimito.link.surechigai" target="_blank" rel="noopener" data-store="android" aria-label="Google Playで手に入れよう">
         <img src="/store-badges/google-play-ja.png" alt="Google Playで手に入れよう" width="124" height="48" />
       </a>
       <a class="store-web" href="https://surechigai.kimito.link/sign-in">𝕏 まづはブラウザで旅をはじめる</a>
-      <p class="ai-note">※ Android は Google Play で配信中。App Store は準備中。今すぐ 𝕏 で、はじめられます。</p>
+      <p class="ai-note">※ App Store・Google Play で配信中。ブラウザなら、今すぐ 𝕏 で、はじめられます。</p>
     </div>
   </div>
   <div class="ai-feats">
@@ -2428,23 +2441,47 @@
     <span class="ai-feat">ここへ向かふ</span>
     <a class="ai-feat ai-feat-all" href="#mokuroku" data-mkjump>ほか、三十二の道具すべて ▲</a>
   </div>
-  <!-- Xシェア絵札の見本(追体験): 灯を報せる便りがタイムラインでどう見えるか。api/og の実絵柄の写し -->
-  <figure class="ai-ofuda reveal" aria-label="Xでシェアしたときの絵札の見本">
-    <div class="ofuda-card">
-      <div class="of-map" aria-hidden="true">
-        <img class="jp2" src="img/japan.svg" alt="" loading="lazy" />
-        <span class="of-pin" style="left:59%;top:58%"><img src="brand/avatar-sample.png" alt="" width="88" height="88" loading="lazy" /></span>
-        <span class="of-hi of-hi2" style="left:38%;top:73%"></span>
-        <span class="of-hi of-hi2" style="left:12%;top:79%"></span>
-        <span class="of-hi of-hi2" style="left:80%;top:14%"></span>
-        <span class="of-hi of-hi2" style="left:46%;top:72%"></span>
-        <span class="of-bubble">渋谷区 にいるよ</span>
-      </div>
-      <span class="of-brand"><i></i>君斗りんくのすれ違ひ通信</span>
-      <span class="of-tag">現在地でつながる、すれ違ひ通信<b>@streamerfunch</b></span>
+  <!-- Xシェアの見え方プレビュー(2026-12-01 りんくさん「ライブ配信で自分のカメラ映りを確かめるように」):
+       絵札は手描きの写しではなく、本番の /api/og が描く本物の地図カードをそのまま読み込む(CLAUDE.md ディレクティブ 0.7)。
+       アプリのチェックイン完了画面・マイページにも同じプレビューがある(components/share/x-share-preview.tsx)。 -->
+  <figure class="ai-ofuda reveal" aria-label="Xでシェアしたときの見え方のプレビュー">
+    <p class="xp-head">𝕏 でシェアすると、こう見えます</p>
+    <div class="xp-places" role="group" aria-label="見本の場所を選ぶ">
+      <button type="button" class="xp-place" aria-pressed="true" data-lat="35.65905" data-lng="139.69872" data-area="渋谷区道玄坂二丁目" data-pref="東京都">渋谷</button>
+      <button type="button" class="xp-place" aria-pressed="false" data-lat="34.99485" data-lng="135.78504" data-area="京都市東山区清水一丁目" data-pref="京都府">京都・清水</button>
+      <button type="button" class="xp-place" aria-pressed="false" data-lat="43.06107" data-lng="141.35640" data-area="札幌市中央区大通西一丁目" data-pref="北海道">札幌</button>
+      <button type="button" class="xp-place" aria-pressed="false" data-lat="26.21440" data-lng="127.68950" data-area="那覇市牧志三丁目" data-pref="沖縄県">那覇</button>
     </div>
-    <figcaption class="of-caption">灯を報せる便りは、この絵札になって 𝕏 のタイムラインへ。<br />地図に浮かぶ丸は、あなたの 𝕏 の顔。ひと目で「誰が、どこに」が伝はります。</figcaption>
+    <div class="xp-post">
+      <img class="xp-avatar" src="brand/avatar-sample.png" alt="" width="40" height="40" loading="lazy" />
+      <div class="xp-body">
+        <p class="xp-name"><b>りんく</b><span>@streamerfunch · いま</span></p>
+        <p class="xp-text"><span class="xp-area">渋谷区道玄坂二丁目</span>にいるよ。キミの現在地を刻む。 <a>surechigai.kimito.link/s/…</a> <a>#君斗りんくのすれ違ひ通信</a></p>
+        <div class="xp-card">
+          <img class="xp-img" alt="渋谷区道玄坂二丁目の地図カード" width="1200" height="630" loading="lazy" decoding="async"
+            src="/api/og?lat=35.65905&amp;lng=139.69872&amp;zoom=14&amp;area=%E6%B8%8B%E8%B0%B7%E5%8C%BA%E9%81%93%E7%8E%84%E5%9D%82%E4%BA%8C%E4%B8%81%E7%9B%AE&amp;pref=%E6%9D%B1%E4%BA%AC%E9%83%BD&amp;name=streamerfunch&amp;avatar=https%3A%2F%2Fsurechigai.kimito.link%2Flp%2Fbrand%2Favatar-sample.png" />
+        </div>
+        <p class="xp-from">surechigai.kimito.link から</p>
+      </div>
+    </div>
+    <figcaption class="of-caption">見えている絵札は、本番と同じ仕組みで描いた本物。<br />アプリでも、チェックインしたあとやマイページで、自分の場所の絵札を投稿前に確かめられます。</figcaption>
   </figure>
+  <script>(function(){var f=document.currentScript&&document.currentScript.previousElementSibling;if(!f)return;var img=f.querySelector(".xp-img"),area=f.querySelector(".xp-area"),bs=f.querySelectorAll(".xp-place");
+    function pick(b){for(var i=0;i<bs.length;i++)bs[i].setAttribute("aria-pressed",bs[i]===b?"true":"false");
+      var q=new URLSearchParams({lat:b.dataset.lat,lng:b.dataset.lng,zoom:"14",area:b.dataset.area,pref:b.dataset.pref,name:"streamerfunch",avatar:"https://surechigai.kimito.link/lp/brand/avatar-sample.png"});
+      f.classList.add("xp-loading");img.onload=img.onerror=function(){f.classList.remove("xp-loading")};
+      img.src="/api/og?"+q.toString();img.alt=b.dataset.area+"の地図カード";area.textContent=b.dataset.area;}
+    for(var i=0;i<bs.length;i++)bs[i].addEventListener("click",function(){pick(this)});})();</script>
+
+  <!-- 下書きで確かめる(2026-12-01 りんくさん): 投稿前に X の下書きで地図の絵札が見える。正確な場所を意図して分かち合う機能 -->
+  <div class="ai-anshin reveal" aria-label="投稿前に下書きで確かめる">
+    <p class="an-lead">投稿する前に、<br />下書きで、自分の場所を確かめる。</p>
+    <ul class="an-list">
+      <li><b>𝕏 の下書きの時点で、地図の絵札が出ます。</b>ピンの位置と「〇〇にいるよ」が、そのままタイムラインに載る姿です。</li>
+      <li><b>本文のリンクと絵札を、自分の目で確かめてください。</b>みんなに見せてよい場所かどうか。よければ投稿、迷へば取りやめ。</li>
+      <li><b>これは、正確な場所を意図して分かち合ふための便りです。</b>おいしい食べ物、停めやすい駐車場、きれいな景色、いまのイベント、安いガソリンスタンド。𝕏 を通じて、みんなで使へる地図になります。</li>
+    </ul>
+  </div>
 
   <!-- 安心の作法: 正確な場所を見せる仕様だからこそ、見せない自由も同じだけ用意していることを伝える -->
   <div class="ai-anshin reveal" aria-label="安心して使うための作法">
@@ -2563,6 +2600,12 @@
       <small>ソースコード提供</small></span>
   </div>
 
+  <div class="endroll-row">
+    <span class="endroll-label">Special Thanks ／ Produce</span>
+    <span class="endroll-val">nakata mitsuhiro<br />
+      <small>プロデュース（近くのトイレ・コンビニを地図から探すアイデア）</small></span>
+  </div>
+
   <div class="endroll-row endroll-svc">
     <a class="svc-link" href="https://socialxup.com/romi_hoshino" target="_blank" rel="noopener">
       <span class="svc-name">SocialXup</span>
@@ -2578,7 +2621,7 @@
     <span class="ok-row"><b>道具</b>三十二種――絵空事なし、みな今日も動く</span>
     <span class="ok-row"><b>国</b>四十七州――灯の咲くのを待ってゐる</span>
     <span class="ok-row"><b>幻燈</b>六巻――すべて実の画面の写し</span>
-    <span class="ok-row"><b>入り口</b>𝕏 ひとつ――ブラウザで今すぐ。ストアは支度中</span>
+    <span class="ok-row"><b>入り口</b>𝕏 ひとつ――ブラウザで今すぐ。App Store・Google Play にも</span>
   </div>
 
   <p class="footnote">

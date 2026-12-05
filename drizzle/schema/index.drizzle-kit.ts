@@ -18,3 +18,4 @@ export * from "./encounter";
 export * from "./event";
 export * from "./event-participation";
 export * from "./share-cards";
+export * from "./funnel";

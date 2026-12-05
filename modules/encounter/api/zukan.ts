@@ -23,6 +23,8 @@ import {
   updateLocationNote,
   setLocationVisibility,
 } from "../db/queries.js";
+import { getYearReview } from "../db/year-review-queries.js";
+import { jstYear } from "../core/year-review.js";
 
 export const zukanRouter = router({
   /**
@@ -59,6 +61,20 @@ export const zukanRouter = router({
 
     return { visited, encounterPrefectures, encounterPartnerCount };
   }),
+
+  /**
+   * 年間ふり返り（「2026年の足あと」）。無料で見られる（課金導線の設計案 Phase 0）。
+   * 年を省略すると日本時間の今年。DB 未接続でも throw せず 0 件の形を返す。
+   */
+  yearReview: protectedProcedure
+    .input(z.object({ year: z.number().int().min(2024).max(2200).optional() }).optional())
+    .query(async ({ ctx, input }) => {
+      const year = input?.year ?? jstYear();
+      const db = await getDb();
+      if (!db) return { review: null };
+      const review = await getYearReview(db, ctx.user.id, year);
+      return { review };
+    }),
 
   /**
    * 自分の正確な足あと。
