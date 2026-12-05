@@ -845,6 +845,24 @@
         "components/providers/dormant-trpc-provider.tsx",
         "components/providers/__tests__/dormant-trpc-provider.test.tsx"
       ]
+    },
+    {
+      "at": "2026-12-05T09:01:19.117Z",
+      "responsibility": "web-seo-canonical-and-page-title-per-route",
+      "decision": "LOCAL",
+      "canonicalSource": "lib/site-urls.ts",
+      "scopePaths": [
+        "lib/seo-canonical.ts"
+      ]
+    },
+    {
+      "at": "2026-12-05T09:01:24.597Z",
+      "responsibility": "web-seo-canonical-regression-test",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/web-document-head-canonical.test.ts"
+      ]
     }
   ]
 }
