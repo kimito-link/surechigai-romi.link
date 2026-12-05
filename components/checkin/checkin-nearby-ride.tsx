@@ -17,6 +17,7 @@ import { useNearbyRide } from "@/hooks/use-nearby-ride";
 import { googleMapsNearbyUrl, googleMapsPlaceUrl, nearbyRideOpenUrl, toiletReportText, toiletSearchUrl, TOILET_HASHTAG, NEARBY_RIDE_SITE, type NearbyRideItem } from "@/lib/nearby-ride/types";
 import { openExternalUrl } from "@/lib/navigation/external-links";
 import { shareToTwitter, prepareSharePopup } from "@/lib/share";
+import { JIMOTO_HASHTAG, JIMOTO_KINDS, JIMOTO_SHARE_URL, jimotoPostText, jimotoSearchUrl, type JimotoKind } from "@/lib/jimoto/x-posts";
 
 type Props = {
   lat: number;
@@ -79,6 +80,11 @@ export function CheckinNearbyRide({
     void shareToTwitter(`${where}使った乗りもの・トイレの感想: `, NEARBY_RIDE_SITE, ["近くの乗りもの", "君斗りんくのすれ違ひ通信"], { popup });
   };
 
+  // ご近所のゆずります・さがしてます・手伝って。投稿も閲覧も 𝕏 で完結（lib/jimoto/x-posts.ts）
+  const onJimoto = (kind: JimotoKind) => {
+    const popup = prepareSharePopup();
+    void shareToTwitter(jimotoPostText(kind, placeLabel), JIMOTO_SHARE_URL, [JIMOTO_HASHTAG, "君斗りんくのすれ違ひ通信"], { popup });
+  };
   const onReportToilet = () => {
     const popup = prepareSharePopup();
     void shareToTwitter(toiletReportText(placeLabel), googleMapsPlaceUrl(lat, lng), [TOILET_HASHTAG, "君斗りんくのすれ違ひ通信"], { popup });
@@ -166,6 +172,29 @@ export function CheckinNearbyRide({
           <Text style={styles.buttonGhostText}>Xで感想をつぶやく</Text>
         </Pressable>
         )}
+      </View>
+      {/* 地元のやりとり。相手の人柄は 𝕏 のプロフィールと投稿で確かめてもらう（2026-12-05 りんくさん） */}
+      <Text style={styles.toiletLead}>この近くで、ゆずる・さがす・手伝ってもらう。相手の人柄は 𝕏 の投稿で確かめられます（受け渡しは駅やお店で）</Text>
+      <View style={styles.actions}>
+        {JIMOTO_KINDS.map((k) => (
+          <Pressable
+            key={k.id}
+            onPress={() => onJimoto(k.id)}
+            style={({ pressed }) => [styles.button, styles.buttonGhost, pressed && styles.pressed]}
+            accessibilityRole="button"
+            testID={`${testID}-jimoto-${k.id}`}
+          >
+            <Text style={styles.buttonGhostText}>{k.label}を X に</Text>
+          </Pressable>
+        ))}
+        <Pressable
+          onPress={() => void openExternalUrl(jimotoSearchUrl(placeLabel))}
+          style={({ pressed }) => [styles.button, styles.buttonGhost, pressed && styles.pressed]}
+          accessibilityRole="link"
+          testID={`${testID}-jimoto-search`}
+        >
+          <Text style={styles.buttonGhostText}>この近くのジモト投稿を X で見る</Text>
+        </Pressable>
       </View>
       {credits.length > 0 ? <Text style={styles.credits}>出典: {credits.join(" / ")}</Text> : null}
     </View>
