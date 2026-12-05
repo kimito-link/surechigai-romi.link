@@ -158,6 +158,29 @@
   .top-right{display:flex;align-items:center;gap:12px}
   .top-logo{display:block;line-height:0}
   .top-logo img{height:30px;width:auto}
+
+  /* ===== 近くのトイレ・乗りもの・コンビニ（アプリ画面の見本） ===== */
+  .near3{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
+  .near3 li{display:grid;grid-template-columns:44px 1fr;column-gap:10px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px}
+  .near3 .big{grid-row:1 / span 2;width:44px;height:44px;border-radius:8px;color:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center}
+  .near3 b{font-size:16px}
+  .near3 small{font-size:13px;color:var(--text2);line-height:1.5}
+  .wc{background:var(--navy)} .ride{background:var(--orange)} .shop{background:#475569}
+  .panel{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px;box-shadow:0 6px 20px rgba(0,66,123,.08);max-width:520px}
+  .panel-h{margin:0 0 8px;font-weight:700;font-size:15px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .panel-h span{font-weight:400;font-size:12px;color:var(--muted)}
+  .nl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .nl li{display:flex;align-items:center;gap:10px}
+  .nl .ic{flex:none;width:30px;height:30px;border-radius:50%;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .nl .nm{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}
+  .nl .nm b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nl .nm small{font-size:12px;color:var(--muted)}
+  .nl .cnt{flex:none;font-size:12px;font-weight:700;color:var(--orange)}
+  .area-note{margin:8px 0 0;font-size:12px;color:var(--muted)}
+  .pbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .pb{font-size:12px;padding:6px 10px;border-radius:8px;border:1px solid var(--border);color:var(--navy);background:var(--bg)}
+  .pb.main{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .toilet-x{margin:10px 0 0;font-size:12px;color:var(--text2)}
   .world{display:inline-block;margin-top:12px;font-size:13px;color:var(--navy)}
 
   /* ===== スマホの固定ボタン: ヒーローと最後のボタンが見えない間だけ出す ===== */
@@ -180,6 +203,9 @@
     .groups{grid-template-columns:repeat(2,1fr)}
     .uses{grid-template-columns:repeat(2,1fr)}
     .demos{grid-template-columns:repeat(3,1fr)}
+    .near .wrap{display:grid;grid-template-columns:1fr 1fr;column-gap:32px;align-items:start}
+    .near h2,.near .sub,.near .caption{grid-column:1 / -1}
+    .near3{margin:0}
     .sticky-cta{display:none}
   }
 </style>
@@ -235,7 +261,7 @@
         <figcaption class="caption">↑ 𝕏 では、こう表示されます（運営者の見本）。</figcaption>
       </figure>
 
-      <a class="near-link" href="#near">トイレ・チャリ・コンビニ・おいしい店も、地図で探せます<span>くわしく ↓</span></a>
+      <a class="near-link" href="#near">出かけ先で、近くのトイレ・乗りもの・コンビニがすぐ分かる<span>見本を見る ↓</span></a>
     </div>
   </div>
 
@@ -258,6 +284,26 @@
         <li><span class="num">2</span><div><h3>地図カードつきで 𝕏 に投稿</h3><p>投稿前の下書きで、ピンの位置と「〇〇にいるよ」を確かめられます。</p></div></li>
         <li><span class="num">3</span><div><h3>行くほど、自分の地図になる</h3><p>出かけるたびに足あとがたまり、都道府県の図鑑が埋まっていきます。</p></div></li>
       </ol>
+    </div>
+  </section>
+
+  <section id="near" class="near">
+    <div class="wrap">
+      <h2>出かけ先の「トイレどこ？」に、すぐ答える</h2>
+      <p class="sub">チェックインすると、その場所のすぐ近くを<b>歩いて何分か</b>つきで出します。</p>
+      <ul class="near3">
+        <li><span class="big wc">WC</span><b>トイレ</b><small>公衆トイレと、ホテル・デパートなど借りられるトイレ。<br />借りられた？ウォシュレット・便座除菌は？を、使った人が 𝕏 で教え合えます</small></li>
+        <li><span class="big ride">乗</span><b>乗りもの</b><small>ドコモ・バイクシェア、HELLO CYCLING は空き台数まで。LUUP・Lime・チャリチャリは使えるエリアか</small></li>
+        <li><span class="big shop">店</span><b>コンビニ・おいしい店</b><small>都内はトイレの無いコンビニも多いので、トイレとあわせて。ボタンひとつで Google マップに近くを出します</small></li>
+      </ul>
+      <div class="panel" aria-label="アプリでの表示の見本">
+        <p class="panel-h">この近くの乗りもの・トイレ<span>渋谷区道玄坂二丁目</span></p>
+        <ul class="nl"><li><span class="ic wc">WC</span><span class="nm"><b>SHIBUYA 109</b><small>歩いて2分・ホテル・デパートなど</small></span></li><li><span class="ic wc">WC</span><span class="nm"><b>渋谷エクセルホテル東急</b><small>歩いて2分・ホテル・デパートなど</small></span></li><li><span class="ic ride">乗</span><span class="nm"><b>ソフトバンク渋谷</b><small>歩いて3分・HELLO CYCLING</small></span><span class="cnt">空き2台</span></li><li><span class="ic ride">乗</span><span class="nm"><b>渋谷道玄坂東急ビル</b><small>歩いて4分・ドコモ・バイクシェア</small></span><span class="cnt">台数不明</span></li></ul>
+        <p class="area-note">LUUP・Lime のエリア内です</p>
+        <div class="pbtns"><span class="pb main">地図で全部見る</span><span class="pb">近くのコンビニ（Google マップ）</span><span class="pb">近くのおいしい店（Google マップ）</span></div>
+        <p class="toilet-x">このトイレ、借りられた？ウォシュレットや便座除菌は？ 𝕏 で教え合えます</p><div class="pbtns"><span class="pb">トイレ情報を 𝕏 で教える</span><span class="pb">みんなのトイレ情報を 𝕏 で見る</span></div>
+      </div>
+      <p class="caption">↑ 渋谷・道玄坂でチェックインしたときの表示の見本（2026年12月5日に取得したデータ）。空き台数や営業は変わるので、目安としてお使いください。<br />出典: 公共交通オープンデータ協議会（CC BY 4.0）、トイレ © OpenStreetMap contributors（ODbL）</p>
     </div>
   </section>
 
@@ -302,6 +348,30 @@
             </div>
           </div>
         </article>
+        <article class="demo">
+          <div class="demo-head"><img src="img/rinku.webp" alt="" width="56" height="56" loading="lazy" /><div><p class="who"><b>りんく</b>の場合 <span class="tag">お寿司</span></p><h3>京都・木屋町でお寿司。おいしかったお店を、地図で残す</h3></div></div>
+          <ol class="flow"><li>鴨川ぞいのお寿司屋さんでチェックイン</li><li>「ここでおいしいもの食べた？」に、食べたお寿司を書く</li><li>#すれ違ひグルメ つきで 𝕏 に投稿</li></ol>
+          <div class="xpost">
+            <img class="av" src="img/rinku.webp" alt="" width="36" height="36" loading="lazy" />
+            <div class="body">
+              <p class="name"><b>りんく</b>@streamerfunch · デモ</p>
+              <p class="txt">京都市中京区木屋町通にいるよ。ここでおいしいもの食べた！大トロとうに #すれ違ひグルメ <a>surechigai.kimito.link/s/…</a></p>
+              <div class="card"><img alt="京都市中京区木屋町通の地図カード（デモ）" width="1200" height="630" loading="lazy" decoding="async" src="/api/og?lat=35.00700&amp;lng=135.77060&amp;zoom=15&amp;area=%E4%BA%AC%E9%83%BD%E5%B8%82%E4%B8%AD%E4%BA%AC%E5%8C%BA%E6%9C%A8%E5%B1%8B%E7%94%BA%E9%80%9A&amp;pref=%E4%BA%AC%E9%83%BD%E5%BA%9C&amp;name=streamerfunch&amp;avatar=https%3A%2F%2Fsurechigai.kimito.link%2Flp%2Fimg%2Fchara%2Flink.png" /></div>
+            </div>
+          </div>
+        </article>
+        <article class="demo">
+          <div class="demo-head"><img src="img/konta.webp" alt="" width="56" height="56" loading="lazy" /><div><p class="who"><b>こん太</b>の場合 <span class="tag">焼き鳥</span></p><h3>仕事帰りに有楽町で焼き鳥。また行ける場所に印をつける</h3></div></div>
+          <ol class="flow"><li>ガード下のお店のあたりでチェックイン</li><li>「ここでおいしいもの食べた？」に、ねぎまとつくねと書く</li><li>足あとに残るので、次は地図からたどって行ける</li></ol>
+          <div class="xpost">
+            <img class="av" src="img/konta.webp" alt="" width="36" height="36" loading="lazy" />
+            <div class="body">
+              <p class="name"><b>こん太</b>デモ</p>
+              <p class="txt">千代田区有楽町二丁目にいるよ。ここでおいしいもの食べた！ねぎまとつくね #すれ違ひグルメ <a>surechigai.kimito.link/s/…</a></p>
+              <div class="card"><img alt="千代田区有楽町二丁目の地図カード（デモ）" width="1200" height="630" loading="lazy" decoding="async" src="/api/og?lat=35.67450&amp;lng=139.76250&amp;zoom=15&amp;area=%E5%8D%83%E4%BB%A3%E7%94%B0%E5%8C%BA%E6%9C%89%E6%A5%BD%E7%94%BA%E4%BA%8C%E4%B8%81%E7%9B%AE&amp;pref=%E6%9D%B1%E4%BA%AC%E9%83%BD&amp;avatar=https%3A%2F%2Fsurechigai.kimito.link%2Flp%2Fimg%2Fchara%2Fkonta.png" /></div>
+            </div>
+          </div>
+        </article>
       </div>
     </div>
   </section>
@@ -329,7 +399,7 @@
             <div class="row"><dt>食べたもの</dt><dd>チェックインした場所で食べたものを、そのまま 𝕏 に。</dd></div>
           </dl>
         </div>
-        <div class="group" id="near">
+        <div class="group" id="near-list">
           <h3><span class="tag">近く</span>近くのトイレ・コンビニも地図で探せる</h3>
           <dl>
             <div class="row"><dt>トイレ</dt><dd>公衆トイレや借りられるトイレを地図で。使えたかは 𝕏 で教え合えます。</dd></div>
