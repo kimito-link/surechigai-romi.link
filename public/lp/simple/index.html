@@ -210,7 +210,7 @@
     h1{font-size:40px}
     .lead{font-size:16px}
     .cta,.near-link{max-width:440px}
-    .trust ul{grid-template-columns:repeat(4,auto);justify-content:space-between}
+    .trust ul{grid-template-columns:repeat(5,auto);justify-content:space-between}
     .steps{grid-template-columns:repeat(3,1fr);gap:20px}
     .groups{grid-template-columns:repeat(2,1fr)}
     .uses{grid-template-columns:repeat(2,1fr)}
@@ -285,6 +285,7 @@
         <li><b>𝕏 アカウント</b>だけでOK</li>
         <li><b>iPhone・Android・ブラウザ</b>で同じ記録</li>
         <li>投稿は<b>自分で押した時だけ</b></li>
+        <li>アプリ内の<b>DM・チャットなし</b></li>
       </ul>
     </div>
   </div>
@@ -449,8 +450,9 @@
         <div class="group">
           <h3><span class="tag">安心</span>見せ方は、自分で決める</h3>
           <dl>
-            <div class="row"><dt>公開範囲</dt><dd>足あとを見せる相手を「自分だけ／リンクを知っている人／すれ違った人／みんな」から選べます（最初は「みんな」）。心配な方は、最初に「自分だけ」へ変えておくのがおすすめです。</dd></div>
-            <div class="row"><dt>自宅のあたり</dt><dd>夜（23時〜朝5時台）に何度か記録した場所は、ほかの人が見るあなたの地図から外れます。</dd></div>
+            <div class="row"><dt>公開範囲</dt><dd>足あとを見せる相手を「自分だけ／リンクを知っている人／すれ違った人／みんな」から選べます（最初は「みんな」）。</dd></div>
+            <div class="row"><dt>自宅のあたり</dt><dd>夜（23時〜朝5時台）にいちばんよく記録する場所のあたりは、ほかの人が見るあなたの地図から外れます。</dd></div>
+            <div class="row"><dt>メッセージなし</dt><dd>アプリの中に DM やチャットはありません。知らない人から直接メッセージは届かず、やりとりは 𝕏 で。</dd></div>
             <div class="row"><dt>記録を休む</dt><dd>最長72時間、足あとの記録を止められます。</dd></div>
             <div class="row"><dt>消す</dt><dd>足あとは1件ずつ消せます。退会すればまとめて消えます。<a href="/deletion">方法 →</a></dd></div>
             <div class="row"><dt>ブロック・通報</dt><dd>困った相手は、すぐにブロック・通報できます。</dd></div>
@@ -484,7 +486,7 @@
         <li class="scene"><img src="img/konta.webp" alt="こん太" width="44" height="44" loading="lazy" /><div><p class="q">同じ道を通った人、いるかな</p><p class="say"><b>こん太</b>「封筒がとどいた！」</p><p class="fn">同じあたりを通った人と、過去30日までさかのぼってすれ違ひ。返事はスタンプで、続きは 𝕏 で。 <a href="#features">できることを見る</a></p></div></li>
         <li class="scene"><img src="img/tanunee.webp" alt="たぬ姉" width="44" height="44" loading="lazy" /><div><p class="q">使わなくなったベビーカー、近くの人にゆずりたい</p><p class="say"><b>たぬ姉</b>「どんな人か、𝕏 の投稿が参考になるわね。あやしかったら通報・ブロックよ」</p><p class="fn">「ゆずります・さがしてます・手伝って」を、地名とハッシュタグつきで 𝕏 に。相手の人柄は 𝕏 の投稿を参考にできます。あやしいと思ったら通報・ブロックを。受け渡しは駅やお店で。</p></div></li>
         <li class="scene"><img src="img/rinku.webp" alt="りんく" width="44" height="44" loading="lazy" /><div><p class="q">配信のあとに、みんなで集まりたい</p><p class="say"><b>りんく</b>「集合場所はここ。合言葉は〇〇」</p><p class="fn">オフ会の予定をカレンダーと地図でつくれます。会場は合言葉を知っている人だけに。 <a href="#features">できることを見る</a></p></div></li>
-        <li class="scene"><img src="img/tanunee.webp" alt="たぬ姉" width="44" height="44" loading="lazy" /><div><p class="q">家の場所がバレないか、心配</p><p class="say"><b>たぬ姉</b>「夜に何度か記録した場所は、ほかの人の地図から外れるのよ。心配なら公開範囲を『自分だけ』にね」</p><p class="fn">夜に何度か記録した場所は、ほかの人の地図から外れます。心配なら公開範囲を最初に「自分だけ」へ。最長72時間、記録を休むこともできます。 <a href="#features">できることを見る</a></p></div></li>
+        <li class="scene"><img src="img/tanunee.webp" alt="たぬ姉" width="44" height="44" loading="lazy" /><div><p class="q">家の場所がバレないか、心配</p><p class="say"><b>たぬ姉</b>「家のあたりは、ほかの人の地図から外れるのよ。アプリにDMも無いから安心ね」</p><p class="fn">夜にいちばんよく記録する場所のあたりは、ほかの人の地図から外れます。アプリの中に DM はなく、やりとりは 𝕏 だけ。最長72時間、記録を休むこともできます。 <a href="#features">できることを見る</a></p></div></li>
       </ul>
     </div>
   </section>
@@ -500,11 +502,13 @@
         <dt>いつ記録されますか？</dt>
         <dd>自分でチェックインしたときです。場所は正確に保存されるので、あとからその場所へ戻れます。</dd>
         <dt>足あとは、誰に見えますか？</dt>
-        <dd>最初は「みんな」です。設定で「自分だけ／リンクを知っている人／すれ違った人／みんな」に変えられます。心配な方は、最初に「自分だけ」へ変えておくのがおすすめです。いまの居場所をリアルタイムで出す機能は、自分でオンにしたときだけ動きます。</dd>
+        <dd>最初は「みんな」です。設定で「自分だけ／リンクを知っている人／すれ違った人／みんな」に変えられます。いまの居場所をリアルタイムで出す機能は、自分でオンにしたときだけ動きます。</dd>
         <dt>自宅がばれませんか？</dt>
-        <dd>夜（23時〜朝5時台）に何度か記録した場所は、ほかの人が見るあなたの地図から外れます。ただし昼だけ過ごす場所などは外れないので、心配な方は公開範囲を最初に「自分だけ」へ変えておくのがおすすめです。出かける用の 𝕏 アカウントで使うのも手です。</dd>
+        <dd>夜（23時〜朝5時台）にいちばんよく記録する場所のあたりは、ほかの人が見るあなたの地図から外れます。すれ違ひ通信は「いまここ」をあえて 𝕏 で伝えるアプリなので、出かけた先でチェックインするのが基本の使い方です。</dd>
         <dt>記録を止めたい・消したいときは？</dt>
         <dd>最長72時間、記録を休めます。足あとは1件ずつ消せて、退会すればまとめて消えます（<a href="/deletion">データ削除について</a>）。</dd>
+        <dt>知らない人からメッセージが来ませんか？</dt>
+        <dd>来ません。アプリの中に DM やチャットはなく、すれ違ひの返事はスタンプひとつだけです。話したいときは、相手の 𝕏 を見て、𝕏 でどうぞ。</dd>
         <dt>すれ違ひが届きません</dt>
         <dd>同じあたりを通った人がいたときだけ届きます。届かなくても、足あとはちゃんと残ります。</dd>
         <dt>何が必要ですか？</dt>
