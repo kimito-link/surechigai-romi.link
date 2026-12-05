@@ -181,6 +181,18 @@
   .pb{font-size:12px;padding:6px 10px;border-radius:8px;border:1px solid var(--border);color:var(--navy);background:var(--bg)}
   .pb.main{background:var(--navy);color:#fff;border-color:var(--navy)}
   .toilet-x{margin:10px 0 0;font-size:12px;color:var(--text2)}
+
+  /* ===== こんなときに（キャラの想定シーン） ===== */
+  .scene-g{margin:16px 0 8px;font-size:15px;color:var(--navy)}
+  .scenes{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .scene{display:flex;gap:10px;align-items:flex-start;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px}
+  .scene img{flex:none;width:44px;height:44px;border-radius:50%;background:var(--emph)}
+  .scene p{margin:0}
+  .scene .q{font-weight:700;font-size:15px;line-height:1.45}
+  .scene .say{margin-top:2px;font-size:14px;color:var(--orange);font-weight:700}
+  .scene .say b{font-size:11px;color:#fff;background:var(--orange);border-radius:4px;padding:1px 6px;margin-right:6px;font-weight:700;vertical-align:1px}
+  .scene .fn{margin-top:4px;font-size:13px;color:var(--text2);line-height:1.6}
+  .scene .fn a{color:var(--link);font-weight:700;white-space:nowrap}
   .world{display:inline-block;margin-top:12px;font-size:13px;color:var(--navy)}
 
   /* ===== スマホの固定ボタン: ヒーローと最後のボタンが見えない間だけ出す ===== */
@@ -203,6 +215,7 @@
     .groups{grid-template-columns:repeat(2,1fr)}
     .uses{grid-template-columns:repeat(2,1fr)}
     .demos{grid-template-columns:repeat(3,1fr)}
+    .scenes{grid-template-columns:repeat(2,1fr)}
     .near .wrap{display:grid;grid-template-columns:1fr 1fr;column-gap:32px;align-items:start}
     .near h2,.near .sub,.near .caption{grid-column:1 / -1}
     .near3{margin:0}
@@ -405,6 +418,7 @@
             <div class="row"><dt>トイレ</dt><dd>公衆トイレや借りられるトイレを地図で。使えたかは 𝕏 で教え合えます。</dd></div>
             <div class="row"><dt>チャリ・乗りもの</dt><dd>シェアサイクルなどの場所を、地図でまとめて見られます。</dd></div>
             <div class="row"><dt>コンビニ・お店</dt><dd>ボタンひとつで、Google マップに近くのコンビニやおいしい店を出します。</dd></div>
+            <div class="row"><dt>ほかにも近く</dt><dd>スマホ充電・コインロッカー・ATM・ガソリンスタンド・駐車場・授乳室も、同じくボタンひとつで。</dd></div>
           </dl>
           <p class="note">場所やお店の情報は目安です。チェックインした場所は、そのまま足あとにも残ります。</p>
         </div>
@@ -448,11 +462,27 @@
   <section>
     <div class="wrap">
       <h2>こんなときに</h2>
-      <ul class="uses">
-        <li><h3>旅や遠出の「いまここ」を伝えたい</h3><p>文字だけより、地図があると一瞬で伝わります。</p></li>
-        <li><h3>あの日の場所に、もう一度行きたい</h3><p>足あとは正確な場所で残るので、あとから地図でたどれます。</p></li>
-        <li><h3>出かけた先で、トイレやコンビニを探したい</h3><p>チェックインした場所の近くを、地図とボタンですぐ探せます。</p></li>
-        <li><h3>推しが行った場所を巡りたい</h3><p>推しの足あとをたどって、同じ景色を見に行けます。</p></li>
+      <p class="sub">りんく・こん太・たぬ姉による<b>キャラクターのデモ</b>です。</p>
+      <h3 class="scene-g">出かけた先で</h3>
+      <ul class="scenes">
+        <li class="scene"><img src="img/rinku.webp" alt="りんく" width="44" height="44" loading="lazy" /><div><p class="q">旅先のきれいな景色、いまの場所ごと伝えたい</p><p class="say"><b>りんく</b>「ここ、夕日がすごいよ」</p><p class="fn">景色のいい場所でチェックイン。地図カードで「〇〇にいるよ」を 𝕏 に。写真は 𝕏 の下書きで添えられます。 <a href="#demo">デモを見る</a></p></div></li>
+        <li class="scene"><img src="img/konta.webp" alt="こん太" width="44" height="44" loading="lazy" /><div><p class="q">知らない街で、急にトイレに行きたい</p><p class="say"><b>こん太</b>「歩いて2分に、借りられるトイレがある！」</p><p class="fn">近くのトイレを歩いて何分かつきで。使えたかどうかは 𝕏 で教え合えます。 <a href="#near">見本を見る</a></p></div></li>
+        <li class="scene"><img src="img/konta.webp" alt="こん太" width="44" height="44" loading="lazy" /><div><p class="q">歩き疲れた。駅までチャリで行きたい</p><p class="say"><b>こん太</b>「空き2台、まだ間に合う」</p><p class="fn">近くのシェアサイクルの空き台数と、LUUP などのエリアが分かります。 <a href="#near">見本を見る</a></p></div></li>
+        <li class="scene"><img src="img/tanunee.webp" alt="たぬ姉" width="44" height="44" loading="lazy" /><div><p class="q">おいしいもの食べたい。コンビニでもいい</p><p class="say"><b>たぬ姉</b>「お寿司も焼き鳥も、近くで探せるのね」</p><p class="fn">近くのおいしい店・コンビニを、ボタンひとつで Google マップに出します。 <a href="#near">見本を見る</a></p></div></li>
+        <li class="scene"><img src="img/rinku.webp" alt="りんく" width="44" height="44" loading="lazy" /><div><p class="q">旅の途中で、スマホの電池がピンチ</p><p class="say"><b>りんく</b>「充電できる所、すぐ近くにあった！」</p><p class="fn">スマホ充電・コインロッカー・ATM も、ボタンひとつで Google マップに出します。</p></div></li>
+        <li class="scene"><img src="img/tanunee.webp" alt="たぬ姉" width="44" height="44" loading="lazy" /><div><p class="q">ドライブ中、ガソリンと駐車場を探したい</p><p class="say"><b>たぬ姉</b>「次のガソリンスタンド、ここね」</p><p class="fn">ガソリンスタンドや駐車場も、いる場所の近くで探せます。子連れなら授乳室も。</p></div></li>
+      </ul>
+      <h3 class="scene-g">あとで、もう一度</h3>
+      <ul class="scenes">
+        <li class="scene"><img src="img/tanunee.webp" alt="たぬ姉" width="44" height="44" loading="lazy" /><div><p class="q">去年行ったあのお店、どこだっけ</p><p class="say"><b>たぬ姉</b>「足あとが正確に残ってるから、また行けるわね」</p><p class="fn">チェックインした場所は、消すまで地図に残ります。あとから地図でたどれます。 <a href="#features">できることを見る</a></p></div></li>
+        <li class="scene"><img src="img/konta.webp" alt="こん太" width="44" height="44" loading="lazy" /><div><p class="q">今年、どこに行ったっけ</p><p class="say"><b>こん太</b>「こんなに行ってたんだ！」</p><p class="fn">都道府県の図鑑と「〇〇年の足あと」で、1年をまとめて見返せます。 <a href="#features">できることを見る</a></p></div></li>
+        <li class="scene"><img src="img/rinku.webp" alt="りんく" width="44" height="44" loading="lazy" /><div><p class="q">推しが行った場所を、たどってみたい</p><p class="say"><b>りんく</b>「同じ景色、見に行ってみてね」</p><p class="fn">推しの足あとを地図でたどって、聖地巡礼できます。 <a href="/lp/seichi-junrei/">聖地巡礼の使い方</a></p></div></li>
+      </ul>
+      <h3 class="scene-g">人とつながる</h3>
+      <ul class="scenes">
+        <li class="scene"><img src="img/konta.webp" alt="こん太" width="44" height="44" loading="lazy" /><div><p class="q">同じ道を通った人、いるかな</p><p class="say"><b>こん太</b>「封筒がとどいた！」</p><p class="fn">同じあたりを通った人と、過去30日までさかのぼってすれ違ひ。返事はスタンプで、続きは 𝕏 で。 <a href="#features">できることを見る</a></p></div></li>
+        <li class="scene"><img src="img/rinku.webp" alt="りんく" width="44" height="44" loading="lazy" /><div><p class="q">配信のあとに、みんなで集まりたい</p><p class="say"><b>りんく</b>「集合場所はここ。合言葉は〇〇」</p><p class="fn">オフ会の予定をカレンダーと地図でつくれます。会場は合言葉を知っている人だけに。 <a href="#features">できることを見る</a></p></div></li>
+        <li class="scene"><img src="img/tanunee.webp" alt="たぬ姉" width="44" height="44" loading="lazy" /><div><p class="q">家の場所がバレないか、心配</p><p class="say"><b>たぬ姉</b>「家の近くは、自動で隠れるのよ」</p><p class="fn">夜によくいる場所は、ほかの人の地図から自動で外れます。最長72時間、記録を休むこともできます。 <a href="#features">できることを見る</a></p></div></li>
       </ul>
     </div>
   </section>
