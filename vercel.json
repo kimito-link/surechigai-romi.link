@@ -345,6 +345,38 @@
       "destination": "/oauth/twitter-callback.html"
     },
     {
+      "source": "/support",
+      "destination": "/support.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/terms.html"
+    },
+    {
+      "source": "/deletion",
+      "destination": "/deletion.html"
+    },
+    {
+      "source": "/install-instructions",
+      "destination": "/install-instructions.html"
+    },
+    {
+      "source": "/special-thanks",
+      "destination": "/special-thanks.html"
+    },
+    {
+      "source": "/premium",
+      "destination": "/premium.html"
+    },
+    {
+      "source": "/zukan",
+      "destination": "/zukan.html"
+    },
+    {
       "source": "/((?!api/|lp(?:/|$)|fonts/|_expo/|assets/|favicon|icon-|pwa-icon-|apple-touch-icon|manifest\\.json|offline\\.html|sw\\.js|version\\.json|robots\\.txt|sitemap\\.xml).*)",
       "destination": "/index.html"
     }

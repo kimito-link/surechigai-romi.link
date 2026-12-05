@@ -1027,6 +1027,7 @@ export default function CheckinAuthenticatedScreen() {
       handleShareFood={() => void handleShareLocation("x", "food")}
       sharePreview={sharePreview}
       shareAreaFallback={checkinMunicipality ?? checkinPrefecture ?? null}
+      checkinMunicipality={checkinMunicipality}
       handleCopyInstagramLink={handleCopyInstagramLink}
       handleSponsorPress={handleSponsorPress}
       handleLocationIntroNext={handleLocationIntroNext}

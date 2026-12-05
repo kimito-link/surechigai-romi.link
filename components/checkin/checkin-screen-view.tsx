@@ -83,6 +83,8 @@ export type CheckinScreenViewProps = {
   sharePreview: ShareCardPreview;
   /** 共有カードの地名が返る前に本文へ出す地名（シェア時と同じ市区町村→都道府県の順） */
   shareAreaFallback: string | null;
+  /** チェックイン地点の市区町村名（ご近所投稿の地名。住所・店名は渡さない） */
+  checkinMunicipality?: string | null;
   /** Instagram 用にリンクをコピー（未指定なら導線を出さない） */
   handleCopyInstagramLink?: () => void;
   handleSponsorPress: (card: SponsorCardData) => void;
@@ -133,6 +135,7 @@ export function CheckinScreenView(props: CheckinScreenViewProps) {
     handleShareFood,
     sharePreview,
     shareAreaFallback,
+    checkinMunicipality,
     handleCopyInstagramLink,
     handleSponsorPress,
     handleLocationIntroNext,
@@ -255,6 +258,7 @@ export function CheckinScreenView(props: CheckinScreenViewProps) {
                 lat={(fixedMapCenter ?? mapPoint).lat}
                 lng={(fixedMapCenter ?? mapPoint).lng}
                 placeLabel={placeLine}
+                municipality={checkinMunicipality ?? null}
                 hideFoodLink={handleShareFood != null}
               />
             ) : null}
