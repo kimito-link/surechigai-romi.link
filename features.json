@@ -1,0 +1,58 @@
+{
+  "$comment": "今動いていて、消えたら困る機能の一覧（正本: https://github.com/kimito-link/web-ios-android/blob/main/docs/ai-rules/11_NO_REGRESSION.md）。修正のたびに check-features-alive.mjs が全部そろっているか確かめる。新しい機能を作ったらここに足す。消すときは外して PR 本文に「消してよい: 機能名（理由）」を書く。",
+  "features": [
+    {
+      "name": "アプリの最初の画面（投稿・地図・近く・チェックイン・図鑑のタブ）",
+      "anchors": [
+        { "file": "app/(tabs)/index.tsx", "contains": "export default function PostScreen" },
+        { "file": "app/(tabs)/map.tsx", "contains": "export default function MapScreen" },
+        { "file": "app/(tabs)/_layout.tsx", "contains": "name=\"zukan\"" }
+      ],
+      "smoke": [{ "path": "/", "contains": "君斗りんくのすれ違ひ通信" }]
+    },
+    {
+      "name": "ログイン（X でログイン）",
+      "anchors": [
+        { "file": "app/sign-in.tsx", "contains": "export default function SignInScreen" },
+        { "file": "server/_core/index.ts", "contains": "app.post(\"/api/auth/sync\"" }
+      ]
+    },
+    {
+      "name": "有料プラン（プレミアム画面と RevenueCat の通知の受け口）",
+      "anchors": [
+        { "file": "app/premium.tsx", "contains": "export default function PremiumScreen" },
+        { "file": "api/revenuecat-webhook.ts", "contains": "export default async function handler" }
+      ]
+    },
+    {
+      "name": "アプリの API（tRPC）",
+      "anchors": [
+        { "file": "server/_core/index.ts", "contains": "\"/api/trpc\"" },
+        { "file": "api/trpc/[trpc].ts", "contains": "export default async function handler" }
+      ]
+    },
+    {
+      "name": "動作確認の窓口（/api/health）",
+      "anchors": [
+        { "file": "api/health.ts", "contains": "export default async function handler" },
+        { "file": "lib/health-status.ts", "contains": "service: \"surechigai-romi-api\"" }
+      ],
+      "smoke": [{ "path": "/api/health", "contains": "surechigai-romi-api" }]
+    },
+    {
+      "name": "利用規約・プライバシーポリシー・サポート",
+      "anchors": [
+        { "file": "app/terms.tsx", "contains": "export default function TermsScreen" },
+        { "file": "app/privacy.tsx", "contains": "export default function PrivacyScreen" },
+        { "file": "app/support.tsx", "contains": "export default function SupportScreen" }
+      ]
+    },
+    {
+      "name": "本番公開の仕組み（main で GitHub Actions から Vercel に出す）",
+      "anchors": [
+        { "file": ".github/workflows/deploy-vercel.yml", "contains": "vercel build --prod" },
+        { "file": "vercel.json", "contains": "\"deploymentEnabled\": false" }
+      ]
+    }
+  ]
+}
