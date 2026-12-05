@@ -9,6 +9,7 @@
  * - 未ログイン時: X ログイン誘導
  */
 
+import { trackFunnel } from "@/lib/funnel-track";
 import {
   View,
   Text,
@@ -187,6 +188,7 @@ export default function CheckinAuthenticatedScreen() {
         target,
         kind,
       });
+      if (shared) trackFunnel("map_share", "checkin");
       if (!shared) {
         const where = target === "threads" ? "Threads" : "X";
         showError(`${where}の投稿画面を開けませんでした。ポップアップ許可を確認してください。`);
@@ -875,6 +877,7 @@ export default function CheckinAuthenticatedScreen() {
       slot: "checkin_complete",
       prefecture: checkinPrefecture,
       municipality: checkinMunicipality,
+      platform: Platform.OS === "web" ? "web" : Platform.OS === "ios" ? "ios" : "android",
     },
     {
       enabled: isAuthenticated && isCheckinComplete && canRequestSponsor,

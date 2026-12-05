@@ -32,7 +32,9 @@ export const PREMIUM_FEATURES: Record<
   export: {
     label: "足あとの書き出し",
     description: "GPX / GeoJSON で、記録した足あとを持ち出せます。",
-    shipped: true,
+    // 2026-12-05: サーバー側(premium.exportTrail)はあるが押す画面が無く、上限500件で全期間でもない。
+    // 画面と全件出力ができるまで「提供済み」と表示しない（不当表示を避ける）。
+    shipped: false,
   },
   advancedStats: {
     label: "詳しい記録の眺め",
