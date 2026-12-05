@@ -1,0 +1,154 @@
+[
+ {
+  "handle": "filesystem"
+ },
+ {
+  "src": "^/api(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?$",
+  "dest": "/api/$1",
+  "check": true
+ },
+ {
+  "src": "^/sign-in$",
+  "dest": "https://surechigai-web.vercel.app/sign-in",
+  "check": true
+ },
+ {
+  "src": "^/sign-in/$",
+  "dest": "https://surechigai-web.vercel.app/sign-in/",
+  "check": true
+ },
+ {
+  "src": "^/auth/kimito-link$",
+  "dest": "https://surechigai-web.vercel.app/auth/kimito-link",
+  "check": true
+ },
+ {
+  "src": "^/auth/kimito-link/$",
+  "dest": "https://surechigai-web.vercel.app/auth/kimito-link/",
+  "check": true
+ },
+ {
+  "src": "^/__clerk(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?$",
+  "dest": "https://surechigai-web.vercel.app/__clerk/$1",
+  "check": true
+ },
+ {
+  "src": "^/_next(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?$",
+  "dest": "https://surechigai-web.vercel.app/_next/$1",
+  "check": true
+ },
+ {
+  "src": "^/_next/image/$",
+  "dest": "https://surechigai-web.vercel.app/_next/image/",
+  "check": true
+ },
+ {
+  "src": "^/sso-callback$",
+  "dest": "/sso-callback.html",
+  "check": true
+ },
+ {
+  "src": "^/sso-callback/$",
+  "dest": "/sso-callback.html",
+  "check": true
+ },
+ {
+  "src": "^/oauth/twitter-callback$",
+  "dest": "/oauth/twitter-callback.html",
+  "check": true
+ },
+ {
+  "src": "^/oauth/twitter-callback/$",
+  "dest": "/oauth/twitter-callback.html",
+  "check": true
+ },
+ {
+  "src": "^/support$",
+  "dest": "/support.html",
+  "check": true
+ },
+ {
+  "src": "^/privacy$",
+  "dest": "/privacy.html",
+  "check": true
+ },
+ {
+  "src": "^/terms$",
+  "dest": "/terms.html",
+  "check": true
+ },
+ {
+  "src": "^/deletion$",
+  "dest": "/deletion.html",
+  "check": true
+ },
+ {
+  "src": "^/install-instructions$",
+  "dest": "/install-instructions.html",
+  "check": true
+ },
+ {
+  "src": "^/special-thanks$",
+  "dest": "/special-thanks.html",
+  "check": true
+ },
+ {
+  "src": "^/premium$",
+  "dest": "/premium.html",
+  "check": true
+ },
+ {
+  "src": "^/zukan$",
+  "dest": "/zukan.html",
+  "check": true
+ },
+ {
+  "src": "^(?:/((?!api/|lp(?:/|$)|fonts/|_expo/|assets/|favicon|icon-|pwa-icon-|apple-touch-icon|manifest\\.json|offline\\.html|sw\\.js|version\\.json|robots\\.txt|sitemap\\.xml).*))$",
+  "dest": "/index.html",
+  "check": true
+ },
+ {
+  "src": "^/api/og-redirect/([^/]+)$",
+  "dest": "/api/og-redirect/[slug]?slug=$1",
+  "check": true
+ },
+ {
+  "src": "^/api/s/([^/]+)$",
+  "dest": "/api/s/[id]?id=$1",
+  "check": true
+ },
+ {
+  "src": "^/api/trpc/([^/]+)$",
+  "dest": "/api/trpc/[trpc]?trpc=$1",
+  "check": true
+ },
+ {
+  "src": "^/api/u/([^/]+)$",
+  "dest": "/api/u/[slug]?slug=$1",
+  "check": true
+ },
+ {
+  "src": "^/api(/.*)?$",
+  "status": 404
+ },
+ {
+  "src": "/(.*)",
+  "dest": "/"
+ },
+ {
+  "handle": "error"
+ },
+ {
+  "status": 404,
+  "src": "^(?!/api).*$",
+  "dest": "/404.html"
+ },
+ {
+  "handle": "miss"
+ },
+ {
+  "src": "^/api/(.+)(?:\\.(?:ts|tsx))$",
+  "dest": "/api/$1",
+  "check": true
+ }
+]
