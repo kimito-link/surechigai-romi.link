@@ -4,22 +4,29 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <!--
-  ひと目で分かる版の LP（2026-12-03 りんくさん「わけてだせるようにしたい」）。
-  世界観の LP（/lp/）はそのまま残し、こちらは「何のアプリで、何が嬉しいか」を最初の1画面で伝える説明型。
-  ヒーローの絵は本番 /api/og が描く本物の地図カード（CLAUDE.md ディレクティブ 0.7。文字だけのカードにしない）。
+  アプリ説明ページ（機能面の紹介）。世界観の LP（/lp/）とは別に、何ができるかを短く正確に伝える。
+  設計の約束（2026-12-05 会議: CVR・LTV・CPA・100年視点・反対意見役）:
+  - 書くのは本番で確かめた事実だけ。根拠のない数字・偽の限定・「永久」「ずっと無料」の断言を書かない。
+  - 機能は畳まない（ぱっと見て分からない機能は無いのと同じ）。1項目1行。
+  - 地図カードは本番 /api/og の本物（CLAUDE.md ディレクティブ 0.7）。場所はぼかさない。
+  - 外部フォント・外部スクリプト・追跡 Cookie を入れない。JS が無くても全部読める。
+  - 計測は funnel.track の日次件数だけ（lp_view / lp_cta / lp_store × 流入元の固定語）。個人を識別する値は送らない。
 -->
-<title>君斗りんくのすれ違ひ通信｜いまいる場所を、地図つきで 𝕏 へ</title>
+<title>いまいる場所を、地図つきで X に｜行った場所を地図で記録｜君斗りんくのすれ違ひ通信</title>
 <meta name="application-name" content="君斗りんくのすれ違ひ通信" />
-<meta name="description" content="ボタンひとつで、いまいる場所を正確に記録。地図カードつきで 𝕏 に「〇〇にいるよ」と投稿できます。足あとは消えずに残り、あとからその場所へ戻れる。近くを通った人とは、すれ違ひも。" />
-<meta property="og:title" content="いまいる場所を、地図つきで 𝕏 へ ― すれ違ひ通信" />
-<meta property="og:description" content="ボタンひとつで現在地を記録。地図カードつきで 𝕏 に投稿、足あとは消えずに残る。" />
+<meta name="description" content="ボタンひとつで「〇〇にいるよ」を地図カードで X に投稿。行った場所は地図に記録され、都道府県の図鑑や年間ふり返りで見返せます。近くのトイレ・チャリ・コンビニ・おいしい店も地図で。無料ではじめられます。" />
+<meta property="og:title" content="いまいる場所を、地図つきで X へ｜すれ違ひ通信" />
+<meta property="og:description" content="ボタンひとつで「〇〇にいるよ」を地図カードで投稿。行った場所は地図に残ります。無料ではじめられます。" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://surechigai.kimito.link/lp/simple/" />
 <meta property="og:site_name" content="君斗りんくのすれ違ひ通信" />
 <meta property="og:image" content="https://surechigai.kimito.link/api/og?lat=35.65905&amp;lng=139.69872&amp;zoom=14&amp;area=%E6%B8%8B%E8%B0%B7%E5%8C%BA%E9%81%93%E7%8E%84%E5%9D%82%E4%BA%8C%E4%B8%81%E7%9B%AE&amp;pref=%E6%9D%B1%E4%BA%AC%E9%83%BD&amp;name=streamerfunch&amp;avatar=https%3A%2F%2Fsurechigai.kimito.link%2Flp%2Fbrand%2Favatar-sample.png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="地図全面にピンと「渋谷区道玄坂二丁目にいるよ」のラベルが載った地図カードの見本" />
 <meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="いまいる場所を、地図つきで X へ｜すれ違ひ通信" />
+<meta name="twitter:description" content="ボタンひとつで「〇〇にいるよ」を地図カードで投稿。行った場所は地図に残ります。無料ではじめられます。" />
 <meta name="theme-color" content="#00427B" />
 <link rel="icon" href="../favicon.ico" sizes="any" />
 <link rel="apple-touch-icon" href="../apple-touch-icon.png" />
@@ -28,12 +35,13 @@
   :root{
     --bg:#F0F4F8; --surface:#FFFFFF; --emph:#E2EDF7; --border:#E2E8F0;
     --text:#0F172A; --text2:#334155; --muted:#475569;
-    --navy:#00427B; --orange:#DD6500;
+    --navy:#00427B; --orange:#DD6500; --link:#00427B;
     --sans:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",system-ui,sans-serif;
     --klf-bg:var(--bg); --klf-fg:var(--muted);
   }
   *{box-sizing:border-box}
-  html{-webkit-text-size-adjust:100%}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
   body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.7}
   a{color:inherit}
   .wrap{max-width:1080px;margin:0 auto;padding:0 16px}
@@ -44,15 +52,26 @@
   .brand img{width:28px;height:28px;border-radius:6px}
   .top-link{font-size:13px;color:var(--navy);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 
-  /* ===== ヒーロー: 一文で「何のアプリか」→ 本物の地図カード → はじめる ===== */
-  .hero{padding:20px 0 28px}
-  .hero .wrap{display:grid;gap:18px}
+  /* ===== ヒーロー: 見出し → 説明1文 → はじめる → 安心の一言 → 地図カード ===== */
+  .hero{padding:18px 0 24px}
+  .hero .wrap{display:grid;gap:16px}
   .eyebrow{margin:0;font-size:13px;font-weight:700;color:var(--navy);letter-spacing:.02em}
   .eyebrow em{font-style:normal;color:var(--orange)}
   h1{margin:4px 0 0;font-size:28px;line-height:1.35;letter-spacing:.01em}
   h1 .hl{color:var(--orange)}
-  .lead{margin:10px 0 0;font-size:15px;color:var(--text2)}
+  .lead{margin:8px 0 0;font-size:15px;color:var(--text2)}
   .lead b{color:var(--text)}
+
+  .cta{display:flex;flex-direction:column;gap:10px}
+  .btn{display:flex;align-items:center;justify-content:center;min-height:52px;padding:0 20px;border-radius:8px;background:var(--navy);color:#fff;text-decoration:none;font-weight:700;font-size:16px}
+  .btn:focus-visible,.sticky-cta a:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+  .promise{margin:0;font-size:13px;color:var(--text2);line-height:1.6}
+  .promise b{color:var(--text)}
+  .stores{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .stores a{display:block;line-height:0}
+  .stores img{height:40px;width:auto;display:block}
+  /* Google の画像は上下に透明の余白があるので、見た目の高さを App Store と揃える */
+  .stores img.gp{height:52px;margin:-6px 0}
 
   .xpost{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px;display:flex;gap:10px;box-shadow:0 6px 20px rgba(0,66,123,.08)}
   .xpost .av{width:36px;height:36px;border-radius:50%;flex:none}
@@ -60,87 +79,85 @@
   .xpost .name{margin:0;font-size:13px;color:var(--muted)}
   .xpost .name b{color:var(--text);margin-right:4px}
   .xpost .txt{margin:2px 0 8px;font-size:14px;line-height:1.55}
-  .xpost .txt a{color:#1d9bf0;text-decoration:none}
-  .xpost .card{border:1px solid var(--border);border-radius:12px;overflow:hidden;aspect-ratio:1200/630;background:var(--emph)}
+  .xpost .txt a{color:#1d6fb8;text-decoration:none}
+  .xpost .card{border:1px solid var(--border);border-radius:8px;overflow:hidden;aspect-ratio:1200/630;background:var(--emph)}
   .xpost .card img{display:block;width:100%;height:100%;object-fit:cover}
   .xpost .from{margin:4px 0 0;font-size:12px;color:var(--muted)}
-  .caption{margin:8px 2px 0;font-size:12px;color:var(--muted)}
-  .places{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
-  .places .ex{font-size:12px;color:var(--muted);align-self:center}
-  .places button{font:inherit;font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--navy);cursor:pointer}
+  .caption{margin:6px 2px 0;font-size:12px;color:var(--muted)}
+  .places{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;align-items:center}
+  .places .ex{font-size:12px;color:var(--muted)}
+  .places button{font:inherit;font-size:12px;min-height:32px;padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--navy);cursor:pointer}
   .places button[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
 
-  .cta{display:flex;flex-direction:column;gap:10px}
-  .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 20px;border-radius:8px;background:var(--navy);color:#fff;text-decoration:none;font-weight:700;font-size:16px}
-  .btn small{font-weight:400;font-size:12px;opacity:.9}
-  .stores{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  .stores img{height:44px;width:auto;display:block}
-  .cta-note{margin:0;font-size:12px;color:var(--muted)}
+  .near-link{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0;padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--orange);border-radius:8px;font-size:14px;font-weight:700;color:var(--text);text-decoration:none}
+  .near-link span{color:var(--navy);margin-left:auto;font-size:13px}
 
-  .near-lead{margin:8px 0 4px;font-size:13px;font-weight:700;color:var(--navy)}
-  .near{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:5px}
-  .near li{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:3px 8px 3px 3px}
-  .near .ic{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 3px;border-radius:999px;background:var(--orange);color:#fff;font-size:10px}
-  .handy{display:grid;gap:12px;margin:0;padding:0;list-style:none}
-  .handy li{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px 14px}
-  .handy .ic{flex:none;display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:var(--orange);color:#fff;font-weight:700;font-size:13px}
-  .handy h3{margin:0 0 2px;font-size:16px}
-  .handy p{margin:0;font-size:14px;color:var(--text2)}
-  @media (min-width:880px){ .handy{grid-template-columns:repeat(2,1fr)} }
+  /* ===== 安心バー ===== */
+  .trust{background:var(--surface);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+  .trust ul{list-style:none;margin:0;padding:12px 0;display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:13px;color:var(--text2)}
+  .trust li{padding-left:18px;position:relative}
+  .trust li::before{content:"✓";position:absolute;left:0;color:var(--orange);font-weight:700}
+  .trust b{color:var(--text)}
 
-  /* ===== 3ステップ ===== */
   section{padding:28px 0;border-top:1px solid var(--border)}
-  h2{margin:0 0 14px;font-size:21px;line-height:1.4}
+  h2{margin:0 0 6px;font-size:21px;line-height:1.4}
+  .sub{margin:0 0 14px;font-size:14px;color:var(--text2)}
+
   .steps{list-style:none;margin:0;padding:0;display:grid;gap:12px}
   .steps li{display:flex;gap:12px;align-items:flex-start}
   .num{flex:none;width:32px;height:32px;border-radius:50%;background:var(--navy);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:15px}
   .steps h3{margin:2px 0 2px;font-size:16px}
   .steps p{margin:0;font-size:14px;color:var(--text2)}
 
-  .uses{display:grid;gap:12px;margin:0;padding:0;list-style:none}
-  .uses li{background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--orange);border-radius:8px;padding:12px 14px}
-  .uses h3{margin:0 0 2px;font-size:16px}
+  /* ===== できること（畳まない・1項目1行） ===== */
+  .groups{display:grid;gap:12px}
+  .group{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px;scroll-margin-top:12px}
+  .group h3{margin:0 0 8px;font-size:16px;display:flex;align-items:center;gap:8px;line-height:1.4}
+  .group .tag{flex:none;font-size:12px;color:#fff;background:var(--navy);border-radius:4px;padding:2px 8px}
+  .group dl{margin:0;display:grid;gap:6px}
+  .group .row{display:grid;grid-template-columns:7.5em 1fr;gap:8px;font-size:14px;line-height:1.55}
+  .group dt{font-weight:700;color:var(--text)}
+  .group dd{margin:0;color:var(--text2)}
+  .group dd a{color:var(--link);font-weight:700;white-space:nowrap}
+  .group .note{margin:8px 0 0;font-size:12px;color:var(--muted)}
+  .promise-line{margin:0 0 14px;padding:10px 12px;background:var(--emph);border-radius:8px;font-size:14px;color:var(--text)}
+
+  .uses{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+  .uses li{background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--orange);border-radius:8px;padding:10px 14px}
+  .uses h3{margin:0 0 2px;font-size:15px}
   .uses p{margin:0;font-size:14px;color:var(--text2)}
 
-  .trust{background:var(--surface);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
-  .trust ul{list-style:none;margin:0;padding:12px 0;display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:13px;color:var(--text2)}
-  .trust li{padding-left:18px;position:relative}
-  .trust li::before{content:"✓";position:absolute;left:0;color:var(--orange);font-weight:700}
-  .trust b{color:var(--text)}
-  .sub{margin:-6px 0 14px;font-size:14px;color:var(--text2)}
-  .groups{display:grid;gap:14px}
-  .group{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px}
-  .group h3{margin:0 0 8px;font-size:16px;display:flex;align-items:center;gap:8px}
-  .group .tag{flex:none;font-size:12px;color:#fff;background:var(--navy);border-radius:4px;padding:2px 8px}
-  .group.safe .tag{background:#2f6b4f}
-  .group ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-  .group li{font-size:14px;color:var(--text2);line-height:1.6}
-  .group li b{display:block;color:var(--text);font-size:14px}
-  .group li a{color:var(--navy);font-weight:700;white-space:nowrap}
-  .sticky-cta{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:50;display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:8px;background:var(--navy);color:#fff;font-weight:700;font-size:16px;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.25);transform:translateY(140%);transition:transform .25s}
-  .sticky-cta.on{transform:none}
-  @media (max-width:879px){body{padding-bottom:76px}}
-  @media (min-width:880px){.sticky-cta{display:none}.trust ul{grid-template-columns:repeat(4,auto);justify-content:space-between}.groups{grid-template-columns:repeat(2,1fr)}}
-  @media (prefers-reduced-motion:reduce){.sticky-cta{transition:none}}
-  .faq dt{font-weight:700;margin-top:12px;font-size:15px}
+  .faq dt{font-weight:700;margin-top:14px;font-size:15px}
   .faq dd{margin:2px 0 0;font-size:14px;color:var(--text2)}
+  .faq dd a{color:var(--link)}
 
   .bottom{text-align:center}
   .bottom .cta{max-width:420px;margin:0 auto}
   .bottom .stores{justify-content:center}
-  .world{display:inline-block;margin-top:18px;font-size:14px;color:var(--navy)}
+  .operator{margin:18px auto 0;max-width:560px;font-size:12px;color:var(--muted);line-height:1.7}
+  .operator a{color:var(--link)}
+  .world{display:inline-block;margin-top:12px;font-size:13px;color:var(--navy)}
+
+  /* ===== スマホの固定ボタン: ヒーローと最後のボタンが見えない間だけ出す ===== */
+  .sticky-cta{position:fixed;left:0;right:0;bottom:0;z-index:50;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--border);box-shadow:0 -4px 16px rgba(15,23,42,.08);transform:translateY(110%);transition:transform .25s}
+  .sticky-cta a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:8px;background:var(--navy);color:#fff;font-weight:700;font-size:16px;text-decoration:none}
+  .sticky-cta.on{transform:none}
+  @media (max-width:879px){ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))} }
+  @media (prefers-reduced-motion:reduce){ .sticky-cta{transition:none} }
 
   @media (min-width:880px){
     .hero{padding:44px 0 48px}
-    .hero .wrap{grid-template-columns:1fr 1.05fr;align-items:center;gap:40px}
-    .hero .copy{grid-row:1}
-    .hero .visual{grid-column:2;grid-row:1 / span 2}
-    .hero .cta{grid-column:1}
+    .hero .wrap{grid-template-columns:1fr 1.05fr;align-items:start;gap:16px 40px}
+    .hero .copy,.hero .cta,.hero .near-link{grid-column:1}
+    .hero .visual{grid-column:2;grid-row:1 / span 3}
     h1{font-size:40px}
     .lead{font-size:16px}
-    .cta{max-width:420px}
+    .cta,.near-link{max-width:440px}
+    .trust ul{grid-template-columns:repeat(4,auto);justify-content:space-between}
     .steps{grid-template-columns:repeat(3,1fr);gap:20px}
+    .groups{grid-template-columns:repeat(2,1fr)}
     .uses{grid-template-columns:repeat(2,1fr)}
+    .sticky-cta{display:none}
   }
 </style>
 </head>
@@ -148,7 +165,7 @@
 <header class="top">
   <div class="wrap">
     <a class="brand" href="/lp/simple/"><img src="../brand/icon-tab.png" alt="" width="28" height="28" />すれ違ひ通信</a>
-    <a class="top-link" href="/lp/">世界観で読む</a>
+    <a class="top-link" href="/lp/">物語版の紹介</a>
   </div>
 </header>
 
@@ -158,19 +175,20 @@
       <div class="copy">
         <p class="eyebrow"><em>現在地</em>でつながる、すれ違ひ通信</p>
         <h1>いまいる場所を、<br /><span class="hl">地図つき</span>で 𝕏 に。</h1>
-        <p class="lead">ボタンひとつで「〇〇にいるよ」を<b>地図カードで投稿</b>。<br />足あとは<b>消えずに残り</b>、近くを通った人とは<b>すれ違ひ</b>も。</p>
-        <!-- 2026-12-03 mitsu さん「トイレと、チャリがわかる！とかないの？」→ 既にある機能を1画面目で見せる -->
-        <p class="near-lead">行った先の近くも、すぐわかる</p>
-        <ul class="near" aria-label="チェックインした場所の近くでわかること">
-          <li><span class="ic">WC</span>トイレ</li>
-          <li><span class="ic">乗</span>チャリ</li>
-          <li><span class="ic">コ</span>コンビニ</li>
-          <li><span class="ic">食</span>おいしい店</li>
-        </ul>
+        <p class="lead">ボタンひとつで「〇〇にいるよ」を<b>地図カードで投稿</b>。行った場所は、あなたが消すまで地図に残ります。</p>
+      </div>
+
+      <div class="cta">
+        <a class="btn" href="https://surechigai.kimito.link/sign-in" data-track="cta">𝕏 アカウントで、無料ではじめる</a>
+        <p class="promise">記録は<b>自分でチェックインした時だけ</b>。𝕏 には<b>あなたが投稿を押すまで出ません</b>。</p>
+        <div class="stores">
+          <a href="https://apps.apple.com/jp/app/id6796909175" target="_blank" rel="noopener" data-track="store"><img src="/store-badges/apple-appstore-ja.svg" alt="App Storeからダウンロード" width="120" height="40" /></a>
+          <a href="https://play.google.com/store/apps/details?id=com.kimito.link.surechigai" target="_blank" rel="noopener" data-track="store"><img class="gp" src="/store-badges/google-play-ja.png" alt="Google Playで手に入れよう" width="134" height="52" /></a>
+        </div>
       </div>
 
       <figure class="visual" style="margin:0" aria-label="𝕏 でシェアしたときの見え方">
-        <div class="places" role="group" aria-label="見本の場所を選ぶ"><span class="ex">例：</span>
+        <div class="places" role="group" aria-label="見本の場所を選ぶ"><span class="ex">見本：</span>
           <button type="button" aria-pressed="true" data-lat="35.65905" data-lng="139.69872" data-area="渋谷区道玄坂二丁目" data-pref="東京都">渋谷</button>
           <button type="button" aria-pressed="false" data-lat="34.99485" data-lng="135.78504" data-area="京都市東山区清水一丁目" data-pref="京都府">京都・清水</button>
           <button type="button" aria-pressed="false" data-lat="43.06107" data-lng="141.35640" data-area="札幌市中央区大通西一丁目" data-pref="北海道">札幌</button>
@@ -182,23 +200,16 @@
             <p class="name"><b>りんく</b>@streamerfunch · いま</p>
             <p class="txt"><span class="area">渋谷区道玄坂二丁目</span>にいるよ。キミの現在地を刻む。 <a>surechigai.kimito.link/s/…</a></p>
             <div class="card">
-              <img class="og" alt="渋谷区道玄坂二丁目の地図カード" width="1200" height="630" fetchpriority="high"
+              <img class="og" alt="渋谷区道玄坂二丁目の地図カード（地図全面にピンと「にいるよ」のラベル）" width="1200" height="630" fetchpriority="high"
                 src="/api/og?lat=35.65905&amp;lng=139.69872&amp;zoom=14&amp;area=%E6%B8%8B%E8%B0%B7%E5%8C%BA%E9%81%93%E7%8E%84%E5%9D%82%E4%BA%8C%E4%B8%81%E7%9B%AE&amp;pref=%E6%9D%B1%E4%BA%AC%E9%83%BD&amp;name=streamerfunch&amp;avatar=https%3A%2F%2Fsurechigai.kimito.link%2Flp%2Fbrand%2Favatar-sample.png" />
             </div>
             <p class="from">surechigai.kimito.link から</p>
           </div>
         </div>
-        <figcaption class="caption">↑ 𝕏 では、こう表示されます。</figcaption>
+        <figcaption class="caption">↑ 𝕏 では、こう表示されます（運営者の見本）。</figcaption>
       </figure>
 
-      <div class="cta">
-        <a class="btn" href="https://surechigai.kimito.link/sign-in" data-store="web">𝕏 アカウントで、無料ではじめる</a>
-        <div class="stores">
-          <a href="https://apps.apple.com/jp/app/id6796909175" target="_blank" rel="noopener" data-store="ios"><img src="/store-badges/apple-appstore-ja.svg" alt="App Storeからダウンロード" height="44" /></a>
-          <a href="https://play.google.com/store/apps/details?id=com.kimito.link.surechigai" target="_blank" rel="noopener" data-store="android"><img src="/store-badges/google-play-ja.png" alt="Google Playで手に入れよう" width="114" height="44" /></a>
-        </div>
-        <p class="cta-note">ブラウザでもアプリでも、同じ 𝕏 アカウントで使えます。</p>
-      </div>
+      <a class="near-link" href="#near">トイレ・チャリ・コンビニ・おいしい店も、地図で探せます<span>くわしく ↓</span></a>
     </div>
   </div>
 
@@ -208,7 +219,7 @@
         <li><b>無料</b>ではじめられる</li>
         <li><b>𝕏 アカウント</b>だけでOK</li>
         <li><b>iPhone・Android・ブラウザ</b>で同じ記録</li>
-        <li>𝕏 に出るのは<b>自分で投稿したときだけ</b></li>
+        <li>投稿は<b>自分で押した時だけ</b></li>
       </ul>
     </div>
   </div>
@@ -217,76 +228,77 @@
     <div class="wrap">
       <h2>使い方は、3つだけ</h2>
       <ol class="steps">
-        <li><span class="num">1</span><div><h3>いる場所で「チェックイン」</h3><p>ボタンを押すと、その場所が地図に足あととして残ります。</p></div></li>
+        <li><span class="num">1</span><div><h3>いる場所で「チェックイン」</h3><p>ボタンを押すと、その場所が地図に足あととして残ります。最初の1回は、いまいる場所でOK。</p></div></li>
         <li><span class="num">2</span><div><h3>地図カードつきで 𝕏 に投稿</h3><p>投稿前の下書きで、ピンの位置と「〇〇にいるよ」を確かめられます。</p></div></li>
-        <li><span class="num">3</span><div><h3>足あとが残る、すれ違ふ</h3><p>行った場所は消えずに地図に残り、近くを通った人とはすれ違ひが届きます。</p></div></li>
+        <li><span class="num">3</span><div><h3>行くほど、自分の地図になる</h3><p>出かけるたびに足あとがたまり、都道府県の図鑑が埋まっていきます。</p></div></li>
       </ol>
     </div>
   </section>
 
-  <!-- 2026-12-05 りんくさん「アプリ説明ページを強化」「100年後安心できる設計でCVR・LTV・CPA」。
-       いま動いている機能を、ふだんの言葉で全部ならべる（ぱっと見て分からない機能は無いのと同じ）。 -->
   <section id="features">
     <div class="wrap">
-      <h2>できること</h2>
-      <p class="sub">すべて、いま使える機能です。</p>
+      <h2>すれ違ひ通信でできること</h2>
+      <p class="sub">いま使える機能だけを載せています。</p>
+      <p class="promise-line">出かけた日に、ボタンを1回。行った場所が地図にたまり、47都道府県の図鑑が埋まり、年の終わりにまとめて見返せます。</p>
       <div class="groups">
         <div class="group">
-          <h3><span class="tag">残す</span>行った場所が、消えずに残る</h3>
-          <ul>
-            <li><b>足あと</b>チェックインした場所を、正確な位置で記録。何年たっても地図でたどれます。</li>
-            <li><b>軌跡の地図</b>歩いた道すじが、地図の上に線で残ります。</li>
-            <li><b>年間ふり返り</b>「〇〇年の足あと」で、1年に行った場所をまとめて見返せます。</li>
-          </ul>
+          <h3><span class="tag">残す</span>行った場所を、地図で記録</h3>
+          <dl>
+            <div class="row"><dt>足あと</dt><dd>チェックインした場所を、正確な位置で保存。あとから地図でたどれます。</dd></div>
+            <div class="row"><dt>都道府県の図鑑</dt><dd>行った都道府県に、切手のように印がたまります。</dd></div>
+            <div class="row"><dt>年間ふり返り</dt><dd>「〇〇年の足あと」で、1年に行った場所をまとめて見返せます。</dd></div>
+            <div class="row"><dt>軌跡の地図</dt><dd>チェックインした地点をつないで、道すじを地図に描きます。</dd></div>
+          </dl>
         </div>
         <div class="group">
           <h3><span class="tag">伝える</span>𝕏 に、地図ごとシェア</h3>
-          <ul>
-            <li><b>地図カードで投稿</b>「〇〇にいるよ」が、ピンつきの地図カードで 𝕏 に出ます。</li>
-            <li><b>投稿前に下書きで確認</b>ピンの位置とカードを、自分の目で確かめてから投稿できます。</li>
-            <li><b>食べたお店もシェア</b>チェックインした場所で食べたものを、そのまま 𝕏 に。</li>
-          </ul>
+          <dl>
+            <div class="row"><dt>地図カード</dt><dd>「〇〇にいるよ」が、ピンつきの地図カードで 𝕏 に出ます。</dd></div>
+            <div class="row"><dt>下書きで確認</dt><dd>ピンの位置とカードを、自分の目で確かめてから投稿できます。</dd></div>
+            <div class="row"><dt>食べたもの</dt><dd>チェックインした場所で食べたものを、そのまま 𝕏 に。</dd></div>
+          </dl>
+        </div>
+        <div class="group" id="near">
+          <h3><span class="tag">近く</span>近くのトイレ・コンビニも地図で探せる</h3>
+          <dl>
+            <div class="row"><dt>トイレ</dt><dd>公衆トイレや借りられるトイレを地図で。使えたかは 𝕏 で教え合えます。</dd></div>
+            <div class="row"><dt>チャリ・乗りもの</dt><dd>シェアサイクルなどの場所を、地図でまとめて見られます。</dd></div>
+            <div class="row"><dt>コンビニ・お店</dt><dd>ボタンひとつで、Google マップに近くのコンビニやおいしい店を出します。</dd></div>
+          </dl>
+          <p class="note">場所やお店の情報は目安です。チェックインした場所は、そのまま足あとにも残ります。</p>
         </div>
         <div class="group">
-          <h3><span class="tag">近く</span>行った先で、すぐ役に立つ</h3>
-          <ul>
-            <li><b>トイレ</b>公衆トイレや借りられるトイレを地図で。使えたかは 𝕏 で教え合えます。</li>
-            <li><b>チャリ・乗りもの</b>シェアサイクルなどの場所を、地図でまとめて。</li>
-            <li><b>コンビニ・おいしい店</b>ボタンひとつで、Google マップに近くのお店を出します。</li>
-          </ul>
-        </div>
-        <div class="group">
-          <h3><span class="tag">出会う</span>近くを通った人と、すれ違ひ</h3>
-          <ul>
-            <li><b>すれ違ひ通知</b>近くを通った人と、封筒が届くようにすれ違えます。すぐ近くから遠くまで5段階。</li>
-            <li><b>時間をこえて</b>30日以内に同じ場所を通った人とも、すれ違えます。</li>
-            <li><b>スタンプで返事</b>やりとりはスタンプひとつだけ。話の続きは 𝕏 で。</li>
-          </ul>
+          <h3><span class="tag">出会う</span>同じ場所を通った人と、すれ違ひ</h3>
+          <dl>
+            <div class="row"><dt>すれ違ひ</dt><dd>同じあたりを通った人がいたときだけ、封筒が届きます。</dd></div>
+            <div class="row"><dt>時間をこえて</dt><dd>過去30日のあいだに同じ場所を通った人とも、すれ違えます。</dd></div>
+            <div class="row"><dt>スタンプ</dt><dd>返事はスタンプひとつだけ。話の続きは 𝕏 で。</dd></div>
+          </dl>
         </div>
         <div class="group">
           <h3><span class="tag">巡る</span>推しの足あとを、たどる</h3>
-          <ul>
-            <li><b>都道府県の図鑑</b>行った都道府県に、切手のように印が貯まります。</li>
-            <li><b>自分のページ</b>𝕏 の名前がそのままページになり、最新の場所を見せられます。</li>
-            <li><b>聖地巡礼</b>推しが行った場所をたどって、同じ景色を見に行けます。<a href="/lp/seichi-junrei/">使い方 →</a></li>
-          </ul>
+          <dl>
+            <div class="row"><dt>自分のページ</dt><dd>𝕏 の名前がそのままページになり、最新の場所を見せられます。</dd></div>
+            <div class="row"><dt>聖地巡礼</dt><dd>推しが行った場所をたどって、同じ景色を見に行けます。<a href="/lp/seichi-junrei/">使い方 →</a></dd></div>
+          </dl>
         </div>
         <div class="group">
           <h3><span class="tag">集まる</span>オフ会・配信の集まりへ</h3>
-          <ul>
-            <li><b>集まりをつくる・探す</b>オフ会や配信の予定を、カレンダーと地図で。</li>
-            <li><b>合言葉で参加</b>合言葉を知っている人だけに、会場を見せられます。</li>
-            <li><b>道案内</b>ボタンひとつで、Google マップや Apple マップの道案内に。</li>
-          </ul>
+          <dl>
+            <div class="row"><dt>集まり</dt><dd>オフ会や配信の予定を、カレンダーと地図でつくる・探す。</dd></div>
+            <div class="row"><dt>合言葉</dt><dd>合言葉を知っている人だけに、会場を見せられます。</dd></div>
+            <div class="row"><dt>道案内</dt><dd>ボタンひとつで、Google マップや Apple マップの道案内に。</dd></div>
+          </dl>
         </div>
-        <div class="group safe">
+        <div class="group">
           <h3><span class="tag">安心</span>見せ方は、自分で決める</h3>
-          <ul>
-            <li><b>公開範囲</b>足あとは「自分だけ／リンクを知っている人／すれ違った人／みんな」から選べます。</li>
-            <li><b>自宅を隠す</b>自宅のあたりは、すれ違った相手にも隠せます。</li>
-            <li><b>記録を休む</b>最長72時間、足あとの記録を止められます。</li>
-            <li><b>ブロック・通報</b>困った相手は、すぐにブロック・通報できます。</li>
-          </ul>
+          <dl>
+            <div class="row"><dt>公開範囲</dt><dd>足あとを見せる相手を「自分だけ／リンクを知っている人／すれ違った人／みんな」から選べます（最初は「みんな」）。</dd></div>
+            <div class="row"><dt>自宅のあたり</dt><dd>夜によくいる場所は、ほかの人が見るあなたの地図から自動で外れます。</dd></div>
+            <div class="row"><dt>記録を休む</dt><dd>最長72時間、足あとの記録を止められます。</dd></div>
+            <div class="row"><dt>消す</dt><dd>足あとは1件ずつ消せます。退会すればまとめて消えます。<a href="/deletion">方法 →</a></dd></div>
+            <div class="row"><dt>ブロック・通報</dt><dd>困った相手は、すぐにブロック・通報できます。</dd></div>
+          </dl>
         </div>
       </div>
     </div>
@@ -298,8 +310,8 @@
       <ul class="uses">
         <li><h3>旅や遠出の「いまここ」を伝えたい</h3><p>文字だけより、地図があると一瞬で伝わります。</p></li>
         <li><h3>あの日の場所に、もう一度行きたい</h3><p>足あとは正確な場所で残るので、あとから地図でたどれます。</p></li>
-        <li><h3>推しが行った場所を巡りたい（聖地巡礼）</h3><p>憧れの人の足あとをたどって、同じ景色を見に行けます。</p></li>
-        <li><h3>近くにいた人と、ゆるくつながりたい</h3><p>同じ場所を通った人と、すれ違ひ。やりとりはスタンプだけで、続きは 𝕏 で。</p></li>
+        <li><h3>出かけた先で、トイレやコンビニを探したい</h3><p>チェックインした場所の近くを、地図とボタンですぐ探せます。</p></li>
+        <li><h3>推しが行った場所を巡りたい</h3><p>推しの足あとをたどって、同じ景色を見に行けます。</p></li>
       </ul>
     </div>
   </section>
@@ -311,15 +323,19 @@
         <dt>お金はかかりますか？</dt>
         <dd>無料ではじめられます。</dd>
         <dt>𝕏 に勝手に投稿されますか？</dt>
-        <dd>されません。𝕏 に出るのは、自分で投稿したときだけです。投稿前に下書きで地図を確かめられます。</dd>
+        <dd>されません。𝕏 に出るのは、自分で投稿を押したときだけです。投稿前に下書きで地図を確かめられます。</dd>
+        <dt>いつ記録されますか？</dt>
+        <dd>自分でチェックインしたときです。場所は正確に保存されるので、あとからその場所へ戻れます。</dd>
         <dt>足あとは、誰に見えますか？</dt>
-        <dd>設定で「自分だけ／リンクを知っている人／すれ違った人／みんな」から選べます。いまの居場所をリアルタイムで出す機能は、自分でオンにしたときだけ動きます。</dd>
+        <dd>最初は「みんな」です。設定で「自分だけ／リンクを知っている人／すれ違った人／みんな」に変えられます。いまの居場所をリアルタイムで出す機能は、自分でオンにしたときだけ動きます。</dd>
         <dt>自宅がばれませんか？</dt>
-        <dd>自宅のあたりは、すれ違った相手にも隠す設定があります。旅や遠出用に、𝕏 の別アカウントで使う方法もおすすめです。</dd>
-        <dt>記録を止めたいときは？</dt>
-        <dd>最長72時間、足あとの記録を休められます。チェックインしなければ、その場所は残りません。</dd>
+        <dd>夜によくいる場所は、ほかの人が見るあなたの地図から自動で外れます。気になる方は、出かける用の 𝕏 アカウントで使うのもおすすめです。</dd>
+        <dt>記録を止めたい・消したいときは？</dt>
+        <dd>最長72時間、記録を休めます。足あとは1件ずつ消せて、退会すればまとめて消えます（<a href="/deletion">データ削除について</a>）。</dd>
+        <dt>すれ違ひが届きません</dt>
+        <dd>同じあたりを通った人がいたときだけ届きます。届かなくても、足あとはちゃんと残ります。</dd>
         <dt>何が必要ですか？</dt>
-        <dd>𝕏（旧Twitter）のアカウントだけです。ブラウザ、iPhone、Android で使えます。</dd>
+        <dd>𝕏（旧Twitter）のアカウントだけです。ブラウザ、iPhone、Android で使えます。LINE などのアプリの中で開いてログインがうまくいかないときは、Safari や Chrome で開いてください。</dd>
       </dl>
     </div>
   </section>
@@ -328,28 +344,45 @@
     <div class="wrap">
       <h2>キミの現在地を、刻もう。</h2>
       <div class="cta">
-        <a class="btn" href="https://surechigai.kimito.link/sign-in" data-store="web">𝕏 アカウントで、無料ではじめる</a>
+        <a class="btn" href="https://surechigai.kimito.link/sign-in" data-track="cta">𝕏 アカウントで、無料ではじめる</a>
         <div class="stores">
-          <a href="https://apps.apple.com/jp/app/id6796909175" target="_blank" rel="noopener" data-store="ios"><img src="/store-badges/apple-appstore-ja.svg" alt="App Storeからダウンロード" height="44" /></a>
-          <a href="https://play.google.com/store/apps/details?id=com.kimito.link.surechigai" target="_blank" rel="noopener" data-store="android"><img src="/store-badges/google-play-ja.png" alt="Google Playで手に入れよう" width="114" height="44" /></a>
+          <a href="https://apps.apple.com/jp/app/id6796909175" target="_blank" rel="noopener" data-track="store"><img src="/store-badges/apple-appstore-ja.svg" alt="App Storeからダウンロード" width="120" height="40" /></a>
+          <a href="https://play.google.com/store/apps/details?id=com.kimito.link.surechigai" target="_blank" rel="noopener" data-track="store"><img class="gp" src="/store-badges/google-play-ja.png" alt="Google Playで手に入れよう" width="134" height="52" /></a>
         </div>
       </div>
-      <a class="world" href="/lp/">四季をめぐる「世界観の LP」を読む →</a>
+      <p class="operator">運営: 君斗りんく（Kimito-Link Project）。<a href="/support">お問い合わせ</a>・<a href="/terms">利用規約</a>・<a href="/privacy">プライバシーポリシー</a>・<a href="/deletion">データ削除</a><br />𝕏（X Corp.）の公式サービスではありません。</p>
+      <a class="world" href="/lp/">四季をめぐる「物語版の紹介」を読む →</a>
     </div>
   </section>
 </main>
 
-<!-- スマホ: ヒーローのボタンが見えなくなったら、下に「無料ではじめる」を出す（CVR） -->
-<a class="sticky-cta" href="https://surechigai.kimito.link/sign-in" data-store="web" aria-hidden="true" tabindex="-1">𝕏 アカウントで、無料ではじめる</a>
-<script>(function(){var c=document.querySelector(".hero .cta"),b=document.querySelector(".bottom .cta"),s=document.querySelector(".sticky-cta");if(!c||!s||!("IntersectionObserver" in window))return;
-  var hv=true,bv=false;function u(){var on=!hv&&!bv;s.classList.toggle("on",on);s.setAttribute("aria-hidden",on?"false":"true");s.tabIndex=on?0:-1;}
-  new IntersectionObserver(function(e){hv=e[0].isIntersecting;u();}).observe(c);
-  if(b)new IntersectionObserver(function(e){bv=e[0].isIntersecting;u();}).observe(b);})();</script>
-<script>(function(){var f=document.querySelector(".visual");if(!f)return;var img=f.querySelector(".og"),area=f.querySelector(".area"),bs=f.querySelectorAll(".places button");
+<div class="sticky-cta" aria-hidden="true"><a href="https://surechigai.kimito.link/sign-in" data-track="cta" tabindex="-1">𝕏 アカウントで、無料ではじめる</a></div>
+
+<script>
+/* 見本の場所を切り替える（本物の /api/og を読み直すだけ） */
+(function(){var f=document.querySelector(".visual");if(!f)return;var img=f.querySelector(".og"),area=f.querySelector(".area"),bs=f.querySelectorAll(".places button");
   function pick(b){for(var i=0;i<bs.length;i++)bs[i].setAttribute("aria-pressed",bs[i]===b?"true":"false");
     var q=new URLSearchParams({lat:b.dataset.lat,lng:b.dataset.lng,zoom:"14",area:b.dataset.area,pref:b.dataset.pref,name:"streamerfunch",avatar:"https://surechigai.kimito.link/lp/brand/avatar-sample.png"});
-    img.src="/api/og?"+q.toString();img.alt=b.dataset.area+"の地図カード";area.textContent=b.dataset.area;}
-  for(var i=0;i<bs.length;i++)bs[i].addEventListener("click",function(){pick(this)});})();</script>
-<script src="../kimito-legal-footer.js" data-service-name="君斗りんくのすれ違ひ通信" data-terms="/terms/" data-privacy="/privacy/"></script>
+    img.src="/api/og?"+q.toString();img.alt=b.dataset.area+"の地図カード（地図全面にピンと「にいるよ」のラベル）";area.textContent=b.dataset.area;}
+  for(var i=0;i<bs.length;i++)bs[i].addEventListener("click",function(){pick(this)});})();
+
+/* スマホ: ヒーローと最後のボタンが見えない間だけ、下に固定ボタンを出す */
+(function(){var h=document.querySelector(".hero .cta"),b=document.querySelector(".bottom .cta"),s=document.querySelector(".sticky-cta");if(!h||!s||!("IntersectionObserver" in window))return;
+  var a=s.querySelector("a"),hv=true,bv=false;
+  function u(){var on=!hv&&!bv;s.classList.toggle("on",on);s.setAttribute("aria-hidden",on?"false":"true");a.tabIndex=on?0:-1;}
+  new IntersectionObserver(function(e){hv=e[0].isIntersecting;u();}).observe(h);
+  if(b)new IntersectionObserver(function(e){bv=e[0].isIntersecting;u();}).observe(b);})();
+
+/* 計測: 日次の件数だけ（Cookie・ID・個人の情報は送らない）。流入元は配る URL の ?from= を許可語に照らして決める。
+   許可語は modules/encounter/core/funnel.ts の FUNNEL_ENTRIES と同じ。本番ドメイン以外では送らない。失敗しても何もしない。 */
+(function(){try{
+  if(location.hostname!=="surechigai.kimito.link")return;
+  var ok={x:1,line:1,qr:1,ads:1,story:1},m=/[?&]from=([a-z]+)/.exec(location.search),entry=(m&&ok[m[1]])?"from_"+m[1]:"none";
+  function send(step){try{fetch("/api/trpc/funnel.track",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({json:{step:step,entry:entry}}),keepalive:true}).catch(function(){});}catch(e){}}
+  send("lp_view");
+  document.addEventListener("click",function(ev){var t=ev.target&&ev.target.closest&&ev.target.closest("[data-track]");if(t)send(t.getAttribute("data-track")==="store"?"lp_store":"lp_cta");},true);
+}catch(e){}})();
+</script>
+<script src="../kimito-legal-footer.js" data-service-name="君斗りんくのすれ違ひ通信" data-terms="/terms/" data-privacy="/privacy/" data-support="/support/"></script>
 </body>
 </html>
