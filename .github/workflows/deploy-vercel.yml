@@ -122,18 +122,11 @@ jobs:
       - name: Build Project Artifacts
         run: vercel build --prod
 
-      # 無いファイル（古いチャンク等）にトップの HTML が 200 で返る件（web-ios-android#369）の調べ。
-      # Vercel が実際に使う道順（.vercel/output/config.json）の filesystem 以降をログに残す。
-      - name: Show routing after filesystem (diagnostic)
-        run: |
-          node -e '
-            const c = require("./.vercel/output/config.json");
-            const i = c.routes.findIndex(r => r.handle === "filesystem");
-            c.routes.slice(i).forEach((r, k) => console.log(i + k, JSON.stringify(r).slice(0, 220)));
-            console.log("overrides:", Object.keys(c.overrides || {}).length, "framework:", JSON.stringify(c.framework || null));
-          '
-          ls .vercel/output/static | head -40
-          ls .vercel/output/functions 2>/dev/null | head -40
+      # 無いファイル（古いチャンク等）にトップの HTML が 200 で返る件（web-ios-android#369）の根治。
+      # CLI は package.json の express を見て「全部を / へ」の道順を足すが、このリポに Express の関数は無い。
+      # その道順を外し、無いファイルが 404.html に届くことを確かめてから出す（届かなければ止める）。
+      - name: Guard build output routing (missing files must 404)
+        run: node scripts/vercel-output-guard.mjs .vercel/output
 
       - name: Deploy Project Artifacts to Vercel
         run: vercel deploy --prebuilt --prod
@@ -174,6 +167,10 @@ jobs:
           done
           echo "version.json not updated yet (Vercel may still be building)"
           exit 1
+
+      # 本番でも、無いファイルが 404 で返ることを確かめる（200 の HTML が返ると古い画面が止まる。#369）。
+      - name: Post-deploy missing-asset 404 check
+        run: node scripts/qa/check-missing-assets-404.mjs https://surechigai.kimito.link
 
       # ★2026-09-29: デプロイ前ジョブ(checks)は --local-only にしたため、本番URLでの
       #   実測（malwarecheck.site API経由）はここでのみ行う。新しいコードが実際に
