@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -24,5 +24,19 @@ describe("playwright の版", () => {
     expect(a).not.toBeNull();
     expect(b).not.toBeNull();
     expect(a).toBe(b);
+  });
+
+  it("workflow の playwright の container image は lock と同じ版", () => {
+    const lock = readFileSync(join(root, "pnpm-lock.yaml"), "utf8");
+    const v = lockedVersion(lock, "playwright");
+    const dir = join(root, ".github", "workflows");
+    const wrong: string[] = [];
+    for (const f of readdirSync(dir)) {
+      if (!/\.ya?ml$/.test(f)) continue;
+      for (const m of readFileSync(join(dir, f), "utf8").matchAll(/mcr\.microsoft\.com\/playwright:v([0-9.]+)/g)) {
+        if (m[1] !== v) wrong.push(`${f}: v${m[1]}（lock は ${v}）`);
+      }
+    }
+    expect(wrong).toEqual([]);
   });
 });
