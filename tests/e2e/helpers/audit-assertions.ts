@@ -92,7 +92,13 @@ export async function auditRoute(
     }
     await page.waitForTimeout(isStaticPage ? 400 : 600);
     if (!route.skipHeaderOverlap) {
-      await page.getByText(route.expectText).first().waitFor({ state: "visible", timeout: 30000 });
+      // ★見えている物の中から待つ。.first() だけだと、画面に出ない同じ文言（隠れた複製）が
+      //   先に当たり、本当は出ているのに 30 秒待って赤になる（12/5 本番のトップで実測: 1件目が非表示）。
+      await page
+        .getByText(route.expectText)
+        .filter({ visible: true })
+        .first()
+        .waitFor({ state: "visible", timeout: 30000 });
     }
 
     await assertNoFatalErrorUi(page);
