@@ -19,8 +19,6 @@ jobs:
       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    container:
-      image: mcr.microsoft.com/playwright:v1.57.0-jammy
 
     steps:
       - name: Checkout code
@@ -41,6 +39,11 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      # ブラウザーは lock の playwright と同じ版を入れる（固定の container image だと版がずれて起動できない。
+      # v1.57.0 の image のまま 1.64 以降を使い、2026-09 から毎回落ちていた）
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
 
       - name: Wait for production deploy
         env:
