@@ -4,15 +4,13 @@
  * ジモティーのような地元のやりとりを、DB も 𝕏 の有料 API も使わずに作る。
  * 投稿も閲覧も 𝕏 で完結させ、相手の人柄は 𝕏 のプロフィールと過去の投稿で見てもらう。
  * トイレ情報（lib/nearby-ride/types.ts の TOILET_HASHTAG）と同じ作り。
+ *
+ * ★投稿に URL は添えない。説明ページの og:image は渋谷の見本地図で、
+ *   ご近所の投稿に付くと「渋谷の話」と誤解されるため。
+ * ★運営はやりとりを仲立ちしない。お金・報酬の絡む依頼や売買の仲介は扱わない。
  */
 
 export const JIMOTO_HASHTAG = "すれ違ひジモト";
-
-/**
- * 投稿に添える URL。見た人をアプリ説明ページへ（?from=x で流入を日次件数に数える）。
- * 正確な座標は付けない（受け渡しは自宅以外で、という案内と揃える）。
- */
-export const JIMOTO_SHARE_URL = "https://surechigai.kimito.link/lp/simple/?from=x";
 
 export const JIMOTO_KINDS = [
   { id: "give", label: "ゆずります" },
@@ -22,31 +20,31 @@ export const JIMOTO_KINDS = [
 
 export type JimotoKind = (typeof JIMOTO_KINDS)[number]["id"];
 
+/** 下書きの最後に入れるトラブル防止の一行（運営は仲立ちしない） */
+export const JIMOTO_NOTICE = "※お金・報酬のやりとり、売買の仲介はしません（当事者どうしで）";
+
 /**
- * 𝕏 で探しやすい地名（市区町村まで）。
+ * 𝕏 で探しやすい地名。市区町村名（例: "大町市"・"町田市"）をそのまま使う。
+ * 住所や店名が入りうる placeLabel は使わない（呼び出し元から municipality だけ渡す）。
  * 投稿と検索で同じ語を使えば、言い方のばらつきで見つからないことが減る。
- * 例: "渋谷区道玄坂二丁目" → "渋谷区"、"札幌市中央区大通西" → "札幌市"
  */
-export function jimotoArea(placeLabel: string | null): string | null {
-  if (!placeLabel) return null;
-  const t = placeLabel.trim();
-  if (!t) return null;
-  const m = t.match(/^(.+?[市区町村])/);
-  return m ? m[1] : t;
+export function jimotoArea(municipality: string | null | undefined): string | null {
+  const t = municipality?.trim();
+  return t ? t : null;
 }
 
 /** 下書きの本文。受け渡しは自宅ではなく駅やお店を案内する。 */
-export function jimotoPostText(kind: JimotoKind, placeLabel: string | null): string {
-  const area = jimotoArea(placeLabel);
+export function jimotoPostText(kind: JimotoKind, municipality: string | null | undefined): string {
+  const area = jimotoArea(municipality);
   const label = JIMOTO_KINDS.find((k) => k.id === kind)?.label ?? "ゆずります";
   const where = area ? `${area}のあたり` : "このあたり";
-  const what = kind === "help" ? "手伝ってほしいこと" : "もの";
-  return `【${label}】${where}\n${what}：\n受け渡し：駅やお店など（自宅以外）\n`;
+  const what = kind === "help" ? "手伝ってほしいこと（報酬つきの依頼はしないでね）" : "もの";
+  return `【${label}】${where}\n${what}：\n受け渡し：駅やお店など（自宅以外）\n${JIMOTO_NOTICE}\n`;
 }
 
 /** 𝕏 でこの近くのジモト投稿を探す URL（新しい順） */
-export function jimotoSearchUrl(placeLabel: string | null): string {
-  const area = jimotoArea(placeLabel);
+export function jimotoSearchUrl(municipality: string | null | undefined): string {
+  const area = jimotoArea(municipality);
   const q = area ? `#${JIMOTO_HASHTAG} ${area}` : `#${JIMOTO_HASHTAG}`;
   return `https://x.com/search?q=${encodeURIComponent(q)}&f=live`;
 }

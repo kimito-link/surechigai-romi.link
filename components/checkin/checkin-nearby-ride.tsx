@@ -10,6 +10,7 @@
  *   読み込み中だけは何も出さない（チェックインの主役を邪魔しない）。
  * ★出典（CC BY など）は表示を省かない（ライセンスの条件）。
  */
+import { useState } from "react";
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { color, palette, contentMaxWidth, borderRadius, spacing } from "@/theme/tokens";
@@ -17,12 +18,17 @@ import { useNearbyRide } from "@/hooks/use-nearby-ride";
 import { googleMapsNearbyUrl, googleMapsPlaceUrl, nearbyRideOpenUrl, toiletReportText, toiletSearchUrl, TOILET_HASHTAG, NEARBY_RIDE_SITE, type NearbyRideItem } from "@/lib/nearby-ride/types";
 import { openExternalUrl } from "@/lib/navigation/external-links";
 import { shareToTwitter, prepareSharePopup } from "@/lib/share";
-import { JIMOTO_HASHTAG, JIMOTO_KINDS, JIMOTO_SHARE_URL, jimotoPostText, jimotoSearchUrl, type JimotoKind } from "@/lib/jimoto/x-posts";
+import { JIMOTO_HASHTAG, JIMOTO_KINDS, jimotoPostText, jimotoSearchUrl, type JimotoKind } from "@/lib/jimoto/x-posts";
 
 type Props = {
   lat: number;
   lng: number;
   placeLabel: string | null;
+  /**
+   * 市区町村名（ご近所投稿の地名・検索語）。placeLabel は住所や店名が入りうるので使わない。
+   * 無ければ本文は「このあたり」。
+   */
+  municipality?: string | null;
   /** 見出し。既定は「この近くの乗りもの・トイレ」 */
   heading?: string;
   /** 「地図で全部見る」の utm_campaign（どの画面から来たか） */
@@ -60,12 +66,15 @@ export function CheckinNearbyRide({
   lat,
   lng,
   placeLabel,
+  municipality = null,
   heading = "この近くの乗りもの・トイレ",
   campaign = "checkin",
   hideFoodLink = false,
   testID = "checkin-nearby-ride",
 }: Props) {
   const state = useNearbyRide(lat, lng);
+  // ご近所の3択は最初は畳む（チェックインの主役を邪魔しない）
+  const [jimotoOpen, setJimotoOpen] = useState(false);
   if (state === "loading") return null;
   const result = state === "error" ? null : state;
   const rides = result?.rides ?? [];
@@ -83,7 +92,8 @@ export function CheckinNearbyRide({
   // ご近所のゆずります・さがしてます・手伝って。投稿も閲覧も 𝕏 で完結（lib/jimoto/x-posts.ts）
   const onJimoto = (kind: JimotoKind) => {
     const popup = prepareSharePopup();
-    void shareToTwitter(jimotoPostText(kind, placeLabel), JIMOTO_SHARE_URL, [JIMOTO_HASHTAG, "君斗りんくのすれ違ひ通信"], { popup });
+    // URL は添えない（説明ページの og:image が渋谷の見本地図で、ご近所投稿に誤解を招くため）
+    void shareToTwitter(jimotoPostText(kind, municipality), undefined, [JIMOTO_HASHTAG, "君斗りんくのすれ違ひ通信"], { popup });
   };
   const onReportToilet = () => {
     const popup = prepareSharePopup();
@@ -173,29 +183,48 @@ export function CheckinNearbyRide({
         </Pressable>
         )}
       </View>
-      {/* 地元のやりとり。相手の人柄は 𝕏 のプロフィールと投稿で確かめてもらう（2026-12-05 りんくさん） */}
-      <Text style={styles.toiletLead}>この近くで、ゆずる・さがす・手伝ってもらう。相手の人柄は 𝕏 の投稿で確かめられます（受け渡しは駅やお店で）</Text>
+      {/* 地元のやりとり。相手の人柄は 𝕏 のプロフィールと投稿で確かめてもらう（2026-12-05 りんくさん）。
+          運営は仲立ちしない。最初は畳み、押したら3択と検索を出す。 */}
       <View style={styles.actions}>
-        {JIMOTO_KINDS.map((k) => (
-          <Pressable
-            key={k.id}
-            onPress={() => onJimoto(k.id)}
-            style={({ pressed }) => [styles.button, styles.buttonGhost, pressed && styles.pressed]}
-            accessibilityRole="button"
-            testID={`${testID}-jimoto-${k.id}`}
-          >
-            <Text style={styles.buttonGhostText}>{k.label}を X に</Text>
-          </Pressable>
-        ))}
         <Pressable
-          onPress={() => void openExternalUrl(jimotoSearchUrl(placeLabel))}
+          onPress={() => setJimotoOpen((v) => !v)}
           style={({ pressed }) => [styles.button, styles.buttonGhost, pressed && styles.pressed]}
-          accessibilityRole="link"
-          testID={`${testID}-jimoto-search`}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: jimotoOpen }}
+          testID={`${testID}-jimoto-toggle`}
         >
-          <Text style={styles.buttonGhostText}>この近くのジモト投稿を X で見る</Text>
+          <MaterialIcons name={jimotoOpen ? "expand-less" : "expand-more"} size={16} color={color.accentPrimary} />
+          <Text style={styles.buttonGhostText}>ご近所でやりとり（ゆずる・さがす・手伝って）</Text>
         </Pressable>
       </View>
+      {jimotoOpen ? (
+        <>
+          <Text style={styles.jimotoLead}>
+            相手の人柄は 𝕏 の投稿を参考に。あやしいと思ったら通報・ブロックを。受け渡しは駅やお店で
+          </Text>
+          <View style={styles.actions}>
+            {JIMOTO_KINDS.map((k) => (
+              <Pressable
+                key={k.id}
+                onPress={() => onJimoto(k.id)}
+                style={({ pressed }) => [styles.button, styles.buttonGhost, pressed && styles.pressed]}
+                accessibilityRole="button"
+                testID={`${testID}-jimoto-${k.id}`}
+              >
+                <Text style={styles.buttonGhostText}>{k.label}を X に</Text>
+              </Pressable>
+            ))}
+            <Pressable
+              onPress={() => void openExternalUrl(jimotoSearchUrl(municipality))}
+              style={({ pressed }) => [styles.button, styles.buttonGhost, pressed && styles.pressed]}
+              accessibilityRole="link"
+              testID={`${testID}-jimoto-search`}
+            >
+              <Text style={styles.buttonGhostText}>この近くのジモト投稿を X で見る</Text>
+            </Pressable>
+          </View>
+        </>
+      ) : null}
       {credits.length > 0 ? <Text style={styles.credits}>出典: {credits.join(" / ")}</Text> : null}
     </View>
   );
@@ -222,6 +251,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   toiletLead: { color: color.textSecondary, fontSize: 12, marginTop: spacing.xs },
+  jimotoLead: { color: color.textSecondary, fontSize: 12, lineHeight: 18 },
   empty: { color: color.textSecondary, fontSize: 13, lineHeight: 19 },
   row: {
     flexDirection: "row",
