@@ -13,8 +13,30 @@ node scripts/strip-import-meta.cjs || true
 # ブランドアイコンを先に生成（expo export が web.favicon を参照）
 python -m pip install --quiet Pillow && python scripts/sync-brand-icons.py
 
-mkdir -p node_modules/react-native-css-interop/.cache
-npx tailwindcss -i ./global.css -o ./node_modules/react-native-css-interop/.cache/web.css
+# web.css は「Metro が実際に読む」react-native-css-interop の .cache に置く。
+# 依存更新で nativewind が別版を node_modules/nativewind/node_modules/ に持つと、
+# 直下にだけ置いた web.css が見つからずビルドが止まる（2026-12-05 #138 の後で本番デプロイが失敗）。
+# 直下と nativewind から解決した先の両方を数え上げて、全部に置く。
+CSS_INTEROP_DIRS=$(node -e '
+const path = require("path");
+const dirs = new Set();
+const add = (from) => { try { dirs.add(path.dirname(require.resolve("react-native-css-interop/package.json", { paths: [from] }))); } catch {} };
+add(process.cwd());
+try { add(path.dirname(require.resolve("nativewind/package.json"))); } catch {}
+console.log([...dirs].join("\n"));
+')
+[ -n "$CSS_INTEROP_DIRS" ] || { echo "react-native-css-interop が見つからない" >&2; exit 1; }
+FIRST_CSS=""
+while IFS= read -r d; do
+  mkdir -p "$d/.cache"
+  if [ -z "$FIRST_CSS" ]; then
+    npx tailwindcss -i ./global.css -o "$d/.cache/web.css"
+    FIRST_CSS="$d/.cache/web.css"
+  else
+    cp "$FIRST_CSS" "$d/.cache/web.css"
+  fi
+  echo "web.css -> $d/.cache/web.css"
+done <<< "$CSS_INTEROP_DIRS"
 
 pnpm build
 npx expo export -p web --clear
