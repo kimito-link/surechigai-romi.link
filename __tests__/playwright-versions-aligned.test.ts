@@ -9,10 +9,14 @@ import { describe, expect, it } from "vitest";
 // 2026-11（#131）と 2026-12-05（Dependabot #138 のあと iOS 提出のスクショ）の2回、これで落ちた。
 const root = join(__dirname, "..");
 
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 function lockedVersion(lock: string, name: string): string | null {
   const importers = lock.slice(lock.indexOf("importers:"), lock.indexOf("\npackages:"));
   const key = name.startsWith("@") ? `'${name}'` : name;
-  const m = importers.match(new RegExp(`\\n      ${key.replace(/[/@]/g, "\\$&")}:\\n        specifier: [^\\n]+\\n        version: ([0-9.]+)`));
+  const m = importers.match(new RegExp(`\\n      ${escapeRegExp(key)}:\\n        specifier: [^\\n]+\\n        version: ([0-9.]+)`));
   return m ? m[1] : null;
 }
 
