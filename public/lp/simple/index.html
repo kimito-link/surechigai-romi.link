@@ -136,6 +136,28 @@
   .bottom .stores{justify-content:center}
   .operator{margin:18px auto 0;max-width:560px;font-size:12px;color:var(--muted);line-height:1.7}
   .operator a{color:var(--link)}
+
+  /* ===== キャラクターのデモ（実際の投稿ではないと本文で明記） ===== */
+  .demos{display:grid;gap:12px}
+  .demo{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:10px}
+  .demo-head{display:flex;gap:10px;align-items:center}
+  .demo-head img{width:56px;height:56px;border-radius:50%;background:var(--emph);flex:none}
+  .demo .who{margin:0;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .demo .who b{color:var(--text)}
+  .demo .tag{font-size:11px;color:#fff;background:var(--orange);border-radius:4px;padding:1px 6px}
+  .demo h3{margin:2px 0 0;font-size:15px;line-height:1.45}
+  .flow{list-style:none;margin:0;padding:0;display:grid;gap:4px;counter-reset:f}
+  .flow li{counter-increment:f;font-size:13px;color:var(--text2);padding-left:24px;position:relative}
+  .flow li::before{content:counter(f);position:absolute;left:0;top:2px;width:18px;height:18px;border-radius:50%;background:var(--navy);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .demo .xpost{box-shadow:none;padding:10px}
+  .demo .xpost .txt{font-size:13px}
+  .sub b{color:var(--text)}
+  /* ===== 運営ロゴ ===== */
+  .made-by{display:flex;align-items:center;justify-content:center;gap:10px;margin:22px auto 0;text-decoration:none;color:var(--muted);font-size:12px}
+  .made-by img{height:56px;width:auto}
+  .top-right{display:flex;align-items:center;gap:12px}
+  .top-logo{display:block;line-height:0}
+  .top-logo img{height:30px;width:auto}
   .world{display:inline-block;margin-top:12px;font-size:13px;color:var(--navy)}
 
   /* ===== スマホの固定ボタン: ヒーローと最後のボタンが見えない間だけ出す ===== */
@@ -157,6 +179,7 @@
     .steps{grid-template-columns:repeat(3,1fr);gap:20px}
     .groups{grid-template-columns:repeat(2,1fr)}
     .uses{grid-template-columns:repeat(2,1fr)}
+    .demos{grid-template-columns:repeat(3,1fr)}
     .sticky-cta{display:none}
   }
 </style>
@@ -165,7 +188,10 @@
 <header class="top">
   <div class="wrap">
     <a class="brand" href="/lp/simple/"><img src="../brand/icon-tab.png" alt="" width="28" height="28" />すれ違ひ通信</a>
-    <a class="top-link" href="/lp/">物語版の紹介</a>
+    <div class="top-right">
+      <a class="top-link" href="/lp/">物語版の紹介</a>
+      <a class="top-logo" href="https://kimito-link.com/" target="_blank" rel="noopener"><img src="img/kimitolink-logo.webp" alt="Kimito-Link（キミトリンク）" width="48" height="30" /></a>
+    </div>
   </div>
 </header>
 
@@ -232,6 +258,51 @@
         <li><span class="num">2</span><div><h3>地図カードつきで 𝕏 に投稿</h3><p>投稿前の下書きで、ピンの位置と「〇〇にいるよ」を確かめられます。</p></div></li>
         <li><span class="num">3</span><div><h3>行くほど、自分の地図になる</h3><p>出かけるたびに足あとがたまり、都道府県の図鑑が埋まっていきます。</p></div></li>
       </ol>
+    </div>
+  </section>
+
+  <section id="demo">
+    <div class="wrap">
+      <h2>こんなふうに使えます</h2>
+      <p class="sub">りんく・こん太・たぬ姉の<b>キャラクターによるデモ</b>です。地図カードは本物の画面と同じ仕組みで作っていますが、投稿そのものは実際のものではありません。</p>
+      <div class="demos">
+        <article class="demo">
+          <div class="demo-head"><img src="img/rinku.webp" alt="" width="56" height="56" loading="lazy" /><div><p class="who"><b>りんく</b>の場合 <span class="tag">旅先で</span></p><h3>京都の坂をのぼりきって、「いまここ」をシェア</h3></div></div>
+          <ol class="flow"><li>清水寺の参道でチェックイン</li><li>下書きでピンの位置を確かめる</li><li>地図カードつきで 𝕏 に投稿</li></ol>
+          <div class="xpost">
+            <img class="av" src="img/rinku.webp" alt="" width="36" height="36" loading="lazy" />
+            <div class="body">
+              <p class="name"><b>りんく</b>@streamerfunch · デモ</p>
+              <p class="txt">京都市東山区清水一丁目にいるよ。坂、のぼりきった！ <a>surechigai.kimito.link/s/…</a></p>
+              <div class="card"><img alt="京都市東山区清水一丁目の地図カード（デモ）" width="1200" height="630" loading="lazy" decoding="async" src="/api/og?lat=34.99485&amp;lng=135.78504&amp;zoom=15&amp;area=%E4%BA%AC%E9%83%BD%E5%B8%82%E6%9D%B1%E5%B1%B1%E5%8C%BA%E6%B8%85%E6%B0%B4%E4%B8%80%E4%B8%81%E7%9B%AE&amp;pref=%E4%BA%AC%E9%83%BD%E5%BA%9C&amp;name=streamerfunch&amp;avatar=https%3A%2F%2Fsurechigai.kimito.link%2Flp%2Fimg%2Fchara%2Flink.png" /></div>
+            </div>
+          </div>
+        </article>
+        <article class="demo">
+          <div class="demo-head"><img src="img/konta.webp" alt="" width="56" height="56" loading="lazy" /><div><p class="who"><b>こん太</b>の場合 <span class="tag">出かけた先で</span></p><h3>札幌の大通で、近くのトイレとチャリを地図で探す</h3></div></div>
+          <ol class="flow"><li>大通でチェックイン</li><li>「近く」でトイレとシェアサイクルを地図で見る</li><li>落ち着いたら 𝕏 に投稿</li></ol>
+          <div class="xpost">
+            <img class="av" src="img/konta.webp" alt="" width="36" height="36" loading="lazy" />
+            <div class="body">
+              <p class="name"><b>こん太</b>デモ</p>
+              <p class="txt">札幌市中央区大通西一丁目にいるよ。トイレもチャリも地図ですぐ見つかった。 <a>surechigai.kimito.link/s/…</a></p>
+              <div class="card"><img alt="札幌市中央区大通西一丁目の地図カード（デモ）" width="1200" height="630" loading="lazy" decoding="async" src="/api/og?lat=43.06107&amp;lng=141.35640&amp;zoom=15&amp;area=%E6%9C%AD%E5%B9%8C%E5%B8%82%E4%B8%AD%E5%A4%AE%E5%8C%BA%E5%A4%A7%E9%80%9A%E8%A5%BF%E4%B8%80%E4%B8%81%E7%9B%AE&amp;pref=%E5%8C%97%E6%B5%B7%E9%81%93&amp;avatar=https%3A%2F%2Fsurechigai.kimito.link%2Flp%2Fimg%2Fchara%2Fkonta.png" /></div>
+            </div>
+          </div>
+        </article>
+        <article class="demo">
+          <div class="demo-head"><img src="img/tanunee.webp" alt="" width="56" height="56" loading="lazy" /><div><p class="who"><b>たぬ姉</b>の場合 <span class="tag">ごはんの時</span></p><h3>那覇で食べたものを、地図ごと残す</h3></div></div>
+          <ol class="flow"><li>お店のあたりでチェックイン</li><li>「ここでおいしいもの食べた？」に書く</li><li>#すれ違ひグルメ つきで 𝕏 に投稿</li></ol>
+          <div class="xpost">
+            <img class="av" src="img/tanunee.webp" alt="" width="36" height="36" loading="lazy" />
+            <div class="body">
+              <p class="name"><b>たぬ姉</b>デモ</p>
+              <p class="txt">那覇市牧志三丁目にいるよ。ここでおいしいもの食べた！ #すれ違ひグルメ <a>surechigai.kimito.link/s/…</a></p>
+              <div class="card"><img alt="那覇市牧志三丁目の地図カード（デモ）" width="1200" height="630" loading="lazy" decoding="async" src="/api/og?lat=26.21440&amp;lng=127.68950&amp;zoom=15&amp;area=%E9%82%A3%E8%A6%87%E5%B8%82%E7%89%A7%E5%BF%97%E4%B8%89%E4%B8%81%E7%9B%AE&amp;pref=%E6%B2%96%E7%B8%84%E7%9C%8C&amp;avatar=https%3A%2F%2Fsurechigai.kimito.link%2Flp%2Fimg%2Fchara%2Ftanunee.png" /></div>
+            </div>
+          </div>
+        </article>
+      </div>
     </div>
   </section>
 
@@ -350,6 +421,7 @@
           <a href="https://play.google.com/store/apps/details?id=com.kimito.link.surechigai" target="_blank" rel="noopener" data-track="store"><img class="gp" src="/store-badges/google-play-ja.png" alt="Google Playで手に入れよう" width="134" height="52" /></a>
         </div>
       </div>
+      <a class="made-by" href="https://kimito-link.com/" target="_blank" rel="noopener"><img src="img/kimitolink-logo.webp" alt="Kimito-Link（キミトリンク）" width="90" height="56" loading="lazy" /><span>君斗りんくがつくっています</span></a>
       <p class="operator">運営: 君斗りんく（Kimito-Link Project）。<a href="/support">お問い合わせ</a>・<a href="/terms">利用規約</a>・<a href="/privacy">プライバシーポリシー</a>・<a href="/deletion">データ削除</a><br />𝕏（X Corp.）の公式サービスではありません。</p>
       <a class="world" href="/lp/">四季をめぐる「物語版の紹介」を読む →</a>
     </div>
