@@ -41,7 +41,7 @@ import { isBootVeilReleasedByLandingScreen, registerNativeSplashHide, releaseBoo
 import { BOOT } from "@/theme/tokens/boot";
 import { GuestWebProviders } from "@/components/providers/guest-web-providers";
 import { GuestAuthProvider, AuthContextProvider, type AuthState } from "@/lib/auth-context";
-import { TrpcReadyProvider } from "@/lib/trpc-ready-context";
+import { DormantTrpcProvider } from "@/components/providers/dormant-trpc-provider";
 import { GestureRoot } from "@/components/providers/gesture-root";
 import { WebDocumentHead } from "@/components/brand/web-document-head";
 import { navigateReplace } from "@/lib/navigation";
@@ -385,12 +385,13 @@ export default function RootLayout() {
     // 両chunk解決待ちの一瞬だけ: useAuth() が「AuthProvider外」で例外を投げないよう、
     // isAuthReady=false の安全なプレースホルダ値を配る。stack はそのまま描画し続ける。
     // (tabs)配下の全画面は isAuthReady/isAuthReadyForUI でローディング分岐する既存設計。
-    // TrpcReadyProvider(false)も必須: デフォルトはtrueのため、これが無いと
-    // LivePresenceBadge等のtRPCフック持ちが「Unable to find tRPC Context」で墜落する(実測)。
+    // DormantTrpcProvider も必須: ここには本物の tRPC Provider が無いため、ゲートしていない
+    // tRPCフック持ち（ヘッダー・/visit・/nearby 等）が「Unable to find tRPC Context」で墜落していた
+    // (2026-12-05 夜の自動巡回で実測)。通信しない Provider を置き、useTrpcReady() は false を配る。
     appContent = (
-      <TrpcReadyProvider value={false}>
+      <DormantTrpcProvider>
         <AuthContextProvider value={AUTH_LOADING_PLACEHOLDER}>{stack}</AuthContextProvider>
-      </TrpcReadyProvider>
+      </DormantTrpcProvider>
     );
   }
 
