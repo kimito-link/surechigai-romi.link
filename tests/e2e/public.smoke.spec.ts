@@ -26,7 +26,7 @@ test.describe("public smoke", () => {
 
   test("チェックインタブが表示される", async ({ page }) => {
     const monitor = await gotoSmokePage(page, "/checkin", {
-      heading: /チェックイン|現在地を記録/,
+      heading: /今いる場所を|チェックイン|現在地を記録/,
     });
     monitor.assertClean();
   });

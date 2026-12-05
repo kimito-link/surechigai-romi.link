@@ -44,12 +44,18 @@ async function runExtraAudit(
   const results: AuditResult[] = [];
   for (const route of EXTRA_ROUTES) {
     const name = `${prefix}-extra-${auditTag}-${slugify(route.path)}`;
-    results.push(
-      await auditRoute(page, route, {
-        screenshotName: name,
-        skipSmokeClean: route.skipSmokeClean ?? route.path === "/lp/",
-      }),
-    );
+    // 自動で X へ移るルートは別タブで見る（同じタブだと、その移動が次のルートの goto を打ち切る）
+    const target = route.leavesSite ? await page.context().newPage() : page;
+    try {
+      results.push(
+        await auditRoute(target, route, {
+          screenshotName: name,
+          skipSmokeClean: route.skipSmokeClean ?? route.path === "/lp/",
+        }),
+      );
+    } finally {
+      if (target !== page) await target.close();
+    }
   }
   return results;
 }

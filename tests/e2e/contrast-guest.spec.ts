@@ -12,7 +12,7 @@ test.describe("contrast guest", () => {
 
   test("チェックインゲストの CTA が表示される", async ({ page }) => {
     const monitor = await gotoSmokePage(page, "/checkin", {
-      heading: /チェックイン|現在地を記録/,
+      heading: /今いる場所を|チェックイン|現在地を記録/,
     });
     await expect(page.getByRole("link", { name: /Xではじめる/i })).toBeVisible();
     monitor.assertClean();
