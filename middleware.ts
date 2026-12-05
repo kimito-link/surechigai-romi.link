@@ -16,13 +16,17 @@ export const config = {
 };
 
 /** funnel.track を同じオリジンへ投げる（個人IDは送らない）。 */
-async function trackShareView(url: URL): Promise<void> {
+async function trackShareView(
+  url: URL,
+  step: "share_view" | "share_view_u" = "share_view",
+  timeoutMs = 800,
+): Promise<void> {
   try {
     await fetch(new URL("/api/trpc/funnel.track", url).toString(), {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ json: { step: "share_view" } }),
-      signal: AbortSignal.timeout(800),
+      body: JSON.stringify({ json: { step } }),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch {
     // 計測は best-effort
@@ -57,10 +61,15 @@ export default async function middleware(request: Request): Promise<Response | u
     });
   }
 
-  if (!isBot) return;
-
   const userPage = url.pathname.match(/^\/u\/([A-Za-z0-9]{1,16})$/);
   if (!userPage) return;
+
+  if (!isBot) {
+    // 課金ファネル: 公開ページを人間が開いた（2026-12-05）。年間ふり返りのシェア先はここ。
+    // ページ表示を遅らせないよう待つのは最大 300ms
+    await trackShareView(url, "share_view_u", 300);
+    return;
+  }
 
   url.pathname = `/api/u/${userPage[1]}`;
   return fetch(url.toString(), {

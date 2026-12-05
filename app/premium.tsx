@@ -137,7 +137,9 @@ function PremiumStatusCard() {
 export default function PremiumScreen() {
   // ★iOS では出さない（2026-11-21 build 556 却下 2.1(b)/3.1.2(c)）。導線はマイページで隠しているが、
   //   ディープリンク等で直に開かれても IAP 未提出の課金画面を見せないようマイページへ戻す。
-  if (Platform.OS === "ios") return <Redirect href={"/(tabs)/mypage" as Href} />;
+  // ★Android も出さない（2026-12-05 課金会議）。Web(Stripe) で売り始めると、Android アプリに
+  //   「まもなく」と出しつつ Web では買える食い違いになり、Play の外部購入誘導の規約にも触れうるため。
+  if (Platform.OS !== "web") return <Redirect href={"/(tabs)/mypage" as Href} />;
   return <PremiumScreenBody />;
 }
 
@@ -229,7 +231,7 @@ function PremiumScreenBody() {
           </View>
           <Text style={{ fontSize: 12, color: color.textMuted, lineHeight: 18 }}>
             「準備中」の機能は今後のアップデートで順次ご利用いただけるようになります。
-            いまご利用いただけるのは「広告を表示しない」と「足あとの書き出し」です。
+            いまご利用いただけるのは「広告を表示しない」です。
           </Text>
         </Card>
 

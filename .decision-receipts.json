@@ -863,6 +863,15 @@
       "scopePaths": [
         "__tests__/web-document-head-canonical.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-05T10:53:07.204Z",
+      "responsibility": "課金は Web だけ（iOS/Android で課金文言・効果を出さない）と北極星指標 map_share の回帰テスト。ソース固定型は native-subpage-back.test.ts と同じ慣習",
+      "decision": "REUSE",
+      "canonicalSource": "__tests__/native-subpage-back.test.ts",
+      "scopePaths": [
+        "__tests__/premium-web-only.test.ts"
+      ]
     }
   ]
 }

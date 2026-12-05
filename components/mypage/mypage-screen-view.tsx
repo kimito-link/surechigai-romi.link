@@ -530,7 +530,8 @@ export function MypageScreenView(props: MypageScreenViewProps) {
             「IAP 商品が審査に出ていない」「サブスクの EULA 情報が無い」と判断された。
             iOS で売るときは ASC でサブスク商品を審査に出してから戻すこと。
           */}
-          {Platform.OS !== "ios" && (
+          {/* 2026-12-05: Android でも出さない（Web だけで売る。app/premium.tsx の注記） */}
+          {Platform.OS === "web" && (
           <Pressable
             onPress={() => navigate.toPremium("mypage_tile")}
             style={({ pressed }) => [styles.menuItem, pressed && { opacity: 0.7 }]}
