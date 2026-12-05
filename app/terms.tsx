@@ -18,7 +18,7 @@ export default function TermsScreen() {
   return (
     <LegalPage
       title="利用規約"
-      updatedAt="2026年11月12日"
+      updatedAt="2026年12月5日"
       description="君斗りんくのすれ違ひ通信の利用条件、禁止事項（不適切なコンテンツと迷惑な利用者は一切容認しません）、子どもの安全（CSAE の禁止）、通報とブロック、アカウントの停止・削除、免責事項について定めます。"
     >
       <LegalParagraph>
@@ -66,6 +66,10 @@ export default function TermsScreen() {
           本アプリの運営を妨害する行為、不正アクセス、自動化ツールによる過度な負荷
         </LegalBullet>
         <LegalBullet>本アプリを商業目的で無断利用する行為</LegalBullet>
+        <LegalBullet>
+          ご近所のやりとり（ゆずります・さがしてます・手伝って）を使って、法令で売買・譲渡が禁じられた物、
+          危険物、報酬をうたう依頼や勧誘を投稿する行為
+        </LegalBullet>
         <LegalBullet>
           プロフィール、グループ訪問の表示名やメモ等に、わいせつ、暴力的、差別的、誹謗中傷、
           違法行為を助長するなどの不適切なコンテンツを投稿する行為
@@ -135,6 +139,8 @@ export default function TermsScreen() {
           本アプリは現状有姿で提供されます。位置情報の精度、すれ違いの成立、
           外部サービス（X、地図データ提供元等）の稼働について保証しません。
           利用者どうしのやりとりから生じた損害について、運営は責任を負いません。
+          ご近所のやりとりなど、利用者どうしの物の受け渡し・手伝い・連絡は 𝕏 上で当事者どうしが行うもので、
+          運営は仲立ちせず、代金や物の受け渡しに関わりません。
         </LegalParagraph>
       </LegalSection>
 
