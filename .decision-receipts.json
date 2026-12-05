@@ -835,6 +835,16 @@
       "scopePaths": [
         "__tests__/food-share-text.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-05T08:12:06.908Z",
+      "responsibility": "trpc-context-always-present (no-network provider for pre-auth/defer windows)",
+      "decision": "REUSE",
+      "canonicalSource": "components/providers/public-web-providers.tsx",
+      "scopePaths": [
+        "components/providers/dormant-trpc-provider.tsx",
+        "components/providers/__tests__/dormant-trpc-provider.test.tsx"
+      ]
     }
   ]
 }
