@@ -2,7 +2,7 @@
 
 > Phase 0（事実確認）の成果物。**コード変更なし。**
 > 作成 2026-10-01 / 司令塔（Claude Opus 5）が実コードで確認。
-> 設計: [SISTER-SERVICES-REBUILD-SPEC.md](../../../SISTER-SERVICES-REBUILD-SPEC.md)
+> 設計: [SISTER-SERVICES-REBUILD-SPEC.md](../../../docs/SISTER-SERVICES-REBUILD-SPEC.md)
 >
 > ★**確認方法を各項目に書いた。** 書けないものは「未確認」と明記し、推測で埋めていない。
 
