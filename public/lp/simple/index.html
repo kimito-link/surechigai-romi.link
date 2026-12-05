@@ -559,6 +559,8 @@
   /* lp_view は1タブ1回（再読み込みで重ねて数えない）。sessionStorage が使えなければそのまま送る */
   var seen=false;try{seen=sessionStorage.getItem("lp_view_sent")==="1";sessionStorage.setItem("lp_view_sent","1");}catch(e){}
   if(!seen)send("lp_view");
+  /* 登録まで流入元を追えるよう、はじめるボタンに ?from= を引き継ぐ（app/sign-in.tsx が受け取る。Cookie・ID なし） */
+  if(entry!=="none"){var cs=document.querySelectorAll('a[data-track="cta"]');for(var i=0;i<cs.length;i++){var h=cs[i].getAttribute("href")||"";if(h.indexOf("/sign-in")>=0&&h.indexOf("from=")<0)cs[i].setAttribute("href",h+(h.indexOf("?")>=0?"&":"?")+"from="+m[1]);}}
   document.addEventListener("click",function(ev){var t=ev.target&&ev.target.closest&&ev.target.closest("[data-track]");if(t)send(t.getAttribute("data-track")==="store"?"lp_store":"lp_cta");},true);
 }catch(e){}})();
 </script>

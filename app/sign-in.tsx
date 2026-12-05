@@ -18,6 +18,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { normalizePostAuthRedirect } from "@/lib/auth-redirect-path";
 import { isClerkHashSsoCallback } from "@/lib/clerk-route";
 import { navigateReplace } from "@/lib/navigation";
+import { trackFunnel } from "@/lib/funnel-track";
+import { rememberLpSource, takeLpSourceEntry } from "@/lib/funnel/lp-signin-source";
 
 function resolveRedirectUrl(): string {
   if (Platform.OS !== "web" || typeof window === "undefined") return "/";
@@ -51,6 +53,18 @@ export default function SignInScreen() {
       navigateReplace.withUrl(normalizePostAuthRedirect(Array.isArray(raw) ? raw[0] : raw));
     }
   }, [userKey, nativeParams.redirect_url]);
+
+  // 説明ページ（/lp/simple/?from=line 等）から来た人の流入元を、ログイン完了まで運んで1回だけ数える。
+  // 未ログインで開いたときだけ覚えるので、ログイン済みの「アカウントを追加」は数えない（Web のみ・Cookie なし）。
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof window === "undefined" || userKey === undefined) return;
+    if (userKey === null) {
+      rememberLpSource(new URLSearchParams(window.location.search).get("from"));
+      return;
+    }
+    const entry = takeLpSourceEntry();
+    if (entry) trackFunnel("lp_signin", entry);
+  }, [userKey]);
 
   useEffect(() => {
     if (Platform.OS !== "web" || typeof window === "undefined") return;
