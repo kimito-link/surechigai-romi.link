@@ -151,10 +151,10 @@
 
       <figure class="visual" style="margin:0" aria-label="𝕏 でシェアしたときの見え方">
         <div class="places" role="group" aria-label="見本の場所を選ぶ"><span class="ex">例：</span>
-          <button type="button" aria-pressed="true" data-lat="35.65905" data-lng="139.69872" data-area="渋谷区道玄坂二丁目" data-pref="東京都">渋谷</button>
-          <button type="button" aria-pressed="false" data-lat="34.99485" data-lng="135.78504" data-area="京都市東山区清水一丁目" data-pref="京都府">京都・清水</button>
-          <button type="button" aria-pressed="false" data-lat="43.06107" data-lng="141.35640" data-area="札幌市中央区大通西一丁目" data-pref="北海道">札幌</button>
-          <button type="button" aria-pressed="false" data-lat="26.21440" data-lng="127.68950" data-area="那覇市牧志三丁目" data-pref="沖縄県">那覇</button>
+          <button type="button" aria-pressed="true" data-lat="35.65905" data-lng="139.69872" data-src="../img/og-sample-shibuya.webp" data-area="渋谷区道玄坂二丁目" data-pref="東京都">渋谷</button>
+          <button type="button" aria-pressed="false" data-lat="34.99485" data-lng="135.78504" data-src="../img/og-sample-kyoto.webp" data-area="京都市東山区清水一丁目" data-pref="京都府">京都・清水</button>
+          <button type="button" aria-pressed="false" data-lat="43.06107" data-lng="141.35640" data-src="../img/og-sample-sapporo.webp" data-area="札幌市中央区大通西一丁目" data-pref="北海道">札幌</button>
+          <button type="button" aria-pressed="false" data-lat="26.21440" data-lng="127.68950" data-src="../img/og-sample-naha.webp" data-area="那覇市牧志三丁目" data-pref="沖縄県">那覇</button>
         </div>
         <div class="xpost">
           <img class="av" src="../brand/avatar-sample.png" alt="" width="36" height="36" />
@@ -163,7 +163,7 @@
             <p class="txt"><span class="area">渋谷区道玄坂二丁目</span>にいるよ。キミの現在地を刻む。 <a>surechigai.kimito.link/s/…</a></p>
             <div class="card">
               <img class="og" alt="渋谷区道玄坂二丁目の地図カード" width="1200" height="630" fetchpriority="high"
-                src="/api/og?lat=35.65905&amp;lng=139.69872&amp;zoom=14&amp;area=%E6%B8%8B%E8%B0%B7%E5%8C%BA%E9%81%93%E7%8E%84%E5%9D%82%E4%BA%8C%E4%B8%81%E7%9B%AE&amp;pref=%E6%9D%B1%E4%BA%AC%E9%83%BD&amp;name=streamerfunch&amp;avatar=https%3A%2F%2Fsurechigai.kimito.link%2Flp%2Fbrand%2Favatar-sample.png" />
+                src="../img/og-sample-shibuya.webp" />
             </div>
             <p class="from">surechigai.kimito.link から</p>
           </div>
@@ -251,8 +251,7 @@
 
 <script>(function(){var f=document.querySelector(".visual");if(!f)return;var img=f.querySelector(".og"),area=f.querySelector(".area"),bs=f.querySelectorAll(".places button");
   function pick(b){for(var i=0;i<bs.length;i++)bs[i].setAttribute("aria-pressed",bs[i]===b?"true":"false");
-    var q=new URLSearchParams({lat:b.dataset.lat,lng:b.dataset.lng,zoom:"14",area:b.dataset.area,pref:b.dataset.pref,name:"streamerfunch",avatar:"https://surechigai.kimito.link/lp/brand/avatar-sample.png"});
-    img.src="/api/og?"+q.toString();img.alt=b.dataset.area+"の地図カード";area.textContent=b.dataset.area;}
+    img.src=b.dataset.src;img.alt=b.dataset.area+"の地図カード";area.textContent=b.dataset.area;}
   for(var i=0;i<bs.length;i++)bs[i].addEventListener("click",function(){pick(this)});})();</script>
 <script src="../kimito-legal-footer.js" data-service-name="君斗りんくのすれ違ひ通信" data-terms="/terms/" data-privacy="/privacy/"></script>
 </body>
