@@ -12,7 +12,7 @@
   },
   "stores": {
     "ascAppId": "6796909175",
-    "iosPublished": false,
+    "iosPublished": true,
     "playAppId": "4974108202924371469",
     "playPackageName": "com.kimito.link.surechigai",
     "appleTeamId": "8922HQ842P",
@@ -20,7 +20,7 @@
     "primaryCategory": "LIFESTYLE",
     "ageRating": "TWELVE_PLUS",
     "contentRights": "DOES_NOT_USE_THIRD_PARTY_CONTENT",
-    "marketingVersion": "1.0.0",
+    "marketingVersion": "1.0.1",
     "buildNumberOffset": 0
   },
   "chrome": {

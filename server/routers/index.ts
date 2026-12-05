@@ -11,6 +11,7 @@ import { ogpRouter } from "./ogp.js";
 import { devRouter } from "./dev.js";
 import { adsRouter } from "./ads.js";
 import { premiumRouter } from "./premium.js";
+import { funnelRouter } from "./funnel.js";
 
 // encounter モジュールルーター
 import { encounterRouter } from "../../modules/encounter/api/encounter.js";
@@ -32,6 +33,7 @@ export const appRouter = router({
   dev: devRouter,
   ads: adsRouter,
   premium: premiumRouter,
+  funnel: funnelRouter,
   encounter: encounterRouter,
   zukan: zukanRouter,
   safety: safetyRouter,

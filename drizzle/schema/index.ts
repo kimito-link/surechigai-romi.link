@@ -30,3 +30,6 @@ export * from "./event-participation.js";
 
 // シェア押下時に凍結する公開OGPカード
 export * from "./share-cards.js";
+
+// 課金ファネルの日次件数（個人IDなし）
+export * from "./funnel.js";

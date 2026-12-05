@@ -371,9 +371,10 @@ export type ShareTarget = "x" | "threads";
 export async function shareMyLocation(
   shareUrl: string,
   areaLabel?: string,
-  options?: { popup?: PreparedSharePopup | null; target?: ShareTarget },
+  options?: { popup?: PreparedSharePopup | null; target?: ShareTarget; kind?: ShareKind },
 ): Promise<boolean> {
-  const { text, hashtags } = buildMyLocationShareText(areaLabel);
+  const { text, hashtags } =
+    options?.kind === "food" ? buildFoodShareText(areaLabel) : buildMyLocationShareText(areaLabel);
   const share = options?.target === "threads" ? shareToThreads : shareToTwitter;
   return share(text, shareUrl, hashtags, { popup: options?.popup });
 }
@@ -390,6 +391,30 @@ export function buildMyLocationShareText(areaLabel?: string): {
   return {
     text: `${where}キミの現在地を刻む。`,
     hashtags: ["君斗りんくのすれ違ひ通信"],
+  };
+}
+
+/** 共有の種類。"here"=いつもの「〇〇にいるよ」、"food"=「〇〇でおいしいもの食べたよ」 */
+export type ShareKind = "here" | "food";
+
+/** グルメ共有のハッシュタグ（X で「すれ違ひグルメ」を検索すると、みんなのお店が見られる） */
+export const FOOD_HASHTAG = "すれ違ひグルメ";
+
+/**
+ * 「ここでおいしいもの食べた」の本文（2026-12-04 りんくさん）。
+ *
+ * ★リンクは同じ /s/<id>（OGP は地図全面＋ピン＋「〇〇にいるよ」のカードのまま。CLAUDE.md 0.7）。
+ *   本文だけ変える。お店の名前・写真・感想は X の下書きでユーザーが足す（アプリ内に投稿欄を作らない）。
+ *   本文の最後を「お店：」で止めて、店名を書き足しやすくする。
+ */
+export function buildFoodShareText(areaLabel?: string): {
+  text: string;
+  hashtags: string[];
+} {
+  const where = areaLabel ? `${areaLabel}で` : "ここで";
+  return {
+    text: `${where}おいしいもの食べたよ🍴\nお店：`,
+    hashtags: [FOOD_HASHTAG, "君斗りんくのすれ違ひ通信"],
   };
 }
 

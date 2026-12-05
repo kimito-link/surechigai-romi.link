@@ -17,8 +17,11 @@ import MaterialIcons from "@/lib/icons/material-icons";
 import { ScreenContainer } from "@/components/organisms/screen-container";
 import { InlineLoginPrompt } from "@/components/molecules/inline-login-prompt";
 import { PrefectureCreatorCard } from "@/components/molecules/prefecture-creator-card";
+import { BrandLoadingScreen } from "@/components/atoms/brand-loading-screen";
+import { useReleaseBootWhen } from "@/components/boot/use-release-boot";
 import { useAuth } from "@/hooks/use-auth";
 import { trpc } from "@/lib/trpc";
+import { useTrpcReady } from "@/lib/trpc-ready-context";
 import { navigate } from "@/lib/navigation";
 import { parseCategories } from "@/modules/encounter/core/category";
 import { palette } from "@/theme/tokens";
@@ -47,7 +50,28 @@ function Breadcrumb({
   );
 }
 
+/**
+ * 認証プロバイダ chunk の解決待ちの間(app/_layout.tsx のプレースホルダ分岐)は
+ * tRPC Provider が存在しないため、trpc.*.useQuery を呼ぶと
+ * "Unable to find tRPC Context" で落ちる(enabled:false では防げない)。
+ * この画面は直リンクやログイン画面からの戻りで最初に開かれうるので、
+ * 公開共有ページ(app/u/[slug].tsx)と同じく useTrpcReady() が true になるまで
+ * tRPC を叩く PrefectureCreatorsScreenInner をマウントしない。
+ */
 export default function PrefectureCreatorsScreen() {
+  const trpcReady = useTrpcReady();
+  useReleaseBootWhen(trpcReady);
+  if (!trpcReady) {
+    return (
+      <ScreenContainer containerClassName="bg-background" showFooter={false}>
+        <BrandLoadingScreen />
+      </ScreenContainer>
+    );
+  }
+  return <PrefectureCreatorsScreenInner />;
+}
+
+function PrefectureCreatorsScreenInner() {
   const { prefecture } = useLocalSearchParams<{ prefecture: string }>();
   const { isAuthenticated } = useAuth();
 

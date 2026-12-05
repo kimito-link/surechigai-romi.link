@@ -30,6 +30,8 @@ import {
   SwitchXAccountResultNotice,
 } from "@/components/auth/switch-x-account-modal";
 import type { ShareTarget } from "@/lib/share";
+import { XSharePreview } from "@/components/share/x-share-preview";
+import type { ShareCardPreview } from "@/hooks/use-prefetched-share-card";
 import { color, palette } from "@/theme/tokens";
 import { navigate } from "@/lib/navigation";
 import {
@@ -46,6 +48,7 @@ import { CategoryChips } from "@/components/molecules/category-chips";
 import type { CategoryId } from "@/modules/encounter/core/category";
 import type { AuthUser } from "@/lib/auth-context";
 import { styles } from "@/components/mypage/mypage-screen-styles";
+import { YearReviewTile } from "@/components/mypage/year-review-tile";
 
 export type MypageScreenViewProps = {
   isDesktop: boolean;
@@ -55,6 +58,8 @@ export type MypageScreenViewProps = {
   handleViewPublicPage: () => void;
   /** 共有先を渡す。既定は X。 */
   handleShareLocation: (target?: ShareTarget) => void;
+  /** 先回りで作った共有カード（「X でシェアするとこう見える」プレビュー用） */
+  sharePreview: ShareCardPreview;
   settingsOpen: boolean;
   setSettingsOpen: (value: boolean) => void;
   /** Xアカウント切り替えモーダルの開閉（状態は呼び出し側が持つ既存の分担に合わせる）。 */
@@ -112,6 +117,7 @@ export function MypageScreenView(props: MypageScreenViewProps) {
     isSharing,
     handleViewPublicPage,
     handleShareLocation,
+    sharePreview,
     settingsOpen,
     setSettingsOpen,
     switchModalVisible,
@@ -241,6 +247,19 @@ export function MypageScreenView(props: MypageScreenViewProps) {
             </Pressable>
           </View>
         </View>
+
+        {/* ふり返り（課金導線の設計案 Phase 0）。常に見える場所に1つだけ置く入口 */}
+        <YearReviewTile />
+
+        {/* シェア前プレビュー（2026-12-01）: 押す前に X での見え方を確かめる。カードは本物。 */}
+        <XSharePreview
+          preview={sharePreview}
+          userName={user.name || user.username || "あなた"}
+          userHandle={user.username}
+          userImageUrl={user.profileImage}
+          hideOnError
+          testID="mypage-x-share-preview"
+        />
 
         {/* X 未連携で公開ページを作れない人への脱出路。該当しなければ何も描かない
             （2026-08-05 SIWA を主導線にしたことで現実に発生するようになった状態）。 */}
@@ -513,7 +532,7 @@ export function MypageScreenView(props: MypageScreenViewProps) {
           */}
           {Platform.OS !== "ios" && (
           <Pressable
-            onPress={navigate.toPremium}
+            onPress={() => navigate.toPremium("mypage_tile")}
             style={({ pressed }) => [styles.menuItem, pressed && { opacity: 0.7 }]}
           >
             <MaterialIcons

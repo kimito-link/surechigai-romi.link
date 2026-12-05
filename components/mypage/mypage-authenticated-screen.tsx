@@ -22,7 +22,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useTutorial } from "@/lib/tutorial-context";
 import { useOnboarding } from "@/features/onboarding/hooks/useOnboarding";
 import { trpc } from "@/lib/trpc";
-import { usePrefetchedShareCard } from "@/hooks/use-prefetched-share-card";
+import { SHARE_CARD_TAKE_TIMEOUT_MS, usePrefetchedShareCard } from "@/hooks/use-prefetched-share-card";
 import { color } from "@/theme/tokens";
 import { navigate, openTwitterShare } from "@/lib/navigation";
 import {
@@ -127,7 +127,7 @@ export function MypageAuthenticatedScreen() {
 
   // 現在地シェア。凍結カードはマイページを開いた時点で先に作っておき（下書きでカードを
   // すぐ出すため）、押したら出来上がった /s/<id> を投稿に載せる。
-  const { take: takeShareCard } = usePrefetchedShareCard(true);
+  const { take: takeShareCard, preview: sharePreview } = usePrefetchedShareCard(true);
   const [isSharingCard, setIsSharingCard] = useState(false);
   // 公開ページ（/u/<slug>）を開くときだけ、従来のスラッグを発行する。
   const shareSlugMutation = trpc.ogp.getOrCreateShareSlug.useMutation();
@@ -234,7 +234,7 @@ export function MypageAuthenticatedScreen() {
     }
     try {
       // タイムアウト必須: 「遅い」だけだと catch に来ず空タブが about:blank のまま残る
-      const res = await withShareTimeout(takeShareCard());
+      const res = await withShareTimeout(takeShareCard(), SHARE_CARD_TAKE_TIMEOUT_MS);
       const areaLabel = res.areaLabel ?? undefined;
       const shared = await shareMyLocation(res.url, areaLabel, {
         popup: sharePopup,
@@ -351,6 +351,7 @@ export function MypageAuthenticatedScreen() {
       isSharing={isSharingCard || shareSlugMutation.isPending}
       handleViewPublicPage={handleViewPublicPage}
       handleShareLocation={handleShareLocation}
+      sharePreview={sharePreview}
       settingsOpen={settingsOpen}
       switchModalVisible={switchModalVisible}
       setSwitchModalVisible={setSwitchModalVisible}
