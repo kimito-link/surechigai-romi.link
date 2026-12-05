@@ -18,7 +18,7 @@ import { TrpcReadyProvider } from "@/lib/trpc-ready-context";
  *   `trpc.*.useQuery` を呼んだ瞬間に "Unable to find tRPC Context" で App 全体が落ちていた。
  *   画面ごとにゲートを足す方式は、新しい画面・部品が増えるたびに同じ穴が開く。
  *
- * 根本対策: どの分岐でも tRPC Context を必ず存在させる。この窓では
+ * 根本対策: どの分岐でも tRPC Context をいつも存在させる。この窓では
  *   - リンクは一切通信せず、応答も返さない（クエリは読み込み中のまま待つ）
  *   - TrpcReadyProvider は従来どおり false（ゲート済みの部品の挙動は変わらない）
  * 本物の Provider（PublicWebProviders / ClerkRootProvider）が来たら、親の型が変わるので
