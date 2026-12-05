@@ -21,7 +21,7 @@ export const JIMOTO_KINDS = [
 export type JimotoKind = (typeof JIMOTO_KINDS)[number]["id"];
 
 /** 下書きの最後に入れるトラブル防止の一行（運営は仲立ちしない） */
-export const JIMOTO_NOTICE = "※お金・報酬のやりとり、売買の仲介はしません（当事者どうしで）";
+export const JIMOTO_NOTICE = "※お金・報酬のやりとり、売買の仲介はしません（運営は仲立ちしません）";
 
 /**
  * 𝕏 で探しやすい地名。市区町村名（例: "大町市"・"町田市"）をそのまま使う。
