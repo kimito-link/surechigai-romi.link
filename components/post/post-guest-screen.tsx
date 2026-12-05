@@ -2,7 +2,9 @@
  * ポスト画面 — 未ログイン guest 向け軽量 UI。
  * LCP: ヘッダー + タグライン + CTA を初回 paint で同期描画。
  * 下部には「使うユーザーが見える」旅人ランキング・X絵札OGPプレビュー・ゆっくり掛け合いを同期描画し、
- * tRPC準備完了後は公開クエリ（activePrefectures / creatorsByPrefecture）の実データを重ねる。
+ * tRPC準備完了後は公開クエリ（activePrefectures）の実データを重ねる。
+ * ★偽の数字は出さない（2026-12-05）: 人数・県の順位は実データだけ。キャラ3人は「キャラの見本」と明記し、
+ *   架空の @ハンドル・ポイント・順位・割合は持たせない（__tests__/guest-screen-no-fake-numbers.test.ts）。
  */
 import {
   View,
@@ -32,6 +34,8 @@ import {
   GUEST_HOME_HEADER_HEIGHT,
 } from "@/components/post/guest-home-shell-header";
 import { navigate } from "@/lib/navigation";
+import { trpc } from "@/lib/trpc";
+import { useTrpcReady } from "@/lib/trpc-ready-context";
 import { useWebSideNavActive } from "@/components/organisms/web-side-nav";
 import { WEB_APP_FOOTER_HEIGHT } from "@/components/organisms/web-app-footer";
 
@@ -60,56 +64,40 @@ const GUEST_HOME_BENEFITS = [
   },
 ] as const;
 
-type ShowcaseTraveler = {
+/** 使い方を見せるキャラの見本。実在ユーザーではないので @ハンドル・点数・順位は持たせない。 */
+type ShowcaseCharacter = {
   id: string;
-  rank: number;
   name: string;
-  handle: string;
   prefecture: string;
   categoryLabel: string;
-  scoreLabel: string;
   quote: string;
   avatarSource: number | { uri: string };
-  shareSlug?: string | null;
-  isLive?: boolean;
 };
 
-const FALLBACK_TRAVELERS: ShowcaseTraveler[] = [
+const SHOWCASE_CHARACTERS: ShowcaseCharacter[] = [
   {
     id: "rinku",
-    rank: 1,
     name: "君斗りんく",
-    handle: "@kimitolink",
     prefecture: "東京都",
     categoryLabel: "#聖地巡礼 #配信・VTuber",
-    scoreLabel: "48 pt · 19県",
     quote: "秋葉原と渋谷で聖地巡礼中！",
     avatarSource: AVATAR_RINKU,
-    isLive: true,
   },
   {
     id: "konta",
-    rank: 2,
     name: "こん太",
-    handle: "@konta_tabi",
     prefecture: "大阪府",
     categoryLabel: "#推し活 #グルメ",
-    scoreLabel: "36 pt · 14県",
     quote: "ライブ遠征の足あと記録中！",
     avatarSource: AVATAR_KONTA,
-    isLive: true,
   },
   {
     id: "tanune",
-    rank: 3,
     name: "たぬ姉",
-    handle: "@tanunee_ch",
     prefecture: "愛知県",
     categoryLabel: "#聖地巡礼 #温泉・サウナ",
-    scoreLabel: "29 pt · 11県",
     quote: "週末ドライブで全国図鑑埋め！",
     avatarSource: AVATAR_TANUNE,
-    isLive: true,
   },
 ];
 
@@ -167,33 +155,45 @@ const YUKKURI_DIALOGUES = [
 /** 分割ウィンドウ・タブレット・PC（>= 720px）では2カラムのダッシュボード構成に切り替える */
 const SPLIT_LAYOUT_MIN_WIDTH = 720;
 
-const SHOWCASE_TOP_PREFECTURES = [
-  { prefecture: "東京都", peopleCount: 18, liveCount: 5 },
-  { prefecture: "大阪府", peopleCount: 11, liveCount: 3 },
-  { prefecture: "愛知県", peopleCount: 8, liveCount: 2 },
-];
+type ActivePrefectureRow = { prefecture: string; peopleCount: number; liveCount: number };
 
 function GuestLiveRankingSection({ isSplitLayout }: { isSplitLayout: boolean }) {
+  /* tRPC Provider の解決前に useQuery を呼ぶと画面ごと落ちる（guest-place-context.tsx と同じゲート）。
+     準備前は数字を出さない（固定の見せ数字で埋めない）。 */
+  const trpcReady = useTrpcReady();
+  if (!trpcReady) {
+    return <GuestRankingBoardView isSplitLayout={isSplitLayout} topPrefectures={null} totalPeople={null} />;
+  }
+  return <GuestLiveRankingSectionLive isSplitLayout={isSplitLayout} />;
+}
+
+function GuestLiveRankingSectionLive({ isSplitLayout }: { isSplitLayout: boolean }) {
+  const { data } = trpc.zukan.activePrefectures.useQuery(undefined, {
+    staleTime: 60_000,
+    retry: 1,
+  });
+  const topPrefectures = data
+    ? [...data.prefectures].sort((a, b) => b.peopleCount - a.peopleCount).slice(0, 3)
+    : null;
   return (
     <GuestRankingBoardView
       isSplitLayout={isSplitLayout}
-      travelers={FALLBACK_TRAVELERS}
-      topPrefectures={SHOWCASE_TOP_PREFECTURES}
-      totalPeople={37}
+      topPrefectures={topPrefectures}
+      totalPeople={data ? data.totalPeople : null}
     />
   );
 }
 
 function GuestRankingBoardView({
   isSplitLayout,
-  travelers,
   topPrefectures,
   totalPeople,
 }: {
   isSplitLayout: boolean;
-  travelers: ShowcaseTraveler[];
-  topPrefectures: { prefecture: string; peopleCount: number; liveCount: number }[];
-  totalPeople: number;
+  /** null = まだ読み込み中（数字を出さない） */
+  topPrefectures: ActivePrefectureRow[] | null;
+  /** null = まだ読み込み中。直近24時間に足あとを公開した実際の人数 */
+  totalPeople: number | null;
 }) {
   return (
     <View style={styles.sectionCard}>
@@ -209,17 +209,21 @@ function GuestRankingBoardView({
           <View style={styles.sectionTitleWrap}>
             <View style={styles.sectionKickerRow}>
               <Text style={styles.sectionKickerText}>
-                USER RANKING & ACTIVE TRAVELERS
+                ACTIVE TRAVELERS
               </Text>
-              <View style={styles.liveCountPill}>
-                <View style={styles.kickerDot} />
-                <Text style={styles.liveCountPillText}>
-                  いま {totalPeople}人が足あと公開中
-                </Text>
-              </View>
+              {totalPeople !== null ? (
+                <View style={styles.liveCountPill}>
+                  <View style={styles.kickerDot} />
+                  <Text style={styles.liveCountPillText}>
+                    {totalPeople > 0
+                      ? `直近24時間に ${totalPeople}人が足あと公開`
+                      : "最初の1人になろう"}
+                  </Text>
+                </View>
+              ) : null}
             </View>
             <Text style={styles.sectionTitle}>
-              いま旅している 𝕏 ユーザー＆すれ違ひランキング
+              いま人が集まる県と、使い方の見本
             </Text>
           </View>
         </View>
@@ -238,195 +242,114 @@ function GuestRankingBoardView({
       </View>
 
       <Text style={styles.sectionLeadText}>
-        どんな人がどこを歩いているか一目でわかる！カードをタップすると旅人の図鑑や都道府県の足あとを見られます。
+        県の人数は、直近24時間に足あとを公開した実際の人数です。下のりんく・こん太・たぬ姉は使い方を見せるキャラの見本です。
       </Text>
 
-      {/* Part 1: 旅人タイル一覧（tsuioku-no-kirameki .tiles / .tile / .tava 準拠） */}
-      <View style={[styles.travelerTilesGrid, isSplitLayout && styles.travelerTilesGridRow]}>
-        {travelers.map((t) => {
-          const rankStyle =
-            t.rank === 1
-              ? styles.rankBadgeGold
-              : t.rank === 2
-                ? styles.rankBadgeSilver
-                : styles.rankBadgeBronze;
-          return (
-            <Pressable
-              key={t.id}
-              accessibilityRole="button"
-              accessibilityLabel={`${t.rank}位 ${t.name} ${t.handle} ${t.prefecture}`}
-              onPress={() => {
-                navigate.toZukanPrefecture(t.prefecture);
-              }}
-              style={({ pressed, hovered }) => [
-                styles.travelerTile,
-                Platform.OS === "web" && (hovered as boolean) && styles.benefitItemHover,
-                pressed && { opacity: 0.88 },
-              ]}
-            >
-              <View style={styles.travelerTileTop}>
-                <View style={styles.travelerAvatarWrap}>
-                  <Image
-                    source={t.avatarSource}
-                    accessibilityLabel={`${t.name}のアイコン`}
-                    style={styles.travelerAvatarImg}
-                    contentFit="cover"
-                  />
-                  <View style={[styles.rankBadge, rankStyle]}>
-                    <Text style={styles.rankBadgeText}>#{t.rank}</Text>
-                  </View>
-                </View>
-                <View style={styles.travelerMetaCol}>
-                  <View style={styles.travelerNameRow}>
-                    <Text style={styles.travelerName} numberOfLines={1}>
-                      {t.name}
-                    </Text>
-                    <View style={styles.travelerPrefBadge}>
-                      <Text style={styles.travelerPrefBadgeText} numberOfLines={1}>
-                        {t.prefecture}
-                      </Text>
-                    </View>
-                  </View>
-                  <Text style={styles.travelerHandle} numberOfLines={1}>
-                    {t.handle}
-                  </Text>
-                  <Text style={styles.travelerCategory} numberOfLines={1}>
-                    {t.categoryLabel}
-                  </Text>
-                </View>
-              </View>
-              <View style={styles.travelerQuoteBox}>
-                {/* 375pt 幅で「…」に切れていた（2026-11-21 Guideline 4 却下）。折り返して全文を出す */}
-                <Text style={styles.travelerQuoteText}>
-                  💬 「{t.quote}」
-                </Text>
-                <Text style={styles.travelerScoreText} numberOfLines={1}>
-                  {t.scoreLabel}
-                </Text>
-              </View>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      {/* Part 2: 3部門ランキングボード（tsuioku-no-kirameki 3カラム ol.rank 準拠） */}
-      <View style={[styles.rankColumnsWrap, isSplitLayout && styles.rankColumnsWrapRow]}>
-        {/* 列1: すれ違ひ成立ランキング */}
-        <View style={styles.rankColCard}>
-          <View style={styles.rankColHeader}>
-            <MaterialIcons name="bolt" size={16} color={palette.kimitoBlue} />
-            <Text style={styles.rankColTitle}>すれ違ひ成立数 TOP3</Text>
-          </View>
-          {[
-            { rank: 1, name: "君斗りんく", handle: "@kimitolink", val: "48回" },
-            { rank: 2, name: "こん太", handle: "@konta_tabi", val: "36回" },
-            { rank: 3, name: "たぬ姉", handle: "@tanunee_ch", val: "29回" },
-          ].map((row) => (
-            <View key={row.rank} style={styles.rankRowItem}>
-              <View
-                style={[
-                  styles.rankNumCircle,
-                  row.rank === 1
-                    ? styles.rankBadgeGold
-                    : row.rank === 2
-                      ? styles.rankBadgeSilver
-                      : styles.rankBadgeBronze,
-                ]}
-              >
-                <Text style={styles.rankNumText}>{row.rank}</Text>
-              </View>
-              <View style={styles.rankRowBody}>
-                <Text style={styles.rankRowName} numberOfLines={1}>
-                  {row.name}
-                </Text>
-                <Text style={styles.rankRowSub} numberOfLines={2}>
-                  {row.handle}
-                </Text>
-              </View>
-              <Text style={styles.rankRowVal}>{row.val}</Text>
-            </View>
-          ))}
-        </View>
-
-        {/* 列2: 同じ趣味でつながったカテゴリー TOP3 */}
-        <View style={styles.rankColCard}>
-          <View style={styles.rankColHeader}>
-            <MaterialIcons name="favorite" size={16} color={palette.kimitoBlue} />
-            <Text style={styles.rankColTitle}>人気の興味タグ TOP3</Text>
-          </View>
-          {[
-            { rank: 1, name: "#推し活・ライブ遠征", handle: "会場すれ違ひ", val: "42%" },
-            { rank: 2, name: "#聖地巡礼・アニメ", handle: "30日タイムシフト", val: "31%" },
-            { rank: 3, name: "#配信・VTuber・旅", handle: "𝕏 絵札シェア", val: "27%" },
-          ].map((row) => (
-            <View key={row.rank} style={styles.rankRowItem}>
-              <View
-                style={[
-                  styles.rankNumCircle,
-                  row.rank === 1
-                    ? styles.rankBadgeGold
-                    : row.rank === 2
-                      ? styles.rankBadgeSilver
-                      : styles.rankBadgeBronze,
-                ]}
-              >
-                <Text style={styles.rankNumText}>{row.rank}</Text>
-              </View>
-              <View style={styles.rankRowBody}>
-                <Text style={styles.rankRowName} numberOfLines={1}>
-                  {row.name}
-                </Text>
-                <Text style={styles.rankRowSub} numberOfLines={2}>
-                  {row.handle}
-                </Text>
-              </View>
-              <Text style={styles.rankRowVal}>{row.val}</Text>
-            </View>
-          ))}
-        </View>
-
-        {/* 列3: いま人が集まる都道府県 TOP3（実データ連動） */}
+      {/* 実データ: いま人が集まる県 TOP3（zukan.activePrefectures） */}
+      <View style={styles.rankColumnsWrap}>
         <View style={styles.rankColCard}>
           <View style={styles.rankColHeader}>
             <MaterialIcons name="place" size={16} color={palette.kimitoBlue} />
             <Text style={styles.rankColTitle}>いま人が集まる県 TOP3</Text>
           </View>
-          {topPrefectures.map((pref, idx) => (
-            <Pressable
-              key={pref.prefecture}
-              accessibilityRole="button"
-              accessibilityLabel={`${idx + 1}位 ${pref.prefecture} ${pref.peopleCount}人`}
-              onPress={() => navigate.toZukanPrefecture(pref.prefecture)}
-              style={({ pressed }) => [
-                styles.rankRowItem,
-                styles.rankRowPressable,
-                pressed && { opacity: 0.85 },
-              ]}
-            >
-              <View
-                style={[
-                  styles.rankNumCircle,
-                  idx === 0
-                    ? styles.rankBadgeGold
-                    : idx === 1
-                      ? styles.rankBadgeSilver
-                      : styles.rankBadgeBronze,
+          {topPrefectures === null ? (
+            <Text style={styles.rankRowSub}>読み込み中…</Text>
+          ) : topPrefectures.length === 0 ? (
+            <Text style={styles.rankRowSub}>
+              まだ集計中です。足あとを公開して、最初の1人になろう。
+            </Text>
+          ) : (
+            topPrefectures.map((pref, idx) => (
+              <Pressable
+                key={pref.prefecture}
+                accessibilityRole="button"
+                accessibilityLabel={`${idx + 1}位 ${pref.prefecture} ${pref.peopleCount}人`}
+                onPress={() => navigate.toZukanPrefecture(pref.prefecture)}
+                style={({ pressed }) => [
+                  styles.rankRowItem,
+                  styles.rankRowPressable,
+                  pressed && { opacity: 0.85 },
                 ]}
               >
-                <Text style={styles.rankNumText}>{idx + 1}</Text>
-              </View>
-              <View style={styles.rankRowBody}>
-                <Text style={styles.rankRowName} numberOfLines={1}>
-                  {pref.prefecture}
-                </Text>
-                <Text style={styles.rankRowSub} numberOfLines={2}>
-                  タップして県の旅人を見る
-                </Text>
-              </View>
-              <Text style={styles.rankRowVal}>{pref.peopleCount}人</Text>
-            </Pressable>
-          ))}
+                <View
+                  style={[
+                    styles.rankNumCircle,
+                    idx === 0
+                      ? styles.rankBadgeGold
+                      : idx === 1
+                        ? styles.rankBadgeSilver
+                        : styles.rankBadgeBronze,
+                  ]}
+                >
+                  <Text style={styles.rankNumText}>{idx + 1}</Text>
+                </View>
+                <View style={styles.rankRowBody}>
+                  <Text style={styles.rankRowName} numberOfLines={1}>
+                    {pref.prefecture}
+                  </Text>
+                  <Text style={styles.rankRowSub} numberOfLines={2}>
+                    タップして県の旅人を見る
+                  </Text>
+                </View>
+                <Text style={styles.rankRowVal}>{pref.peopleCount}人</Text>
+              </Pressable>
+            ))
+          )}
         </View>
+      </View>
+
+      {/* キャラの見本（実在ユーザーではない。@ハンドル・点数・順位は付けない） */}
+      <View style={[styles.travelerTilesGrid, isSplitLayout && styles.travelerTilesGridRow]}>
+        {SHOWCASE_CHARACTERS.map((t) => (
+          <Pressable
+            key={t.id}
+            accessibilityRole="button"
+            accessibilityLabel={`キャラの見本 ${t.name} ${t.prefecture}`}
+            onPress={() => {
+              navigate.toZukanPrefecture(t.prefecture);
+            }}
+            style={({ pressed, hovered }) => [
+              styles.travelerTile,
+              Platform.OS === "web" && (hovered as boolean) && styles.benefitItemHover,
+              pressed && { opacity: 0.88 },
+            ]}
+          >
+            <View style={styles.travelerTileTop}>
+              <View style={styles.travelerAvatarWrap}>
+                <Image
+                  source={t.avatarSource}
+                  accessibilityLabel={`${t.name}のアイコン`}
+                  style={styles.travelerAvatarImg}
+                  contentFit="cover"
+                />
+              </View>
+              <View style={styles.travelerMetaCol}>
+                <View style={styles.travelerNameRow}>
+                  <Text style={styles.travelerName} numberOfLines={1}>
+                    {t.name}
+                  </Text>
+                  <View style={styles.travelerPrefBadge}>
+                    <Text style={styles.travelerPrefBadgeText} numberOfLines={1}>
+                      {t.prefecture}
+                    </Text>
+                  </View>
+                </View>
+                <Text style={styles.travelerHandle} numberOfLines={1}>
+                  キャラの見本
+                </Text>
+                <Text style={styles.travelerCategory} numberOfLines={1}>
+                  {t.categoryLabel}
+                </Text>
+              </View>
+            </View>
+            <View style={styles.travelerQuoteBox}>
+              {/* 375pt 幅で「…」に切れていた（2026-11-21 Guideline 4 却下）。折り返して全文を出す */}
+              <Text style={styles.travelerQuoteText}>
+                💬 「{t.quote}」
+              </Text>
+            </View>
+          </Pressable>
+        ))}
       </View>
     </View>
   );
@@ -1201,16 +1124,6 @@ const styles = StyleSheet.create({
     borderColor: palette.white,
     backgroundColor: palette.white,
   },
-  rankBadge: {
-    position: "absolute",
-    bottom: -2,
-    right: -4,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: 999,
-    borderWidth: 1.5,
-    borderColor: palette.white,
-  },
   rankBadgeGold: {
     backgroundColor: palette.gray900,
   },
@@ -1219,11 +1132,6 @@ const styles = StyleSheet.create({
   },
   rankBadgeBronze: {
     backgroundColor: "#475569",
-  },
-  rankBadgeText: {
-    color: palette.white,
-    fontSize: 12,
-    fontWeight: "800",
   },
   travelerMetaCol: {
     flex: 1,
@@ -1280,19 +1188,9 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     flex: 1,
   },
-  travelerScoreText: {
-    color: palette.kimitoBlue,
-    fontSize: 12,
-    fontWeight: "800",
-    flexShrink: 0,
-  },
   rankColumnsWrap: {
     width: "100%",
     gap: 12,
-  },
-  rankColumnsWrapRow: {
-    flexDirection: "row",
-    alignItems: "stretch",
   },
   rankColCard: {
     flex: 1,

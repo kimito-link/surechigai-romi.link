@@ -5,7 +5,8 @@
  * - ログインが終わった画面で1回だけ取り出し、funnel の lp_signin として数える。
  * - 許可語は LP の HTML（var ok=…）と modules/encounter/core/funnel.ts の FUNNEL_ENTRIES に揃える。
  */
-export const LP_SOURCES = ["x", "line", "qr", "ads", "story"] as const;
+export const LP_SOURCES = ["x", "line", "qr", "ads", "story", "share"] as const;
+// "share" は説明ページではなく、シェアカード /s/<id> → /u/<slug>?from=share から来た人（app/u/[slug].tsx が覚える）。
 export type LpSource = (typeof LP_SOURCES)[number];
 
 const KEY = "lp_signin_from";

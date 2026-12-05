@@ -83,14 +83,32 @@ describe("/s の middleware", () => {
     }
   });
 
-  it("人間はアプリトップへリダイレクトする", async () => {
-    const res = await middleware(
-      new Request("https://surechigai.kimito.link/s/Abcd2345efgh", {
-        headers: { "user-agent": "Mozilla/5.0" },
-      }),
-    );
-    expect(res?.status).toBe(302);
-    expect(res?.headers.get("location")).toBe("https://surechigai.kimito.link/");
-    expect(res?.headers.get("cache-control")).toContain("no-store");
+  it("人間はカードを共有した人のページへ送る（?go=1 経由）、share_view は from_share で数える", async () => {
+    const bodies: string[] = [];
+    const original = globalThis.fetch;
+    globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+      bodies.push(String(init?.body ?? ""));
+      return new Response("{}", { status: 200 });
+    }) as typeof fetch;
+    try {
+      const res = await middleware(
+        new Request("https://surechigai.kimito.link/s/Abcd2345efgh", {
+          headers: { "user-agent": "Mozilla/5.0" },
+        }),
+      );
+      expect(res?.status).toBe(302);
+      expect(res?.headers.get("location")).toBe("https://surechigai.kimito.link/api/s/Abcd2345efgh?go=1");
+      expect(res?.headers.get("cache-control")).toContain("no-store");
+      expect(bodies[0]).toContain('"step":"share_view"');
+      expect(bodies[0]).toContain('"entry":"from_share"');
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
+  it("着地先が引けないときはトップ（?from=share 付き）", async () => {
+    const { resolveShareLandingPath } = await import("../api/s/[id]");
+    expect(await resolveShareLandingPath("bad id!")).toBe("/?from=share");
+    expect(await resolveShareLandingPath("default")).toBe("/?from=share");
   });
 });

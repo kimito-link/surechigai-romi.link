@@ -24,6 +24,7 @@ import {
 } from "@/lib/ogp/share-meta";
 import { color, palette, contentMaxWidth } from "@/theme/tokens";
 import { useReleaseBootWhen } from "@/components/boot/use-release-boot";
+import { rememberLpSource } from "@/lib/funnel/lp-signin-source";
 
 function displayWho(name: string | null, username: string | null): string {
   if (name) return name;
@@ -116,6 +117,7 @@ function ShareLocationScreenInner() {
     lng?: string;
     zoom?: string;
     v?: string;
+    from?: string;
   }>();
   const { slug: slugParam } = params;
   const slug = typeof slugParam === "string" ? slugParam : slugParam?.[0] ?? "";
@@ -128,6 +130,14 @@ function ShareLocationScreenInner() {
       setIsAuthenticated(hasClerkSessionInStorage());
     }
   }, []);
+
+  // シェアカード /s/<id> から来た人（?from=share）の流入元を、ログイン完了まで運ぶ（sign-in.tsx が lp_signin で数える）。
+  // 未ログインのときだけ覚える。Cookie・ID なし、同じタブの sessionStorage だけ。
+  const fromParam = params.from;
+  useEffect(() => {
+    if (Platform.OS !== "web" || hasClerkSessionInStorage()) return;
+    rememberLpSource(fromParam);
+  }, [fromParam]);
 
   /**
    * 投稿者の X プロフィールを開く。

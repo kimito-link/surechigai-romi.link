@@ -863,6 +863,15 @@
       "scopePaths": [
         "__tests__/web-document-head-canonical.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-05T11:32:13.666Z",
+      "responsibility": "guest-screen-no-fake-numbers-regression",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/guest-screen-no-fake-numbers.test.ts"
+      ]
     }
   ]
 }
