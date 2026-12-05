@@ -31,6 +31,16 @@ type Props = {
   testID?: string;
 };
 
+/** 外出先で「近くにあったら便利」なもの。並びは困りごと調査（充電・荷物・お金・車・子連れ）の順。 */
+const MORE_NEARBY = [
+  { id: "charge", label: "スマホ充電", q: "ChargeSPOT" },
+  { id: "locker", label: "コインロッカー", q: "コインロッカー" },
+  { id: "atm", label: "ATM", q: "ATM" },
+  { id: "gas", label: "ガソリンスタンド", q: "ガソリンスタンド" },
+  { id: "parking", label: "駐車場", q: "駐車場" },
+  { id: "nursing", label: "授乳室", q: "授乳室" },
+] as const;
+
 function Row({ item }: { item: NearbyRideItem }) {
   const isToilet = item.kind === "toilet";
   return (
@@ -137,6 +147,23 @@ export function CheckinNearbyRide({
           <Text style={styles.buttonGhostText}>近くのコンビニ（Google マップ）</Text>
         </Pressable>
       </View>
+      {/* ほかにも近くを探す（2026-12-05 りんくさん「ガソリンスタンドとか」「みんながあったら便利なこと」）。
+          公開データが無い・ばらつくものは Google マップ検索に渡すだけ（データを持たない・費用0）。 */}
+      <Text style={styles.moreLead}>ほかにも近くを探す（Google マップ）</Text>
+      <View style={styles.actions}>
+        {MORE_NEARBY.map((m) => (
+          <Pressable
+            key={m.q}
+            onPress={() => void openExternalUrl(googleMapsNearbyUrl(lat, lng, m.q))}
+            style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
+            accessibilityRole="link"
+            accessibilityLabel={`近くの${m.label}（Google マップ）`}
+            testID={`${testID}-more-${m.id}`}
+          >
+            <Text style={styles.chipText}>{m.label}</Text>
+          </Pressable>
+        ))}
+      </View>
       {/* トイレ情報（借りられるか・ウォシュレット・便座除菌）は公開データに無いので、使った人が X で教え合う。
           投稿も閲覧も X で完結（りんくさん 2026-12-02「投稿はXですべて簡潔」）。 */}
       <Text style={styles.toiletLead}>このトイレ、借りられた？ウォシュレットや便座除菌は？ X で教え合えます</Text>
@@ -231,6 +258,17 @@ const styles = StyleSheet.create({
   buttonPrimaryText: { color: color.textOnAccent, fontSize: 14, fontWeight: "700" },
   buttonGhost: { borderWidth: 1, borderColor: color.accentPrimary, backgroundColor: color.surface },
   buttonGhostText: { color: color.accentPrimary, fontSize: 14, fontWeight: "700" },
+  moreLead: { marginTop: spacing.sm, color: color.textSecondary, fontSize: 13 },
+  chip: {
+    minHeight: 36,
+    paddingHorizontal: spacing.md,
+    justifyContent: "center",
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: color.border,
+    backgroundColor: color.surface,
+  },
+  chipText: { color: color.accentPrimary, fontSize: 13, fontWeight: "700" },
   pressed: { opacity: 0.85 },
   credits: { color: color.textMuted, fontSize: 11, lineHeight: 16 },
 });
