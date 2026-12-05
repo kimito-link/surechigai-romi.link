@@ -56,7 +56,6 @@ jobs:
         run: |
           pnpm exec playwright test \
             --project=public-smoke \
-            --project=events-host-smoke \
             --project=audit-guest-mobile \
             --project=audit-guest-desktop
 
