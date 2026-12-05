@@ -5,14 +5,16 @@
  * /api/nearby-ride 経由で近い順に数件だけ出す。全部見る・空き状況の詳細は nearby-ride-map へ。
  * 感想などの書き込みはアプリ内に作らず X に任せる（CLAUDE.md 設計原則4: 交流はXに委譲）。
  *
- * ★取れなければセクションごと出さない（補助情報。チェックインの主役を邪魔しない）。
+ * ★取れない・近くに無いときも見出しと「地図で全部見る」は残す（2026-12-02 りんくさん
+ *   「ぱっと見てわからない機能は無いのと同じ」。黙って消すと機能があることに気づけない）。
+ *   読み込み中だけは何も出さない（チェックインの主役を邪魔しない）。
  * ★出典（CC BY など）は表示を省かない（ライセンスの条件）。
  */
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { color, palette, contentMaxWidth, borderRadius, spacing } from "@/theme/tokens";
 import { useNearbyRide } from "@/hooks/use-nearby-ride";
-import { NEARBY_RIDE_OPEN_URL, NEARBY_RIDE_SITE, type NearbyRideItem } from "@/lib/nearby-ride/types";
+import { googleMapsNearbyUrl, googleMapsPlaceUrl, nearbyRideOpenUrl, toiletReportText, toiletSearchUrl, TOILET_HASHTAG, NEARBY_RIDE_SITE, type NearbyRideItem } from "@/lib/nearby-ride/types";
 import { openExternalUrl } from "@/lib/navigation/external-links";
 import { shareToTwitter, prepareSharePopup } from "@/lib/share";
 
@@ -20,6 +22,13 @@ type Props = {
   lat: number;
   lng: number;
   placeLabel: string | null;
+  /** 見出し。既定は「この近くの乗りもの・トイレ」 */
+  heading?: string;
+  /** 「地図で全部見る」の utm_campaign（どの画面から来たか） */
+  campaign?: string;
+  /** 「近くのおいしい店」を出さない（チェックイン画面ではグルメ欄 CheckinFoodShare が持つ） */
+  hideFoodLink?: boolean;
+  testID?: string;
 };
 
 function Row({ item }: { item: NearbyRideItem }) {
@@ -46,11 +55,23 @@ function Row({ item }: { item: NearbyRideItem }) {
   );
 }
 
-export function CheckinNearbyRide({ lat, lng, placeLabel }: Props) {
-  const result = useNearbyRide(lat, lng);
-  if (!result) return null;
-  const { rides, toilets, areas, credits } = result;
-  if (rides.length === 0 && toilets.length === 0 && areas.length === 0) return null;
+export function CheckinNearbyRide({
+  lat,
+  lng,
+  placeLabel,
+  heading = "この近くの乗りもの・トイレ",
+  campaign = "checkin",
+  hideFoodLink = false,
+  testID = "checkin-nearby-ride",
+}: Props) {
+  const state = useNearbyRide(lat, lng);
+  if (state === "loading") return null;
+  const result = state === "error" ? null : state;
+  const rides = result?.rides ?? [];
+  const toilets = result?.toilets ?? [];
+  const areas = result?.areas ?? [];
+  const credits = result?.credits ?? [];
+  const isEmpty = rides.length === 0 && toilets.length === 0 && areas.length === 0;
 
   const onPost = () => {
     const where = placeLabel ? `${placeLabel}で` : "";
@@ -58,9 +79,27 @@ export function CheckinNearbyRide({ lat, lng, placeLabel }: Props) {
     void shareToTwitter(`${where}使った乗りもの・トイレの感想: `, NEARBY_RIDE_SITE, ["近くの乗りもの", "君斗りんくのすれ違ひ通信"], { popup });
   };
 
+  const onReportToilet = () => {
+    const popup = prepareSharePopup();
+    void shareToTwitter(toiletReportText(placeLabel), googleMapsPlaceUrl(lat, lng), [TOILET_HASHTAG, "君斗りんくのすれ違ひ通信"], { popup });
+  };
+
   return (
-    <View style={styles.section} testID="checkin-nearby-ride">
-      <Text style={styles.heading}>この近くの乗りもの・トイレ</Text>
+    <View style={styles.section} testID={testID}>
+      <View style={styles.headingRow}>
+        <View style={[styles.icon, styles.iconRide]}>
+          <Text style={styles.iconText}>乗</Text>
+        </View>
+        <View style={[styles.icon, styles.iconToilet]}>
+          <Text style={styles.iconText}>WC</Text>
+        </View>
+        <Text style={styles.heading}>{heading}</Text>
+      </View>
+      {isEmpty ? (
+        <Text style={styles.empty}>
+          歩いて行ける範囲に、シェアサイクルや公衆トイレのデータが見つかりませんでした。地図で周りを探せます。
+        </Text>
+      ) : null}
       {rides.map((r, i) => (
         <Row key={`r${i}`} item={r} />
       ))}
@@ -72,13 +111,53 @@ export function CheckinNearbyRide({ lat, lng, placeLabel }: Props) {
       ))}
       <View style={styles.actions}>
         <Pressable
-          onPress={() => void openExternalUrl(NEARBY_RIDE_OPEN_URL)}
+          onPress={() => void openExternalUrl(nearbyRideOpenUrl(campaign))}
           style={({ pressed }) => [styles.button, styles.buttonPrimary, pressed && styles.pressed]}
           accessibilityRole="link"
         >
           <MaterialIcons name="map" size={16} color={color.textOnAccent} />
           <Text style={styles.buttonPrimaryText}>地図で全部見る</Text>
         </Pressable>
+        {hideFoodLink ? null : (
+        <Pressable
+          onPress={() => void openExternalUrl(googleMapsNearbyUrl(lat, lng))}
+          style={({ pressed }) => [styles.button, styles.buttonGhost, pressed && styles.pressed]}
+          accessibilityRole="link"
+          testID={`${testID}-google-food`}
+        >
+          <Text style={styles.buttonGhostText}>近くのおいしい店（Google マップ）</Text>
+        </Pressable>
+        )}
+        <Pressable
+          onPress={() => void openExternalUrl(googleMapsNearbyUrl(lat, lng, "コンビニ"))}
+          style={({ pressed }) => [styles.button, styles.buttonGhost, pressed && styles.pressed]}
+          accessibilityRole="link"
+          testID={`${testID}-google-konbini`}
+        >
+          <Text style={styles.buttonGhostText}>近くのコンビニ（Google マップ）</Text>
+        </Pressable>
+      </View>
+      {/* トイレ情報（借りられるか・ウォシュレット・便座除菌）は公開データに無いので、使った人が X で教え合う。
+          投稿も閲覧も X で完結（りんくさん 2026-12-02「投稿はXですべて簡潔」）。 */}
+      <Text style={styles.toiletLead}>このトイレ、借りられた？ウォシュレットや便座除菌は？ X で教え合えます</Text>
+      <View style={styles.actions}>
+        <Pressable
+          onPress={onReportToilet}
+          style={({ pressed }) => [styles.button, styles.buttonGhost, pressed && styles.pressed]}
+          accessibilityRole="button"
+          testID={`${testID}-toilet-report`}
+        >
+          <Text style={styles.buttonGhostText}>トイレ情報を X で教える</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => void openExternalUrl(toiletSearchUrl(placeLabel))}
+          style={({ pressed }) => [styles.button, styles.buttonGhost, pressed && styles.pressed]}
+          accessibilityRole="link"
+          testID={`${testID}-toilet-search`}
+        >
+          <Text style={styles.buttonGhostText}>みんなのトイレ情報を X で見る</Text>
+        </Pressable>
+        {isEmpty ? null : (
         <Pressable
           onPress={onPost}
           style={({ pressed }) => [styles.button, styles.buttonGhost, pressed && styles.pressed]}
@@ -86,6 +165,7 @@ export function CheckinNearbyRide({ lat, lng, placeLabel }: Props) {
         >
           <Text style={styles.buttonGhostText}>Xで感想をつぶやく</Text>
         </Pressable>
+        )}
       </View>
       {credits.length > 0 ? <Text style={styles.credits}>出典: {credits.join(" / ")}</Text> : null}
     </View>
@@ -105,11 +185,15 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     marginTop: spacing.md,
   },
+  headingRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   heading: {
+    flex: 1,
     color: color.textPrimary,
     fontSize: 16,
     fontWeight: "800",
   },
+  toiletLead: { color: color.textSecondary, fontSize: 12, marginTop: spacing.xs },
+  empty: { color: color.textSecondary, fontSize: 13, lineHeight: 19 },
   row: {
     flexDirection: "row",
     alignItems: "center",

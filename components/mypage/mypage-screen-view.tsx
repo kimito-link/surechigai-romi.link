@@ -48,6 +48,7 @@ import { CategoryChips } from "@/components/molecules/category-chips";
 import type { CategoryId } from "@/modules/encounter/core/category";
 import type { AuthUser } from "@/lib/auth-context";
 import { styles } from "@/components/mypage/mypage-screen-styles";
+import { YearReviewTile } from "@/components/mypage/year-review-tile";
 
 export type MypageScreenViewProps = {
   isDesktop: boolean;
@@ -246,6 +247,9 @@ export function MypageScreenView(props: MypageScreenViewProps) {
             </Pressable>
           </View>
         </View>
+
+        {/* ふり返り（課金導線の設計案 Phase 0）。常に見える場所に1つだけ置く入口 */}
+        <YearReviewTile />
 
         {/* シェア前プレビュー（2026-12-01）: 押す前に X での見え方を確かめる。カードは本物。 */}
         <XSharePreview
@@ -528,7 +532,7 @@ export function MypageScreenView(props: MypageScreenViewProps) {
           */}
           {Platform.OS !== "ios" && (
           <Pressable
-            onPress={navigate.toPremium}
+            onPress={() => navigate.toPremium("mypage_tile")}
             style={({ pressed }) => [styles.menuItem, pressed && { opacity: 0.7 }]}
           >
             <MaterialIcons

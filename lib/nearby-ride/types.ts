@@ -5,7 +5,38 @@
 export const NEARBY_RIDE_SITE = "https://nearby-ride-map.vercel.app";
 
 /** 「地図で全部見る」の行き先。流入元が分かるよう utm を付ける（nearby-ride-map 側で inbound として計測） */
-export const NEARBY_RIDE_OPEN_URL = `${NEARBY_RIDE_SITE}/?utm_source=surechigai&utm_medium=referral&utm_campaign=checkin`;
+export function nearbyRideOpenUrl(campaign = "checkin"): string {
+  return `${NEARBY_RIDE_SITE}/?utm_source=surechigai&utm_medium=referral&utm_campaign=${encodeURIComponent(campaign)}`;
+}
+export const NEARBY_RIDE_OPEN_URL = nearbyRideOpenUrl("checkin");
+
+/**
+ * その場所の近くを Google マップで検索する URL（API 不使用＝料金0円）。
+ * 評価・口コミは Google の画面で見てもらう。座標は丸めない（場所は正確に出す方針）。
+ */
+/** X に流すトイレ情報のハッシュタグ。投稿も閲覧も X で完結させる（アプリ内に書き込み・DB を作らない） */
+export const TOILET_HASHTAG = "すれ違ひトイレ";
+
+/** その場所を指す Google マップの URL（座標は丸めない） */
+export function googleMapsPlaceUrl(lat: number, lng: number): string {
+  return `https://www.google.com/maps?q=${lat},${lng}`;
+}
+
+/** 「トイレ情報を X で教える」の下書き文。使った人が ○／× を消して残すだけで済む形 */
+export function toiletReportText(placeLabel: string | null): string {
+  const where = placeLabel ? `${placeLabel}のトイレ` : "ここのトイレ";
+  return `【${where}】\n借りられた：○／×\nウォシュレット：あり／なし\n便座除菌：あり／なし\n`;
+}
+
+/** X でみんなのトイレ情報を探す URL（ハッシュタグ＋地名、新しい順） */
+export function toiletSearchUrl(placeLabel: string | null): string {
+  const q = placeLabel ? `#${TOILET_HASHTAG} ${placeLabel}` : `#${TOILET_HASHTAG}`;
+  return `https://x.com/search?q=${encodeURIComponent(q)}&f=live`;
+}
+
+export function googleMapsNearbyUrl(lat: number, lng: number, query = "グルメ"): string {
+  return `https://www.google.com/maps/search/${encodeURIComponent(query)}/@${lat},${lng},17z`;
+}
 
 /**
  * 中継APIに渡す座標の丸め（小数3桁 ≒ 約100m）。

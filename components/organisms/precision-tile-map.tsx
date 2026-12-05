@@ -30,6 +30,13 @@ import {
 } from "@/lib/map/tile-geo";
 // ★座標の有限性は既存の正本を使う（依存ゼロのモジュール。h3-js を巻き込まない）。
 import { assertFiniteLatLng } from "@/modules/encounter/core/lat-lng";
+import {
+  RiverCameraPins,
+  RiverCameraCountChip,
+  visibleRiverCameras,
+  type MapRect,
+} from "@/components/map/river-camera-pins";
+import { RIVER_MAP_ATTRIBUTION_SHORT, type RiverCameraNear } from "@/lib/live-camera/river-camera";
 
 export {
   TILE_SIZE,
@@ -148,6 +155,10 @@ export function formatCoordinate(point: Pick<TrailPoint, "lat" | "lng">): string
     onPointPress?: (point: TrailPoint) => void;
     /** ズーム+/-ボタンを表示し、変更を呼び出し側の state に反映する（docs/uiux-brushup-SPEC.md §3.2） */
     onZoomChange?: (nextZoom: number) => void;
+    /** 近くの河川カメラ（国交省「川の防災情報」）。渡すとピンと「ライブカメラ N台」を出す */
+    cameras?: readonly RiverCameraNear[];
+    /** カメラのピンを押したとき */
+    onCameraPress?: (camera: RiverCameraNear) => void;
   }
 
 // ---------------------------------------------------------------------------
@@ -171,12 +182,16 @@ const MAX_ZOOM = 19;
     onCoordinateSelect,
     onPointPress,
     onZoomChange,
+    cameras,
+    onCameraPress,
   }: PrecisionTileMapProps) {
   const { width: windowWidth } = useWindowDimensions();
   const mapWidth = propWidth ?? Math.max(320, Math.min(windowWidth - 32, 980));
   const mapHeight = propHeight ?? (windowWidth < 640 ? 430 : 560);
   const isCompactMap = windowWidth < 640;
   const [showDetails, setShowDetails] = useState(false);
+  // 「最新の足あと」の札の位置。ここにかかるカメラのピンだけ札より前に出す
+  const [infoPanelRect, setInfoPanelRect] = useState<MapRect | null>(null);
   
   const latest = locations[0];
   const center = customCenter ?? latest;
@@ -330,6 +345,17 @@ const MAX_ZOOM = 19;
         />
       )}
 
+      {cameras && cameras.length > 0 ? (
+        <RiverCameraPins
+          cameras={cameras}
+          project={(p) => projectPoint(p, topLeft, zoom)}
+          width={mapWidth}
+          height={mapHeight}
+          onPress={onCameraPress}
+          raiseOver={showInfoPanel && latest ? infoPanelRect : null}
+        />
+      ) : null}
+
       {visiblePoints
         .filter(({ index }) => index !== 0)
         .map(({ point, pixel, index }) =>
@@ -427,6 +453,7 @@ const MAX_ZOOM = 19;
             isCompactMap ? styles.mapInfoPanelBottom : styles.mapInfoPanel,
             { maxWidth: isCompactMap ? mapWidth - 24 : 320 },
           ]}
+          onLayout={(e) => setInfoPanelRect(e.nativeEvent.layout)}
         >
           <Text style={styles.mapInfoEyebrow}>最新の足あと</Text>
           <Text style={styles.mapInfoTitle} numberOfLines={2}>
@@ -474,7 +501,19 @@ const MAX_ZOOM = 19;
         </View>
       )}
 
-      <Text pointerEvents="none" style={styles.mapAttribution}>© OpenStreetMap contributors</Text>
+      {cameras && cameras.length > 0 ? (
+        <RiverCameraCountChip
+          cameras={cameras}
+          visibleCount={visibleRiverCameras(cameras, (p) => projectPoint(p, topLeft, zoom), mapWidth, mapHeight).length}
+          onPress={onCameraPress}
+        />
+      ) : null}
+
+      <Text pointerEvents="none" style={styles.mapAttribution}>
+        © OpenStreetMap contributors
+        {cameras && cameras.length > 0 ? `
+${RIVER_MAP_ATTRIBUTION_SHORT}` : ""}
+      </Text>
     </View>
   );
 }

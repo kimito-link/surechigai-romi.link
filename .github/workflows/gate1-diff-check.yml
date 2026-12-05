@@ -5,6 +5,8 @@ name: Gate1 Diff Check
 on:
   pull_request:
     branches: [main]
+    # PR本文の宣言（危険な場所を変える: …）を書き直したときも測り直す
+    types: [opened, synchronize, reopened, edited]
 
 jobs:
   diff-check:
@@ -21,8 +23,13 @@ jobs:
         with:
           node-version: "24"
 
+      - name: Self-test (undeclared danger stays red)
+        run: node --test scripts/diff-check.test.mjs
+
       - name: Diff Check (Gate1)
         env:
           DIFF_BASE: origin/main
           DIFF_HEAD: HEAD
+          # 本文は env 経由で渡す（run に直接埋めると本文でコマンドを差し込める）
+          PR_BODY: ${{ github.event.pull_request.body }}
         run: node scripts/diff-check.mjs

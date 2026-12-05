@@ -60,6 +60,7 @@ import {
   shareMyLocation,
   copyShareLinkForInstagram,
   type ShareTarget,
+  type ShareKind,
 } from "@/lib/share";
 import { useToast } from "@/components/atoms/toast";
 import { resolveCheckinErrorMessage } from "@/components/checkin/resolve-checkin-error-message";
@@ -164,7 +165,7 @@ export default function CheckinAuthenticatedScreen() {
     isAuthenticated && (state === "success" || state === "zero"),
   );
   const [isSharing, setIsSharing] = useState(false);
-  const handleShareLocation = useCallback(async (target: ShareTarget = "x") => {
+  const handleShareLocation = useCallback(async (target: ShareTarget = "x", kind: ShareKind = "here") => {
     // 連打ガード: 前回のシェアが飛んでいる間に再タップされると、空タブが増える上に
     // 共有リンク発行が重なって 429 を誘発する（連続シェアで固まる報告の一因）。
     if (shareInFlightRef.current) return;
@@ -184,6 +185,7 @@ export default function CheckinAuthenticatedScreen() {
       const shared = await shareMyLocation(res.url, areaLabel, {
         popup: sharePopup,
         target,
+        kind,
       });
       if (!shared) {
         const where = target === "threads" ? "Threads" : "X";
@@ -1022,6 +1024,7 @@ export default function CheckinAuthenticatedScreen() {
       handleRetryLocation={handleRetryLocation}
       handleCheckin={handleCheckin}
       handleShareLocation={handleShareLocation}
+      handleShareFood={() => void handleShareLocation("x", "food")}
       sharePreview={sharePreview}
       shareAreaFallback={checkinMunicipality ?? checkinPrefecture ?? null}
       handleCopyInstagramLink={handleCopyInstagramLink}
