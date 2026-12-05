@@ -264,27 +264,35 @@
     var hanabiTimer=null;
 
     /* 実写背景ステージ：画面固定の2枚(pfA/pfB)を使い、章ごとに写真をクロスフェード差し替えする。 */
-    var PHOTOS={ yukiguni:'img/yukiguni.png', kisha:'img/kisha.png', yukinohara:'img/yukinohara.png',
-      yukimichi:'img/yukimichi.png?v=2', ashiato:'img/ashiato.png?v=2', 'onsen-saru':'img/onsen-saru.png',
-      sakura:'img/sakura.png', rikisha:'img/rikisha.png', chashitsu:'img/chashitsu.png', niwa:'img/niwa.png',
-      nyudogumo:'img/nyudogumo.png', kawa:'img/kawa.png', taki:'img/taki.png',
-      mugiwara:'img/mugiwara.png',
-      tekiya:'img/tekiya.png', takoyaki:'img/takoyaki.png', 'matsuri-hito':'img/matsuri-hito.png',
-      hanabi:'img/hanabi.png', senkohanabi:'img/senkohanabi.png',
-      'futari-ashiato':'img/futari-ashiato.png?v=2', yoake:'img/yoake.png',
-      momiji:'img/momiji.png', yakiimo:'img/yakiimo.png', hitosuji:'img/hitosuji.png?v=2', kiseki:'img/kiseki.png',
-      hosomichi:'img/hosomichi.png?v=2', fuji:'img/fuji.png', 'fuji-yoru':'img/fuji-yoru.png', 'tsuki-mizu':'img/tsuki-mizu.png',
+    var PHOTOS={ yukiguni:'img/yukiguni.webp', kisha:'img/kisha.webp', yukinohara:'img/yukinohara.webp',
+      yukimichi:'img/yukimichi.webp?v=2', ashiato:'img/ashiato.webp?v=2', 'onsen-saru':'img/onsen-saru.webp',
+      sakura:'img/sakura.webp', rikisha:'img/rikisha.webp', chashitsu:'img/chashitsu.webp', niwa:'img/niwa.webp',
+      nyudogumo:'img/nyudogumo.webp', kawa:'img/kawa.webp', taki:'img/taki.webp',
+      mugiwara:'img/mugiwara.webp',
+      tekiya:'img/tekiya.webp', takoyaki:'img/takoyaki.webp', 'matsuri-hito':'img/matsuri-hito.webp',
+      hanabi:'img/hanabi.webp', senkohanabi:'img/senkohanabi.webp',
+      'futari-ashiato':'img/futari-ashiato.webp?v=2', yoake:'img/yoake.webp',
+      momiji:'img/momiji.webp', yakiimo:'img/yakiimo.webp', hitosuji:'img/hitosuji.webp?v=2', kiseki:'img/kiseki.webp',
+      hosomichi:'img/hosomichi.webp?v=2', fuji:'img/fuji.webp', 'fuji-yoru':'img/fuji-yoru.webp', 'tsuki-mizu':'img/tsuki-mizu.webp',
       /* 終盤の固有映像（足跡・道の使い回し解消） */
-      'sanjunichi-michi':'img/sanjunichi-michi.png?v=2', 'kasanaru-ashiato':'img/kasanaru-ashiato.png?v=2',
-      'oshi-no-michi':'img/oshi-no-michi.png?v=2', 'toki-no-surechigai':'img/toki-no-surechigai.png?v=2',
-      'kienai-ashiato-aki':'img/kienai-ashiato-aki.png?v=2', 'fumidasu-ashi':'img/fumidasu-ashi.png',
-      'ichigo-ashiato':'img/ichigo-ashiato.png',
+      'sanjunichi-michi':'img/sanjunichi-michi.webp?v=2', 'kasanaru-ashiato':'img/kasanaru-ashiato.webp?v=2',
+      'oshi-no-michi':'img/oshi-no-michi.webp?v=2', 'toki-no-surechigai':'img/toki-no-surechigai.webp?v=2',
+      'kienai-ashiato-aki':'img/kienai-ashiato-aki.webp?v=2', 'fumidasu-ashi':'img/fumidasu-ashi.webp',
+      'ichigo-ashiato':'img/ichigo-ashiato.webp',
       /* 結章：雪道足跡（星空の場面は hoshizora のCanvas星景に置換済み・写真は使わない） */
-      'yuki-ashiato':'img/yuki-ashiato.png?v=2' };
+      'yuki-ashiato':'img/yuki-ashiato.webp?v=2' };
     var pfStage=document.getElementById('photoStage'), pfA=document.getElementById('pfA'), pfB=document.getElementById('pfB');
     var pfFront=pfA, pfBack=pfB, curBg=null;
-    /* 先読み（チラつき防止） */
-    Object.keys(PHOTOS).forEach(function(k){ var im=new Image(); im.src=PHOTOS[k]; });
+    /* 先読み（チラつき防止）。以前は全写真(約23MB)を開いた瞬間に一括で読んでいてスマホで重かった。
+       いまは「その写真を使う文・章が画面の2.5画面ぶん手前まで来たら」1枚ずつ読む。 */
+    var warmed={};
+    function warmPhoto(k){ if(!k || warmed[k] || !PHOTOS[k]) return; warmed[k]=1; var im=new Image(); im.decoding='async'; im.src=PHOTOS[k]; }
+    (function(){ var els=document.querySelectorAll('[data-img],[data-bg]');
+      if(!('IntersectionObserver' in window)){ Object.keys(PHOTOS).forEach(warmPhoto); return; }
+      var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(!e.isIntersecting) return;
+        warmPhoto(e.target.getAttribute('data-img')); warmPhoto(e.target.getAttribute('data-bg')); io.unobserve(e.target); }); },
+        { rootMargin:'0px 0px 250% 0px' });
+      for(var i=0;i<els.length;i++) io.observe(els[i]); })();
     function setPhoto(bg, night){
       if(pfStage){ pfStage.classList.toggle('night', !!night); }
       if(bg===curBg) return; curBg=bg;
@@ -379,7 +387,9 @@
                   bgmClear:'sounds/bgm/clear.mp3' };  /* 結・夜富士：弦のフィナーレ */
     var sampleCache={}, sampleOk={};
     Object.keys(SAMPLES).forEach(function(k){
-      try{ var a=new Audio(); a.preload='auto'; a.src=SAMPLES[k];
+      /* preload は none。以前は開いた瞬間に全 mp3(約5MB)を読んでいた。いまは鳴らす瞬間(play)にその1本だけ読む。
+         無いファイル(未配置のBGM)は最初の play で error になり sampleOk=false → 以後は合成音にフォールバック。 */
+      try{ var a=new Audio(); a.preload='none'; a.src=SAMPLES[k];
         a.addEventListener('canplaythrough', function(){ sampleOk[k]=true; }, {once:true});
         a.addEventListener('error', function(){ sampleOk[k]=false; });
         sampleCache[k]=a;

@@ -2,7 +2,10 @@
  * Web タブタイトル / ファビコン — ゆっくりりんく（pnpm brand:icons）
  */
 import Head from "expo-router/head";
+import { usePathname } from "expo-router";
 import { Platform } from "react-native";
+import { APP_ORIGIN } from "@/lib/site-urls";
+import { canonicalUrlFor, PAGE_TITLES } from "@/lib/seo-canonical";
 
 /** ブラウザタブ・iOS ホーム画面追加の正式名称 */
 export const PWA_APP_NAME = "君斗りんくのすれ違ひ通信";
@@ -19,11 +22,17 @@ const APPLE_TOUCH_ICON = `/pwa-icon-180.png?v=${FAVICON_VERSION}`;
 const MANIFEST_HREF = `/manifest.json?v=${FAVICON_VERSION}`;
 
 export function WebDocumentHead() {
+  const pathname = usePathname();
   if (Platform.OS !== "web") return null;
+
+  const canonical = canonicalUrlFor(pathname);
+  const pageTitle = PAGE_TITLES[canonical ? canonical.slice(APP_ORIGIN.length) || "/" : ""] ?? PWA_APP_NAME;
 
   return (
     <Head>
-      <title>{PWA_APP_NAME}</title>
+      <title>{pageTitle}</title>
+      {canonical ? <link rel="canonical" href={canonical} /> : null}
+      {canonical ? <meta property="og:url" content={canonical} /> : null}
       <meta name="application-name" content={PWA_APP_NAME} />
       <meta name="apple-mobile-web-app-title" content={PWA_APP_NAME} />
       <meta name="apple-mobile-web-app-capable" content="yes" />

@@ -19,6 +19,7 @@ import { googleMapsNearbyUrl, googleMapsPlaceUrl, nearbyRideOpenUrl, toiletRepor
 import { openExternalUrl } from "@/lib/navigation/external-links";
 import { shareToTwitter, prepareSharePopup } from "@/lib/share";
 import { JIMOTO_HASHTAG, JIMOTO_KINDS, jimotoPostText, jimotoSearchUrl, type JimotoKind } from "@/lib/jimoto/x-posts";
+import { NearbyMoreSearch } from "@/components/checkin/nearby-more-search";
 
 type Props = {
   lat: number;
@@ -153,6 +154,8 @@ export function CheckinNearbyRide({
           <Text style={styles.buttonGhostText}>近くのコンビニ（Google マップ）</Text>
         </Pressable>
       </View>
+      {/* ほかにも近くを探す（充電・ATM・ガソリンスタンドなど）。最初は畳んでおき、押すと開く。 */}
+      <NearbyMoreSearch lat={lat} lng={lng} testID={`${testID}-more`} />
       {/* トイレ情報（借りられるか・ウォシュレット・便座除菌）は公開データに無いので、使った人が X で教え合う。
           投稿も閲覧も X で完結（りんくさん 2026-12-02「投稿はXですべて簡潔」）。 */}
       <Text style={styles.toiletLead}>このトイレ、借りられた？ウォシュレットや便座除菌は？ X で教え合えます</Text>
