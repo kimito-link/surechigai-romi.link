@@ -865,6 +865,34 @@
       ]
     },
     {
+      "at": "2026-12-05T10:55:28.685Z",
+      "responsibility": "自分の足あとの生データ書き出し（JSON・無料）の整形と版。trail-export.ts は GPX/GeoJSON（有料・地図ツール向け）で、版付きの持ち出し形式とは責務が別",
+      "decision": "KEEP_SEPARATE",
+      "canonicalSource": "modules/encounter/core/trail-export.ts",
+      "scopePaths": [
+        "modules/encounter/core/data-export.ts",
+        "__tests__/data-export.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-05T10:55:28.709Z",
+      "responsibility": "書き出しのDB読み出し。locations の読み出しは queries.ts の慣習に揃え別ファイル",
+      "decision": "REUSE",
+      "canonicalSource": "modules/encounter/db/queries.ts",
+      "scopePaths": [
+        "modules/encounter/db/data-export-queries.ts"
+      ]
+    },
+    {
+      "at": "2026-12-05T10:55:28.732Z",
+      "responsibility": "マイページの書き出し行。行の見た目は mypage-screen-styles の menuItem を使う",
+      "decision": "REUSE",
+      "canonicalSource": "components/mypage/mypage-screen-view.tsx",
+      "scopePaths": [
+        "components/mypage/data-export-row.tsx"
+      ]
+    },
+    {
       "at": "2026-12-05T10:53:07.204Z",
       "responsibility": "課金は Web だけ（iOS/Android で課金文言・効果を出さない）と北極星指標 map_share の回帰テスト。ソース固定型は native-subpage-back.test.ts と同じ慣習",
       "decision": "REUSE",

@@ -49,6 +49,7 @@ import type { CategoryId } from "@/modules/encounter/core/category";
 import type { AuthUser } from "@/lib/auth-context";
 import { styles } from "@/components/mypage/mypage-screen-styles";
 import { YearReviewTile } from "@/components/mypage/year-review-tile";
+import { DataExportRow } from "@/components/mypage/data-export-row";
 
 export type MypageScreenViewProps = {
   isDesktop: boolean;
@@ -530,6 +531,9 @@ export function MypageScreenView(props: MypageScreenViewProps) {
             「IAP 商品が審査に出ていない」「サブスクの EULA 情報が無い」と判断された。
             iOS で売るときは ASC でサブスク商品を審査に出してから戻すこと。
           */}
+          {/* 自分の足あとの持ち出し（無料・全機種に出す。課金の文言なし） */}
+          <DataExportRow />
+
           {/* 2026-12-05: Android でも出さない（Web だけで売る。app/premium.tsx の注記） */}
           {Platform.OS === "web" && (
           <Pressable

@@ -24,6 +24,7 @@ import {
   setLocationVisibility,
 } from "../db/queries.js";
 import { getYearReview } from "../db/year-review-queries.js";
+import { getMyDataExportPage } from "../db/data-export-queries.js";
 import { jstYear } from "../core/year-review.js";
 
 export const zukanRouter = router({
@@ -74,6 +75,19 @@ export const zukanRouter = router({
       if (!db) return { review: null };
       const review = await getYearReview(db, ctx.user.id, year);
       return { review };
+    }),
+
+  /**
+   * 自分の足あとの生データ書き出し（JSON・全期間・無料）。docs/ENTITLEMENTS.md。
+   * 1回で最大 DATA_EXPORT_PAGE_SIZE 件。nextCursor が null になるまで呼び直す。
+   * プレミアム判定はしない（課金の有無に関係なく、自分のデータはいつでも持ち出せる）。
+   */
+  exportMyData: protectedProcedure
+    .input(z.object({ cursor: z.number().int().min(0).default(0) }))
+    .query(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "いまは書き出せません" });
+      return getMyDataExportPage(db, ctx.user.id, input.cursor);
     }),
 
   /**
