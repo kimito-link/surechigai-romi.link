@@ -185,6 +185,8 @@ export const adsRouter = router({
         slot: z.enum(SPONSOR_SLOTS),
         prefecture: z.string().max(32).nullable().optional(),
         municipality: z.string().max(120).nullable().optional(),
+        /** 呼び出し元の機種。プレミアムの効果は web のときだけ効かせる（下の注記） */
+        platform: z.enum(["ios", "android", "web"]).optional(),
       }),
     )
     .query(async ({ ctx, input }) => {
@@ -208,7 +210,10 @@ export const adsRouter = router({
 
         // プレミアム加入者には広告を出さない（docs/ENTITLEMENTS.md の境界線）。
         // ここで早期 return するのでインプレッション記録自体が発生せず、統計も汚れない。
-        if (await isUserPremium(db, ctx.user.id)) {
+        // ★効かせるのは Web だけ（2026-12-05 課金会議）。プレミアムは Web(Stripe) で売る予定で、
+        //   Web で買った効果を iOS/Android アプリで効かせると、同じ商品をアプリ内課金でも売っていない限り
+        //   App Review 3.1.3(b) に触れうる。platform を送らない古いアプリも「アプリ扱い」（効かせない）に倒す。
+        if (input.platform === "web" && (await isUserPremium(db, ctx.user.id))) {
           return { cards: [] as SponsorCardDto[], dailyCap, remainingToday: 0 };
         }
 

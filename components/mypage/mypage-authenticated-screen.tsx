@@ -12,6 +12,7 @@
  * (refactor-instructions.md Phase 7 Debt #11)。
  */
 
+import { trackFunnel } from "@/lib/funnel-track";
 import { View, Text, Platform, Pressable, Alert } from "react-native";
 import { useState, useCallback, useEffect, useRef } from "react";
 import MaterialIcons from "@/lib/icons/material-icons";
@@ -240,6 +241,7 @@ export function MypageAuthenticatedScreen() {
         popup: sharePopup,
         target,
       });
+      if (shared) trackFunnel("map_share", "mypage");
       if (!shared) {
         const where = target === "threads" ? "Threads" : "X";
         Alert.alert(

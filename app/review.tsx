@@ -201,6 +201,7 @@ function ReviewContent({
         {review.activeDays}日、足あとを残しました。
         {review.newMunicipalityCount > 0 ? `はじめて行った市区町村は${review.newMunicipalityCount}か所。` : ""}
       </Text>
+      <Text style={{ fontSize: 12, color: color.textMuted }}>このふり返りは、これからもずっと無料です。</Text>
 
       {/* シェアと地図 */}
       <View style={{ gap: 10 }}>

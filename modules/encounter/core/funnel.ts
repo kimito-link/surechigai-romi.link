@@ -12,6 +12,10 @@ export const FUNNEL_STEPS = [
   "activated_3in7",
   "review_view",
   "review_share",
+  // 地図カードを X / Threads に出した（シェアボタンが投稿画面を開けた）。北極星指標（2026-12-05）
+  "map_share",
+  // 公開ページ /u/<slug> を人間が開いた（middleware）。/s/<id> の share_view とは分けて数える
+  "share_view_u",
   "paywall_view",
   "checkout_start",
   "purchase",
@@ -32,6 +36,9 @@ export const FUNNEL_ENTRIES = [
   "in_context",
   "year_review",
   "notice",
+  // map_share をどの画面から出したか
+  "checkin",
+  "mypage",
   // アプリ説明ページの流入元。配る URL に ?from=x 等を付ける。許可外は "none" に寄せる（public/lp/simple/）
   "from_x",
   "from_line",
