@@ -1,11 +1,11 @@
 /**
  * /s/<id> のクローラー向けメタHTML。
  * 画像は保存済みの静的URLを指すだけなので、ここで描画しない。
- * 人間のブラウザは middleware がアプリ本体へリダイレクトする。
+ * 人間のブラウザは middleware が ?go=1 へ送り、ここでカードを共有した人の /u/<slug> へ 302 する。
  */
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { getDb } from "../../server/db/connection.js";
-import { getShareCardById } from "../../server/db/share-cards.js";
+import { getShareCardById, getShareCardOwnerSlug } from "../../server/db/share-cards.js";
 import {
   buildShareCardDescription,
   buildShareCardMetaHtml,
@@ -86,9 +86,32 @@ async function serveCardImage(id: string, res: VercelResponse): Promise<void> {
   res.redirect(302, `${APP_ORIGIN}/og-default.png`);
 }
 
+/**
+ * 人がカードを押したときの行き先。共有した人の /u/<slug>（「@〇〇 とすれ違ってみませんか」＋ストア導線）。
+ * 引けない・停止中のときは今までどおりトップ。どちらも ?from=share を付け、ログイン完了まで流入元を運ぶ。
+ */
+export async function resolveShareLandingPath(id: string): Promise<string> {
+  const fallback = "/?from=share";
+  if (!/^[A-Za-z0-9]{1,16}$/.test(id) || isStaticShareCardId(id)) return fallback;
+  try {
+    const db = await getDb();
+    if (!db) return fallback;
+    const slug = await getShareCardOwnerSlug(db, id);
+    return slug && /^[A-Za-z0-9]{1,16}$/.test(slug) ? `/u/${slug}?from=share` : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const raw = req.query.id;
   const id = (Array.isArray(raw) ? raw[0] : raw) ?? "";
+  if (req.query.go != null) {
+    const path = await resolveShareLandingPath(id);
+    res.setHeader("Cache-Control", "private, no-store");
+    res.redirect(302, `${APP_ORIGIN}${path}`);
+    return;
+  }
   if (req.query.img != null) {
     await serveCardImage(id, res);
     return;

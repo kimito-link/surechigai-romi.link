@@ -2636,6 +2636,25 @@
 <!-- 栞: 道中どこからでも目録(案内板)へ。1画面ぶんスクロールしたら淡く現れる(app.jsが.on付与) -->
 <a class="shiori" href="#mokuroku" data-mkjump aria-label="道具の目録へ">目 録</a>
 <!-- 共通フッター（運営表記＋利用規約・プライバシー）。kimito.link系の全LP共通の部品。正本: web-ios-android/templates/web/legal-footer/ -->
+<script>
+/* 計測（世界観版 /lp/）: 日次の件数だけ（Cookie・ID・個人の情報は送らない）。説明版 /lp/simple/ と同じ方式で step だけ分ける（lpw_*）。
+   許可語は modules/encounter/core/funnel.ts の FUNNEL_ENTRIES と同じ。本番ドメイン以外では送らない。 */
+(function(){try{
+  var ok={x:1,line:1,qr:1,ads:1,story:1},m=/[?&]from=([a-z]+)/.exec(location.search),src=(m&&ok[m[1]])?m[1]:null,entry=src?"from_"+src:"none";
+  var isLine=/\bLine\//i.test(navigator.userAgent||"");
+  var as=document.querySelectorAll('a[href*="/sign-in"]');
+  for(var i=0;i<as.length;i++){var h=as[i].getAttribute("href")||"",add=[];
+    if(src&&h.indexOf("from=")<0)add.push("from="+src);
+    /* LINE 内ブラウザではログインを外部ブラウザで開かせる（LINE 公式の openExternalBrowser=1） */
+    if(isLine&&h.indexOf("openExternalBrowser=")<0)add.push("openExternalBrowser=1");
+    if(add.length)as[i].setAttribute("href",h+(h.indexOf("?")>=0?"&":"?")+add.join("&"));}
+  if(location.hostname!=="surechigai.kimito.link")return;
+  function send(step){try{fetch("/api/trpc/funnel.track",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({json:{step:step,entry:entry}}),keepalive:true}).catch(function(){});}catch(e){}}
+  var seen=false;try{seen=sessionStorage.getItem("lpw_view_sent")==="1";sessionStorage.setItem("lpw_view_sent","1");}catch(e){}
+  if(!seen)send("lpw_view");
+  document.addEventListener("click",function(ev){var a=ev.target&&ev.target.closest&&ev.target.closest('a[href*="/sign-in"]');if(a)send("lpw_cta");},true);
+}catch(e){}})();
+</script>
 <script src="kimito-legal-footer.js" data-service-name="君斗りんくのすれ違ひ通信" data-terms="/terms/" data-privacy="/privacy/"></script>
 <script src="app.js?v=34"></script>
 </body>

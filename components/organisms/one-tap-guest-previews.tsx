@@ -133,7 +133,7 @@ export function TrailGuestPreview() {
                 contentFit="cover"
               />
               <Text style={styles.trailUserText} numberOfLines={1}>
-                「東京駅で交差！」 @konta_tabi
+                「東京駅で交差！」 こん太（キャラの見本）
               </Text>
             </View>
             <View style={styles.trailUserChip}>
@@ -144,7 +144,7 @@ export function TrailGuestPreview() {
                 contentFit="cover"
               />
               <Text style={styles.trailUserText} numberOfLines={1}>
-                「聖地巡礼中！」 @tanunee_ch
+                「聖地巡礼中！」 たぬ姉（キャラの見本）
               </Text>
             </View>
           </View>
@@ -152,7 +152,7 @@ export function TrailGuestPreview() {
             <View style={styles.trailBadgeRow}>
               <MaterialIcons name="timeline" size={14} color={palette.kimitoBlue} />
               <Text style={styles.trailOverlayTitle}>
-                今日の軌跡 · 4地点で 3人の 𝕏 旅人と交差
+                見本 · 今日の軌跡で 𝕏 の旅人と交差
               </Text>
             </View>
             <Text style={styles.trailOverlaySub}>

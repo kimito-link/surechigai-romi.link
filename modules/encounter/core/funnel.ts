@@ -26,6 +26,9 @@ export const FUNNEL_STEPS = [
   "lp_store",
   // 説明ページの「はじめる」から来た人がログインを終えた（app/sign-in.tsx、流入元つき）
   "lp_signin",
+  // 世界観版 LP（public/lp/index.html）。説明版と混ぜないよう step を分ける（2026-12-05）
+  "lpw_view",
+  "lpw_cta",
 ] as const;
 
 export const FUNNEL_ENTRIES = [
@@ -42,6 +45,8 @@ export const FUNNEL_ENTRIES = [
   "from_qr",
   "from_ads",
   "from_story",
+  // X 等のシェアカード /s/<id> を人が開いた（middleware.ts が share_view に付け、/u/<slug>?from=share でログイン完了まで運ぶ）
+  "from_share",
   "none",
 ] as const;
 

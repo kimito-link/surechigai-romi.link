@@ -1,6 +1,6 @@
 /**
  * OGP クローラーだけ /u/<slug> と /s/<id> をメタHTMLへ内部 fetch する。
- * /u の人間はそのまま Expo SPA。/s の人間はアプリトップへ戻す。
+ * /u の人間はそのまま Expo SPA。/s の人間はカードを共有した人の /u/<slug>?from=share へ送る。
  *
  * 旧 Response.rewrite キャストは Edge で MIDDLEWARE_INVOCATION_FAILED になるため fetch で代用。
  */
@@ -25,7 +25,8 @@ async function trackShareView(
     await fetch(new URL("/api/trpc/funnel.track", url).toString(), {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ json: { step } }),
+      // /s のカードから来た人は entry=from_share（/u/<slug>?from=share でログイン完了まで運ぶ）
+      body: JSON.stringify({ json: step === "share_view" ? { step, entry: "from_share" } : { step } }),
       signal: AbortSignal.timeout(timeoutMs),
     });
   } catch {
@@ -45,10 +46,12 @@ export default async function middleware(request: Request): Promise<Response | u
       await trackShareView(url);
       // Response.redirect のヘッダは immutable なので、自前で組む。
       // ボット向けHTMLを人間に配らない。リダイレクト自体はキャッシュしない。
+      // 行き先は「カードを共有した人の /u/<slug>」（api/s/[id].ts の ?go=1 が引く。引けなければ /）。
+      // 2026-12-05: 以前は常に / で、誰の・どこのカードを見て来たかが消えていた。
       return new Response(null, {
         status: 302,
         headers: {
-          Location: new URL("/", url).toString(),
+          Location: new URL(`/api/s/${shareCard[1]}?go=1`, url).toString(),
           "Cache-Control": "private, no-store",
           Vary: "User-Agent",
         },
@@ -67,7 +70,10 @@ export default async function middleware(request: Request): Promise<Response | u
   if (!isBot) {
     // 課金ファネル: 公開ページを人間が開いた（2026-12-05）。年間ふり返りのシェア先はここ。
     // ページ表示を遅らせないよう待つのは最大 300ms
-    await trackShareView(url, "share_view_u", 300);
+    // /s のカードから送られてきた人（?from=share）は share_view で数え済みなので二重に数えない。
+    if (url.searchParams.get("from") !== "share") {
+      await trackShareView(url, "share_view_u", 300);
+    }
     return;
   }
 

@@ -20,7 +20,10 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://surechigai.kimito.link/lp/simple/" />
 <meta property="og:site_name" content="君斗りんくのすれ違ひ通信" />
-<meta property="og:image" content="https://surechigai.kimito.link/api/og?lat=35.65905&amp;lng=139.69872&amp;zoom=14&amp;area=%E6%B8%8B%E8%B0%B7%E5%8C%BA%E9%81%93%E7%8E%84%E5%9D%82%E4%BA%8C%E4%B8%81%E7%9B%AE&amp;pref=%E6%9D%B1%E4%BA%AC%E9%83%BD&amp;name=streamerfunch&amp;avatar=https%3A%2F%2Fsurechigai.kimito.link%2Flp%2Fbrand%2Favatar-sample.png" />
+<!-- og:image は本番 /api/og が描いた地図カードを JPEG に凍結したもの（同じデザイン・約250KB）。
+     /api/og を直接指すと 1.5MB・3〜4秒かかり、LINE のプレビューが出ない恐れがあった（2026-12-05）。
+     ★文字カードにしないこと（CLAUDE.md ディレクティブ 0.7）。差し替えるときも /api/og の地図カードから作る。 -->
+<meta property="og:image" content="https://surechigai.kimito.link/lp/img/og-lp-simple-shibuya.jpg" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta property="og:image:alt" content="地図全面にピンと「渋谷区道玄坂二丁目にいるよ」のラベルが載った地図カードの見本" />
@@ -562,6 +565,15 @@
   /* 登録まで流入元を追えるよう、はじめるボタンに ?from= を引き継ぐ（app/sign-in.tsx が受け取る。Cookie・ID なし） */
   if(entry!=="none"){var cs=document.querySelectorAll('a[data-track="cta"]');for(var i=0;i<cs.length;i++){var h=cs[i].getAttribute("href")||"";if(h.indexOf("/sign-in")>=0&&h.indexOf("from=")<0)cs[i].setAttribute("href",h+(h.indexOf("?")>=0?"&":"?")+"from="+m[1]);}}
   document.addEventListener("click",function(ev){var t=ev.target&&ev.target.closest&&ev.target.closest("[data-track]");if(t)send(t.getAttribute("data-track")==="store"?"lp_store":"lp_cta");},true);
+}catch(e){}})();
+
+/* LINE のアプリ内ブラウザで開かれたら、ログインへ進むボタンだけ外部ブラウザ（Safari/Chrome）で開かせる。
+   LINE 内ブラウザは X のログイン状態が別で、パスワード再入力や X アプリへの飛び出しで離脱しやすいため。
+   openExternalBrowser=1 は LINE 公式の URL パラメータ（developers.line.biz の LINE URL scheme）。 */
+(function(){try{
+  if(!/\bLine\//i.test(navigator.userAgent||""))return;
+  var as=document.querySelectorAll('a[href*="/sign-in"]');
+  for(var i=0;i<as.length;i++){var h=as[i].getAttribute("href")||"";if(h.indexOf("openExternalBrowser=")<0)as[i].setAttribute("href",h+(h.indexOf("?")>=0?"&":"?")+"openExternalBrowser=1");}
 }catch(e){}})();
 </script>
 <script src="../kimito-legal-footer.js" data-service-name="君斗りんくのすれ違ひ通信" data-terms="/terms/" data-privacy="/privacy/" data-support="/support/"></script>

@@ -28,3 +28,26 @@ describe("public/lp/simple の流入元許可語", () => {
     }
   });
 });
+
+describe("LP の LINE 内ブラウザ対策と世界観版の計測（2026-12-05）", () => {
+  const simple = readFileSync(join(__dirname, "..", "public", "lp", "simple", "index.html"), "utf8");
+  const world = readFileSync(join(__dirname, "..", "public", "lp", "index.html"), "utf8");
+
+  it("LINE 内ブラウザではログインへのボタンに openExternalBrowser=1 を付ける（説明版・世界観版）", () => {
+    for (const html of [simple, world]) {
+      expect(html).toContain("openExternalBrowser=1");
+      expect(html).toMatch(/\\bLine\\\//);
+    }
+  });
+
+  it("世界観版は lpw_view / lpw_cta で数え、許可語は FUNNEL_ENTRIES と揃う", () => {
+    expect(world).toContain('send("lpw_view")');
+    expect(world).toContain('send("lpw_cta")');
+    const match = /var ok=\{([^}]*)\}/.exec(world);
+    expect(match).not.toBeNull();
+    const entries: readonly string[] = FUNNEL_ENTRIES;
+    for (const w of (match?.[1] ?? "").split(",").map((p) => p.split(":")[0]?.trim() ?? "").filter(Boolean)) {
+      expect(entries).toContain(`from_${w}`);
+    }
+  });
+});
