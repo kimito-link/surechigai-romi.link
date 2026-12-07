@@ -899,15 +899,24 @@
       "canonicalSource": "__tests__/native-subpage-back.test.ts",
       "scopePaths": [
         "__tests__/premium-web-only.test.ts"
-        ]
-      },
-      {
+      ]
+    },
+    {
       "at": "2026-12-05T11:32:13.666Z",
       "responsibility": "guest-screen-no-fake-numbers-regression",
       "decision": "LOCAL",
       "canonicalSource": null,
       "scopePaths": [
         "__tests__/guest-screen-no-fake-numbers.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-07T08:12:07.229Z",
+      "responsibility": "no-load-failure-screen-for-review-regression",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/no-load-failure-screen-for-review.test.ts"
       ]
     }
   ]
