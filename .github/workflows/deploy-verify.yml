@@ -5,6 +5,26 @@ name: deploy-verify
 on:
   push:
     branches: [main]
+    # ★deploy-vercel.yml の push.paths と同じ一覧(デプロイしない push を照合すると必ず赤になる)。
+    #   2つの一覧がずれたら __tests__/deploy-paths-in-sync.test.ts が赤にする。
+    paths:
+      - "**"
+      - "!**/*.md"
+      - "public/**"
+      - "!docs/**"
+      - "!_docs/**"
+      - "!__tests__/**"
+      - "!tests/**"
+      - "!qa/**"
+      - "!store-assets/**"
+      - "!ios-screenshots/**"
+      - "!release-notes/**"
+      - "!.decision-receipts.json"
+      - "!features.json"
+      - "!.cursor/**"
+      - "!.manus/**"
+      - "!.github/**"
+      - ".github/workflows/deploy-vercel.yml"
 
 # 新しい push が来ても前回の verify はキャンセルしない(キャンセルすると "The operation was canceled" で終了してしまうため)
 # ただし、待機中のリクエストが複数ある場合、GitHub Actionsが自動的にキャンセルすることがある

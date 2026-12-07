@@ -4,6 +4,30 @@ on:
   push:
     branches:
       - main
+    # ★サイトの中身が変わらない push では本番を作り直さない(2026-12-08)。
+    #   Vercel の Git 連携は切ってある(vercel.json の git.deploymentEnabled:false)ので ignoreCommand は効かず、
+    #   ここが判定の唯一の場所。12/4〜12/7 の本番デプロイ 31 回のうち、検査・docs・ストア素材・iOS 審査メモ
+    #   だけの push でも毎回 vercel build（ビルド代）が走っていた。
+    #   書き方: '**' で全部拾い、サイトに入らない場所だけ ! で外す。迷う場所(scripts/ 等)は外さない(作る側)。
+    #   このファイル自身の変更は最後に戻す(デプロイの手順が変わったら必ず走らせる)。
+    paths:
+      - "**"
+      - "!**/*.md"
+      - "public/**"
+      - "!docs/**"
+      - "!_docs/**"
+      - "!__tests__/**"
+      - "!tests/**"
+      - "!qa/**"
+      - "!store-assets/**"
+      - "!ios-screenshots/**"
+      - "!release-notes/**"
+      - "!.decision-receipts.json"
+      - "!features.json"
+      - "!.cursor/**"
+      - "!.manus/**"
+      - "!.github/**"
+      - ".github/workflows/deploy-vercel.yml"
   workflow_dispatch:
     inputs:
       skip_checks:
