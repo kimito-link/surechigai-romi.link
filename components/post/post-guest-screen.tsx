@@ -168,18 +168,22 @@ function GuestLiveRankingSection({ isSplitLayout }: { isSplitLayout: boolean }) 
 }
 
 function GuestLiveRankingSectionLive({ isSplitLayout }: { isSplitLayout: boolean }) {
-  const { data } = trpc.zukan.activePrefectures.useQuery(undefined, {
+  const { data, isError } = trpc.zukan.activePrefectures.useQuery(undefined, {
     staleTime: 60_000,
     retry: 1,
   });
+  // ★取得に失敗したら「読み込み中…」のまま止めず、0件と同じ案内（最初の1人になろう）にする。
+  //   2026-12-07 iOS 1.0.2 が「Unable to load contents」(2.1(a)) で却下。読み込み中が消えない画面は失敗に見える。
   const topPrefectures = data
     ? [...data.prefectures].sort((a, b) => b.peopleCount - a.peopleCount).slice(0, 3)
-    : null;
+    : isError
+      ? []
+      : null;
   return (
     <GuestRankingBoardView
       isSplitLayout={isSplitLayout}
       topPrefectures={topPrefectures}
-      totalPeople={data ? data.totalPeople : null}
+      totalPeople={data ? data.totalPeople : isError ? 0 : null}
     />
   );
 }

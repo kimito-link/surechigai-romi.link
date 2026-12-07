@@ -73,30 +73,29 @@ export function RiverCameraSheet({ camera, onClose }: Props) {
             地図の中心から {formatDistance(camera.distanceM)}・{camera.kind === "cctv" ? "CCTV" : "簡易型"}カメラ
           </Text>
 
-          {camera.national ? (
+          {/* ★画像が読めないとき（配信元が日本の外や一部の回線からのアクセスを断る、メンテ中など）は
+              失敗の文言を見せず、自治体カメラと同じ案内に切り替える。
+              2026-12-07 iOS 1.0.2(build 571) が「Unable to load contents」(2.1(a)) で却下された。
+              cam.river.go.jp は日本の外からの取得を 403 で断るため、海外の審査員には失敗画面に見える。 */}
+          {camera.national && !imageFailed ? (
             <View style={styles.imageBlock}>
-              {imageFailed ? (
-                <View style={[styles.image, { maxHeight: imageMaxHeight, maxWidth: (imageMaxHeight * 4) / 3 }, styles.imageFallback]}>
-                  <MaterialIcons name="videocam" size={28} color={color.textMuted} />
-                  <Text style={styles.note}>画像を読み込めませんでした</Text>
-                </View>
-              ) : (
-                <Image
-                  source={{ uri: riverCameraImageUrl(camera.id) }}
-                  style={[styles.image, { maxHeight: imageMaxHeight, maxWidth: (imageMaxHeight * 4) / 3 }]}
-                  resizeMode="cover"
-                  onError={() => setImageFailed(true)}
-                  accessibilityLabel={`${camera.name}の現在の画像`}
-                  testID="river-camera-image"
-                />
-              )}
+              <Image
+                source={{ uri: riverCameraImageUrl(camera.id) }}
+                style={[styles.image, { maxHeight: imageMaxHeight, maxWidth: (imageMaxHeight * 4) / 3 }]}
+                resizeMode="cover"
+                onError={() => setImageFailed(true)}
+                accessibilityLabel={`${camera.name}の現在の画像`}
+                testID="river-camera-image"
+              />
               <Text style={styles.attribution} selectable>
                 {riverImageAttribution(camera)}
               </Text>
             </View>
           ) : (
-            <Text style={styles.note}>
-              自治体などが管理するカメラのため、画像は「川の防災情報」で見られます。
+            <Text style={styles.note} testID="river-camera-source-note">
+              {camera.national
+                ? "いまの画像は「川の防災情報」で見られます。"
+                : "自治体などが管理するカメラのため、画像は「川の防災情報」で見られます。"}
             </Text>
           )}
 
@@ -188,11 +187,6 @@ const styles = StyleSheet.create({
     aspectRatio: 4 / 3,
     borderRadius: borderRadius.md,
     backgroundColor: color.surfaceAlt,
-  },
-  imageFallback: {
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 4,
   },
   attribution: {
     color: color.textMuted,
