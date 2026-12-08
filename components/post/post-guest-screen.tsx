@@ -647,10 +647,10 @@ export function PostGuestScreen() {
             </View>
 
             <View style={[styles.xAdvantageGrid, isSplitLayout && styles.xAdvantageGridRow]}>
-              <View style={styles.xAdvantageCol}>
+              <View style={[styles.xAdvantageCol, isSplitLayout && styles.xAdvantageColSplit]}>
                 <OfudaShareCardPreview />
               </View>
-              <View style={styles.xAdvantageCol}>
+              <View style={[styles.xAdvantageCol, isSplitLayout && styles.xAdvantageColSplit]}>
                 {FOLLOWER_LOOP_STEPS.map((item) => (
                   <View key={item.step} style={styles.stepCard}>
                     <View style={styles.stepHeaderRow}>
@@ -1264,9 +1264,12 @@ const styles = StyleSheet.create({
     alignItems: "stretch",
   },
   xAdvantageCol: {
-    flex: 1,
     minWidth: 0,
     gap: 10,
+  },
+  /* 横2列のときだけ幅を分け合う。縦積み（スマホ）で flex:1 を付けると高さが潰れ、手順カードが外枠からはみ出していた */
+  xAdvantageColSplit: {
+    flex: 1,
   },
   ofudaCard: {
     flex: 1,
