@@ -103,22 +103,19 @@ const SHOWCASE_CHARACTERS: ShowcaseCharacter[] = [
 
 const FOLLOWER_LOOP_STEPS = [
   {
-    step: "STEP 1",
-    title: "推し活現場・聖地・街で1タップ記録",
-    desc: "ライブ会場やアニメ聖地、旅先で現在地を刻むだけ。生座標＋H3セルであなたの軌跡が正確に積み上がります。",
-    badge: "10秒で完了",
+    step: "1",
+    title: "ライブ会場・聖地・街でチェックイン",
+    desc: "ボタンを押すと、いる場所が正確な位置のまま地図に残ります。",
   },
   {
-    step: "STEP 2",
-    title: "30日タイムシフト＆𝕏絵札で同趣味と交差",
-    desc: "同じ場所を通った人にすれ違ひ封筒が届き、𝕏にシェアした「顔アイコン入り地図絵札」からも仲間が見つかります。",
-    badge: "すれ違ひ成立",
+    step: "2",
+    title: "同じ場所を通った人とすれ違ひ",
+    desc: "過去30日に同じあたりを通った人から封筒が届きます。𝕏 にシェアした地図カードからも、同じ場所に行った人が見つかります。",
   },
   {
-    step: "STEP 3",
-    title: "普段の𝕏と興味タグが見えるからフォロワーが増える",
-    desc: "取引履歴だけのアプリと違い、普段のポストや「#推し活 #聖地巡礼」が見えるから、気が合う人に安心フォローされます。",
-    badge: "𝕏 フォロワー増加",
+    step: "3",
+    title: "続きは 𝕏 で",
+    desc: "相手の普段のポストや「#推し活 #聖地巡礼」が見えるので、気が合う人をフォローできます。",
   },
 ] as const;
 
@@ -213,7 +210,7 @@ function GuestRankingBoardView({
           <View style={styles.sectionTitleWrap}>
             <View style={styles.sectionKickerRow}>
               <Text style={styles.sectionKickerText}>
-                ACTIVE TRAVELERS
+                いま歩いている人
               </Text>
               {totalPeople !== null ? (
                 <View style={styles.liveCountPill}>
@@ -640,7 +637,7 @@ export function PostGuestScreen() {
                 />
                 <View style={styles.sectionTitleWrap}>
                   <Text style={styles.sectionKickerText}>
-                    WHY X (TWITTER) INTEGRATION?
+                    𝕏 とのつながり
                   </Text>
                   <Text style={styles.sectionTitle}>
                     なぜ使うほど「同じ興味関心の 𝕏 フォロワー」が増えるのか？
@@ -659,9 +656,6 @@ export function PostGuestScreen() {
                     <View style={styles.stepHeaderRow}>
                       <View style={styles.stepNumPill}>
                         <Text style={styles.stepNumText}>{item.step}</Text>
-                      </View>
-                      <View style={styles.stepBadgePill}>
-                        <Text style={styles.stepBadgeText}>{item.badge}</Text>
                       </View>
                     </View>
                     <Text style={styles.stepTitleText}>{item.title}</Text>
@@ -684,10 +678,10 @@ export function PostGuestScreen() {
                 />
                 <View style={styles.sectionTitleWrap}>
                   <Text style={styles.sectionKickerText}>
-                    10-SECOND YUKKURI GUIDE
+                    3人のかんたん案内
                   </Text>
                   <Text style={styles.sectionTitle}>
-                    10秒でわかる！りんく・こん太・たぬ姉のすれ違ひ通信ガイド
+                    りんくたちが使い方を話します
                   </Text>
                 </View>
               </View>
@@ -1046,7 +1040,6 @@ const styles = StyleSheet.create({
     color: color.textMuted,
     fontSize: 12,
     fontWeight: "800",
-    letterSpacing: 0.8,
   },
   liveCountPill: {
     flexDirection: "row",
@@ -1381,7 +1374,7 @@ const styles = StyleSheet.create({
   },
   stepCard: {
     backgroundColor: "#F8FAFC",
-    borderRadius: 14,
+    borderRadius: 8,
     paddingHorizontal: 16,
     paddingVertical: 12,
     gap: 5,
@@ -1393,26 +1386,17 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   stepNumPill: {
-    paddingHorizontal: 9,
-    paddingVertical: 2,
-    borderRadius: 999,
-    backgroundColor: palette.gray900,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: palette.kimitoBlue,
   },
   stepNumText: {
     color: palette.white,
     fontSize: 12,
     fontWeight: "800",
-  },
-  stepBadgePill: {
-    paddingHorizontal: 9,
-    paddingVertical: 2,
-    borderRadius: 999,
-    backgroundColor: palette.white,
-  },
-  stepBadgeText: {
-    color: palette.kimitoBlue,
-    fontSize: 12,
-    fontWeight: "700",
   },
   stepTitleText: {
     color: color.textPrimary,
