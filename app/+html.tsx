@@ -24,7 +24,7 @@ export default function Root({ children }: PropsWithChildren) {
   const enableSpeedInsights = process.env.NODE_ENV === "production";
 
   return (
-    <html lang="ja" data-auth-boot="1" style={{ backgroundColor: BOOT.background }}>
+    <html lang="ja" style={{ backgroundColor: BOOT.background }}>
       <head>
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
@@ -271,7 +271,7 @@ export default function Root({ children }: PropsWithChildren) {
             touch-action: pan-y pinch-zoom;
           }
           #root { background-color: var(--color-background); min-height: 100%; max-width: 100%; overflow-x: clip; }
-          /* 起動画面は HTML の最初のバイトから出す（data-auth-boot は <html> に直書き）。
+          /* 起動画面はログイン中ヒントか PWA のとき、<head> 末尾のスクリプトが data-auth-boot を付けて出す（未ログインは出さない）。
              スクリプトで出し分けすると、決まるまでの1フレームが別の色になる。
              絵は data URI。外部の CDN も画像の取得も待たない（ロックダウンモードでも同じ）。
              解除は最初の実画面のあと1回だけフェード。スピナーは置かない。 */
@@ -319,12 +319,12 @@ export default function Root({ children }: PropsWithChildren) {
             #romi-boot-veil { transition: none; }
           }
         `}} />
-      </head>
-      <body>
         {/* ログイン中ヒントの判定（lib/clerk-public-routes.ts と同じ条件）。
-            起動画面自体は <html data-auth-boot> に最初から出ている。ここではヒントか
-            PWA standalone のとき属性を付け直し、6秒で外す（解除し忘れの保険）。
-            絵のフェードは lib/boot-veil.ts。 */}
+            ★2026-12-08 りんくさん決定（Core Web Vitals）: 起動画面はログイン中のヒントがあるか
+            PWA standalone のときだけ出す。未ログインの人には静的 HTML の中身を最初から見せる
+            （遅いスマホで約6秒ロゴだけが出ていた）。<head> の最後で同期実行するので、
+            <body> の最初の描画より前に属性が決まる（1フレームのちらつきは出ない）。
+            6秒で外すのは解除し忘れの保険。絵のフェードは lib/boot-veil.ts。 */}
         <script
           dangerouslySetInnerHTML={{
             /* ★2026-09-29: __client_uat（.kimito.link 共有Clerk cookie）チェックを追加。
@@ -343,8 +343,10 @@ export default function Root({ children }: PropsWithChildren) {
             __html: `(function(){try{var h=false;var re=/(?:^|;\\s*)__client_uat[^=]*=([^;]*)/g;var m;while((m=re.exec(document.cookie))){if(m[1]&&m[1]!=="0"){h=true;break}}var ls=window.localStorage;if(!h&&ls&&ls.getItem("manus-runtime-user-info")){h=true}else if(!h&&ls){var ig=${JSON.stringify(NON_SESSION_CLERK_STORAGE_KEYS)};for(var i=0;i<ls.length;i++){var k=ls.key(i);if(k&&k.toLowerCase().indexOf("clerk")!==-1&&ig.indexOf(k)===-1){h=true;break}}}if(!h&&document.cookie&&document.cookie.indexOf("__session=")!==-1){h=true}var pwa=false;try{pwa=(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||window.navigator.standalone===true}catch(e2){}if(h||pwa){document.documentElement.setAttribute("data-auth-boot","1")}window.setTimeout(function(){document.documentElement.removeAttribute("data-auth-boot");document.documentElement.removeAttribute("data-boot-leave")},6000)}catch(e){}})();`,
           }}
         />
+      </head>
+      <body>
         {/* 起動画面の実DOM。擬似要素は iOS の PWA で描かれないので、本物の要素で描く。
-            <html data-auth-boot> がある最初のバイトから見える。children より前。 */}
+            <html data-auth-boot> があるときだけ見える。children より前。 */}
         <div id="romi-boot-veil">
           <div className="romi-boot-art" aria-hidden="true" />
           <p className="romi-boot-sr">{BOOT.tagline}</p>

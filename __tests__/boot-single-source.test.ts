@@ -125,8 +125,13 @@ describe("起動は同じ絵を1枚出してから、短いフェードが1回",
     expect(entry).toContain("fade: true");
   });
 
-  it("Web は最初の HTML から起動画面を出し、スピナーは無い", () => {
-    expect(html).toMatch(/<html[^>]*data-auth-boot="1"/);
+  it("Web の起動画面はログイン中ヒント/PWA のときだけ <head> で付け、スピナーは無い", () => {
+    // 2026-12-08 りんくさん決定: 未ログインの人には起動画面を出さず、静的 HTML の中身を最初から見せる。
+    expect(html).not.toMatch(/<html[^>]*data-auth-boot="1"/);
+    const headEnd = html.indexOf("</head>");
+    const hint = html.indexOf('setAttribute("data-auth-boot","1")');
+    expect(hint).toBeGreaterThan(-1);
+    expect(hint).toBeLessThan(headEnd);
     expect(html).toContain("prefers-reduced-motion: reduce");
     expect(html).not.toContain("romi-boot-spinner");
     expect(html).toContain('background-image: url("${BOOT_SPLASH_DATA_URI}")');

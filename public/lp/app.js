@@ -55,33 +55,40 @@
       dots.forEach(function(d,i){ d.classList.toggle('on', i===si); });
     }
 
+    /* ★性能(2026-12-08 Core Web Vitals): render は毎フレーム呼ばれる。:root の CSS 変数や opacity を
+       同じ値で書き直すと、そのたびに文書全体のスタイル計算→直後の getBoundingClientRect で強制レイアウトが
+       走り、メインスレッドを占有していた(Lighthouse で Style & Layout 3.2 秒)。値が変わったときだけ書く。 */
+    var varCache={};
+    function setVar(n,v){ if(varCache[n]!==v){ varCache[n]=v; root.style.setProperty(n,v); } }
+    function setOp(el,v){ if(!el) return; v=String(v); if(el._opv!==v){ el._opv=v; el.style.opacity=v; } }
+    function addCls(el,c){ if(!el.classList.contains(c)) el.classList.add(c); }
     function render(p){
       /* 各季節の重みを目標へ滑らかに寄せる（フレームごとに緩和） */
       ['winter','spring','summer','autumn','clear'].forEach(function(k){
         var goal=(k===seasonTarget)?1:0;
         seasonW[k]+=(goal-seasonW[k])*0.08;
-        if(seasonW[k]<0.001) seasonW[k]=0;
+        if(Math.abs(goal-seasonW[k])<0.001) seasonW[k]=goal;
       });
       /* 空・光：目標季節のKFをそのまま使い、pでごく薄く前後フレームへ補間（質感ゆらぎ） */
       var k=KF[KFByScene[seasonTarget]] || KF[0];
       var kPrev=KF[Math.max(0,KFByScene[seasonTarget]-1)] || k;
       var tt=0.12; /* 前KFへの微かな寄せ（硬さを抜く） */
-      root.style.setProperty('--sky-top', mix(k._t,kPrev._t,tt));
-      root.style.setProperty('--sky-bottom', mix(k._b,kPrev._b,tt));
-      root.style.setProperty('--season-tint','rgba('+k.tint[0]+','+k.tint[1]+','+k.tint[2]+','+k.tintA+')');
-      root.style.setProperty('--fuji-opacity', k.fuji.toFixed(3));
-      root.style.setProperty('--fuji-clear', k.clear.toFixed(3));
-      root.style.setProperty('--kasumi', k.kasumi.toFixed(3));
-      root.style.setProperty('--blizzard', k.bliz.toFixed(3));
-      root.style.setProperty('--light-x', k.lx.toFixed(1)+'%');
-      root.style.setProperty('--light-spread', k.lsp.toFixed(1)+'%');
-      root.style.setProperty('--light-op', k.lop.toFixed(3));
-      root.style.setProperty('--light-color','rgba('+k.lc[0]+','+k.lc[1]+','+k.lc[2]+',.9)');
+      setVar('--sky-top', mix(k._t,kPrev._t,tt));
+      setVar('--sky-bottom', mix(k._b,kPrev._b,tt));
+      setVar('--season-tint','rgba('+k.tint[0]+','+k.tint[1]+','+k.tint[2]+','+k.tintA+')');
+      setVar('--fuji-opacity', k.fuji.toFixed(3));
+      setVar('--fuji-clear', k.clear.toFixed(3));
+      setVar('--kasumi', k.kasumi.toFixed(3));
+      setVar('--blizzard', k.bliz.toFixed(3));
+      setVar('--light-x', k.lx.toFixed(1)+'%');
+      setVar('--light-spread', k.lsp.toFixed(1)+'%');
+      setVar('--light-op', k.lop.toFixed(3));
+      setVar('--light-color','rgba('+k.lc[0]+','+k.lc[1]+','+k.lc[2]+',.9)');
 
       var wSnow=seasonW.winter, wSakura=seasonW.spring, wMomiji=seasonW.autumn, wNatsu=seasonW.summer, wYuki=seasonW.winter;
       if(wSnow>0.05) build('snow','snow'); if(wSakura>0.05) build('sakura','sakura'); if(wMomiji>0.05) build('momiji','momiji');
-      layers.snow.style.opacity=wSnow; layers.sakura.style.opacity=wSakura; layers.momiji.style.opacity=wMomiji;
-      els.kagerou.style.opacity=wNatsu*0.8;
+      setOp(layers.snow,+wSnow.toFixed(3)); setOp(layers.sakura,+wSakura.toFixed(3)); setOp(layers.momiji,+wMomiji.toFixed(3));
+      setOp(els.kagerou,+(wNatsu*0.8).toFixed(3));
       /* 夏：昼物も夜祭り物も、夏である限り両方しっかり出す。夜章では夜物を強調しつつ昼物も最低限残す。 */
       var sub=body.getAttribute('data-sub'); var night=(sub==='night');
       /* ===== 写真を主役にするため、季節ごとにベタ表示していたSVG装飾群は基本は隠す =====
@@ -89,9 +96,9 @@
          発火している要素(fxShow)は、その間だけ表示して動かす（魚跳ね・鹿威し・線香花火など）。 */
       [els.semi,els.furin,els.suika,els.kawa,els.tsuri,els.tanbo,els.ayu,els.suikawari,els.mato,
        els.nukegara,els.yataiA,els.yataiB,els.senko,els.hanabi,els.yakiimo,els.onsen].forEach(function(e){
-         if(!e) return; e.style.opacity = (e.dataset.fxShow==='1') ? 1 : 0;
+         if(!e) return; setOp(e, (e.dataset.fxShow==='1') ? 1 : 0);
        });
-      els.yuki.style.opacity=0;
+      setOp(els.yuki,0);
     }
     /* 演出のあいだだけ、その要素を表示する（render が尊重する）。durミリ秒後に隠す。 */
     function showFxEl(el, dur){ if(!el) return; el.dataset.fxShow='1';
@@ -134,9 +141,9 @@
 
       /* 章の見出し・暗幕・罫：章が画面に少しでも入ったら lead-in */
       storyEls.forEach(function(s){ var r=s.getBoundingClientRect();
-        if(r.top<vh*0.85 && r.bottom>vh*0.15) s.classList.add('lead-in');
+        if(r.top<vh*0.85 && r.bottom>vh*0.15) addCls(s,'lead-in');
       });
-      sasoEls.forEach(function(s){ var r=s.getBoundingClientRect(); if(r.top<vh*0.8 && r.bottom>0) s.classList.add('lit'); });
+      sasoEls.forEach(function(s){ var r=s.getBoundingClientRect(); if(r.top<vh*0.8 && r.bottom>0) addCls(s,'lit'); });
 
       /* 文：中心が画面中央±28%に入っていれば lit。中心が中央より上に抜けたら gone（薄く残る）。
          さらに「文ごとの情景」をここで適用する＝サウンドノベルの肝：
@@ -146,8 +153,8 @@
       var imgPick=null, imgPickDist=1e9, specialActive=null;
       phs.forEach(function(p){ var r=p.getBoundingClientRect(); var c=(r.top+r.bottom)/2;
         var inBand = (c>=bandTop && c<=bandBottom);
-        if(inBand){ p.classList.add('lit'); p.classList.remove('gone'); }
-        else if(c<bandTop){ if(p.classList.contains('lit')) p.classList.add('gone'); }
+        if(inBand){ addCls(p,'lit'); if(p.classList.contains('gone')) p.classList.remove('gone'); }
+        else if(c<bandTop){ if(p.classList.contains('lit')) addCls(p,'gone'); }
 
         /* 背景画像：中央(mid)に最も近い data-img 文を選ぶ。
            「中央より少しでも上に来た（読み始めた）」文まで候補にして、景色が文に先んじて出るように。 */
@@ -209,7 +216,13 @@
     }
 
     /* 季節重みのアニメ＋語りの送りを常時回す */
-    function tick(){ render(0); updateNarrative(); requestAnimationFrame(tick); }
+    /* 語りの送りは位置だけで決まるので、スクロール・画面サイズが変わったフレームだけ計算する。
+       画像の読み込みなどで位置がずれる場合に備え、止まっていても約0.3秒ごとに1回は見直す。 */
+    var lastY=null, lastH=0, lastW=0, idleFrames=0;
+    function tick(){ render(0);
+      var y=window.pageYOffset||document.documentElement.scrollTop||0, h=window.innerHeight, w=window.innerWidth;
+      if(y!==lastY || h!==lastH || w!==lastW || ++idleFrames>=20){ lastY=y; lastH=h; lastW=w; idleFrames=0; updateNarrative(); }
+      requestAnimationFrame(tick); }
 
     /* 一度きりの演出トリガー（章の data-trigger に対応） */
     function fireTrigger(tg){
