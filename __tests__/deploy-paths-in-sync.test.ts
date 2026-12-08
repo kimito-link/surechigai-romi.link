@@ -13,7 +13,7 @@ const load = (name: string) =>
 
 describe("deploy の push.paths", () => {
   const deploy = load("deploy-vercel.yml").on.push.paths as string[];
-  it("deploy-vercel.yml は全部拾ってから外し、自分自身の変更では必ず走る", () => {
+  it("deploy-vercel.yml は全部拾ってから外し、自分自身の変更では走る", () => {
     expect(deploy[0]).toBe("**");
     expect(deploy.at(-1)).toBe(".github/workflows/deploy-vercel.yml");
   });

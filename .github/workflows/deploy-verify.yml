@@ -5,7 +5,7 @@ name: deploy-verify
 on:
   push:
     branches: [main]
-    # ★deploy-vercel.yml の push.paths と同じ一覧(デプロイしない push を照合すると必ず赤になる)。
+    # ★deploy-vercel.yml の push.paths と同じ一覧(デプロイしない push を照合すると毎回赤になる)。
     #   2つの一覧がずれたら __tests__/deploy-paths-in-sync.test.ts が赤にする。
     paths:
       - "**"
