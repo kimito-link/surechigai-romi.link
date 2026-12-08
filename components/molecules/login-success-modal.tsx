@@ -1,24 +1,19 @@
 import MaterialIcons from "@/lib/icons/material-icons";
 import { color, palette } from "@/theme/tokens";
-import { Image } from "expo-image";
 import { useEffect, useState, useCallback } from "react";
-import { Animated, Modal, Text, Pressable, View, Platform } from "react-native";
+// expo-image は Web の Modal 内で描画されないことがあったので、ここは react-native の Image を使う
+import { Animated, Image, Modal, Text, Pressable, View, Platform } from "react-native";
 import * as Haptics from "expo-haptics";
 
-// キャラクター画像のURL
-const CHARACTER_IMAGES = {
-  rinku: "https://pbs.twimg.com/profile_images/1919057498083651584/rFPjWJiD_400x400.jpg",
-  rinkuIdol: "https://pbs.twimg.com/media/GrPNmKMbYAA0jyU?format=png&name=small",
-  konta: "https://pbs.twimg.com/profile_images/1919057498083651584/rFPjWJiD_400x400.jpg",
-  tanune: "https://pbs.twimg.com/profile_images/1919057498083651584/rFPjWJiD_400x400.jpg",
-};
+// りんくの絵はアプリ内の画像を使う（外部URLだと読み込めず空の丸になることがある）
+const AVATAR_RINKU = require("@/assets/images/characters/link/link-yukkuri-smile-mouth-open.png");
 
 // ログイン直後のひとこと。絵文字・グラデーション・紙吹雪は使わない（DESIGN.md「Anti-Slop」）。
 // 主役はりんくの絵と、次にやること1つ。
 const SUCCESS_PATTERNS = [
-  { id: "welcome", character: CHARACTER_IMAGES.rinkuIdol, message: "今日いる場所を地図に残そう" },
-  { id: "nearby", character: CHARACTER_IMAGES.rinkuIdol, message: "同じ場所を通った人がいるかも" },
-  { id: "zukan", character: CHARACTER_IMAGES.rinkuIdol, message: "出かけた先でチェックインすると、図鑑に印がつきます" },
+  { id: "welcome", character: AVATAR_RINKU, message: "今日いる場所を地図に残そう" },
+  { id: "nearby", character: AVATAR_RINKU, message: "同じ場所を通った人がいるかも" },
+  { id: "zukan", character: AVATAR_RINKU, message: "チェックインするたびに図鑑が埋まります" },
 ];
 
 interface LoginSuccessModalProps {
@@ -143,7 +138,7 @@ export function LoginSuccessModal({
               }}
             >
               <Image
-                source={{ uri: pattern.character }}
+                source={pattern.character}
                 style={{ width: 72, height: 72, borderRadius: 36, borderWidth: 2, borderColor: color.surface }}
               />
               {userProfileImage ? (
