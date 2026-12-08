@@ -1,9 +1,8 @@
 import MaterialIcons from "@/lib/icons/material-icons";
 import { color, palette } from "@/theme/tokens";
-import { LinearGradient } from "expo-linear-gradient";
 import { Image } from "expo-image";
 import { useEffect, useState, useCallback } from "react";
-import { Animated, Modal, Text, Pressable, View, Easing, Platform } from "react-native";
+import { Animated, Modal, Text, Pressable, View, Platform } from "react-native";
 import * as Haptics from "expo-haptics";
 
 // キャラクター画像のURL
@@ -14,40 +13,12 @@ const CHARACTER_IMAGES = {
   tanune: "https://pbs.twimg.com/profile_images/1919057498083651584/rFPjWJiD_400x400.jpg",
 };
 
-// ログイン成功時のメッセージパターン
+// ログイン直後のひとこと。絵文字・グラデーション・紙吹雪は使わない（DESIGN.md「Anti-Slop」）。
+// 主役はりんくの絵と、次にやること1つ。
 const SUCCESS_PATTERNS = [
-  {
-    id: "welcome",
-    character: CHARACTER_IMAGES.rinkuIdol,
-    title: "ログイン成功！🎉",
-    message: "おかえりなさい！\n今日の足あとを残そう",
-    emoji: "✨",
-    gradient: [color.accentPrimary, color.accentAlt] as [string, string],
-  },
-  {
-    id: "excited",
-    character: CHARACTER_IMAGES.rinkuIdol,
-    title: "やったー！🎊",
-    message: "ログインありがとう！\n同じ場所を通った人が待ってるかも",
-    emoji: "🌟",
-    gradient: [color.warning, color.accentPrimary] as [string, string],
-  },
-  {
-    id: "happy",
-    character: CHARACTER_IMAGES.rinkuIdol,
-    title: "ようこそ！😊",
-    message: "まずは近くの足あとを\n見てみよう",
-    emoji: "💖",
-    gradient: [color.accentAlt, color.cyan500] as [string, string],
-  },
-  {
-    id: "cheer",
-    character: CHARACTER_IMAGES.rinkuIdol,
-    title: "準備OK！💪",
-    message: "歩いて、図鑑を\n埋めよう",
-    emoji: "🔥",
-    gradient: [color.danger, color.warning] as [string, string],
-  },
+  { id: "welcome", character: CHARACTER_IMAGES.rinkuIdol, message: "今日いる場所を地図に残そう" },
+  { id: "nearby", character: CHARACTER_IMAGES.rinkuIdol, message: "同じ場所を通った人がいるかも" },
+  { id: "zukan", character: CHARACTER_IMAGES.rinkuIdol, message: "出かけた先でチェックインすると、図鑑に印がつきます" },
 ];
 
 interface LoginSuccessModalProps {
@@ -68,7 +39,6 @@ export function LoginSuccessModal({
   );
   const [scaleAnim] = useState(new Animated.Value(0));
   const [fadeAnim] = useState(new Animated.Value(0));
-  const [confettiAnim] = useState(new Animated.Value(0));
 
   const handleClose = useCallback(() => {
     if (Platform.OS !== "web") {
@@ -109,17 +79,6 @@ export function LoginSuccessModal({
         }),
       ]).start();
 
-      // 紙吹雪アニメーション
-      const confettiLoop = Animated.loop(
-        Animated.timing(confettiAnim, {
-          toValue: 1,
-          duration: 2000,
-          easing: Easing.linear,
-          useNativeDriver: true,
-        })
-      );
-      confettiLoop.start();
-
       // 3秒後に自動で閉じる
       const timer = setTimeout(() => {
         handleClose();
@@ -127,10 +86,9 @@ export function LoginSuccessModal({
 
       return () => {
         clearTimeout(timer);
-        confettiLoop.stop();
       };
     }
-  }, [confettiAnim, fadeAnim, handleClose, scaleAnim, visible]);
+  }, [fadeAnim, handleClose, scaleAnim, visible]);
 
   if (!visible) return null;
 
@@ -166,179 +124,81 @@ export function LoginSuccessModal({
           <View
             style={{
               backgroundColor: color.surface,
-              borderRadius: 24,
+              borderRadius: 8,
               overflow: "hidden",
               borderWidth: 1,
               borderColor: color.border,
             }}
           >
-            {/* グラデーションヘッダー */}
-            <LinearGradient
-              colors={pattern.gradient}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
+            {/* りんくとユーザーのアイコン */}
+            <View
               style={{
-                paddingVertical: 24,
+                backgroundColor: color.surfaceEmphasis,
+                paddingVertical: 20,
                 paddingHorizontal: 20,
+                flexDirection: "row",
                 alignItems: "center",
+                justifyContent: "center",
+                gap: 16,
               }}
             >
-              {/* 紙吹雪エフェクト */}
-              <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, overflow: "hidden" }}>
-                {[...Array(12)].map((_, i) => (
-                  <Animated.View
-                    key={i}
-                    style={{
-                      position: "absolute",
-                      left: `${(i * 8) + 4}%`,
-                      top: -20,
-                      transform: [
-                        {
-                          translateY: confettiAnim.interpolate({
-                            inputRange: [0, 1],
-                            outputRange: [0, 200],
-                          }),
-                        },
-                        {
-                          rotate: confettiAnim.interpolate({
-                            inputRange: [0, 1],
-                            outputRange: ["0deg", `${360 + i * 30}deg`],
-                          }),
-                        },
-                      ],
-                      opacity: confettiAnim.interpolate({
-                        inputRange: [0, 0.8, 1],
-                        outputRange: [1, 1, 0],
-                      }),
-                    }}
-                  >
-                    <Text style={{ fontSize: 16 }}>
-                      {["✨", "🎉", "⭐", "💖", "🌟", "🎊"][i % 6]}
-                    </Text>
-                  </Animated.View>
-                ))}
-              </View>
-
-              {/* キャラクターとユーザーアイコン */}
-              <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 16 }}>
-                {/* キャラクター */}
+              <Image
+                source={{ uri: pattern.character }}
+                style={{ width: 72, height: 72, borderRadius: 36, borderWidth: 2, borderColor: color.surface }}
+              />
+              {userProfileImage ? (
                 <Image
-                  source={{ uri: pattern.character }}
-                  style={{
-                    width: 80,
-                    height: 80,
-                    borderRadius: 40,
-                    borderWidth: 3,
-                    borderColor: color.textWhite,
-                  }}
+                  source={{ uri: userProfileImage }}
+                  style={{ width: 72, height: 72, borderRadius: 36, borderWidth: 2, borderColor: color.surface }}
                 />
-                
-                {/* ハートアイコン */}
+              ) : (
                 <View
                   style={{
-                    marginHorizontal: 8,
-                    backgroundColor: palette.white + "33",
-                    borderRadius: 20,
-                    padding: 8,
+                    width: 72,
+                    height: 72,
+                    borderRadius: 36,
+                    backgroundColor: color.surface,
+                    alignItems: "center",
+                    justifyContent: "center",
                   }}
                 >
-                  <MaterialIcons name="favorite" size={24} color={color.textWhite} />
+                  <MaterialIcons name="person" size={36} color={color.textMuted} />
                 </View>
-
-                {/* ユーザーアイコン */}
-                {userProfileImage ? (
-                  <Image
-                    source={{ uri: userProfileImage }}
-                    style={{
-                      width: 80,
-                      height: 80,
-                      borderRadius: 40,
-                      borderWidth: 3,
-                      borderColor: color.textWhite,
-                    }}
-                  />
-                ) : (
-                  <View
-                    style={{
-                      width: 80,
-                      height: 80,
-                      borderRadius: 40,
-                      backgroundColor: palette.white + "33",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      borderWidth: 3,
-                      borderColor: color.textWhite,
-                    }}
-                  >
-                    <MaterialIcons name="person" size={40} color={color.textWhite} />
-                  </View>
-                )}
-              </View>
-
-              {/* タイトル */}
-              <Text
-                style={{
-                  color: color.textWhite,
-                  fontSize: 24,
-                  fontWeight: "bold",
-                  textAlign: "center",
-                  textShadowColor: palette.black + "4D",
-                  textShadowOffset: { width: 0, height: 2 },
-                  textShadowRadius: 4,
-                }}
-              >
-                {pattern.title}
-              </Text>
-            </LinearGradient>
-
-            {/* メッセージ部分 */}
-            <View style={{ padding: 24, alignItems: "center" }}>
-              {/* ユーザー名 */}
-              {userName && (
-                <Text
-                  style={{
-                    color: color.accentPrimary,
-                    fontSize: 18,
-                    fontWeight: "bold",
-                    marginBottom: 8,
-                  }}
-                >
-                  {userName}さん
-                </Text>
               )}
+            </View>
 
-              {/* メッセージ */}
+            <View style={{ padding: 20, alignItems: "center" }}>
+              <Text style={{ color: color.textPrimary, fontSize: 20, fontWeight: "bold", marginBottom: 8 }}>
+                {userName ? `${userName}さん、ログインしました` : "ログインしました"}
+              </Text>
               <Text
                 style={{
-                  color: color.textPrimary,
-                  fontSize: 16,
+                  color: color.textSecondary,
+                  fontSize: 14,
                   textAlign: "center",
-                  lineHeight: 24,
+                  lineHeight: 22,
                   marginBottom: 20,
                 }}
               >
                 {pattern.message}
               </Text>
 
-              {/* 閉じるボタン */}
               <Pressable
                 onPress={handleClose}
+                accessibilityRole="button"
                 style={({ pressed }) => [
                   {
-                    flexDirection: "row",
+                    minHeight: 44,
+                    alignSelf: "stretch",
                     alignItems: "center",
-                    paddingVertical: 12,
-                    paddingHorizontal: 24,
-                    borderRadius: 24,
-                    backgroundColor: color.border,
+                    justifyContent: "center",
+                    borderRadius: 8,
+                    backgroundColor: color.accentPrimary,
                   },
-                  pressed && { opacity: 0.7, transform: [{ scale: 0.97 }] },
+                  pressed && { opacity: 0.85 },
                 ]}
               >
-                <Text style={{ color: color.textMuted, fontSize: 14 }}>
-                  タップして始める
-                </Text>
-                <MaterialIcons name="arrow-forward" size={18} color={color.textMuted} style={{ marginLeft: 8 }} />
+                <Text style={{ color: color.textOnAccent, fontSize: 15, fontWeight: "bold" }}>はじめる</Text>
               </Pressable>
             </View>
           </View>
