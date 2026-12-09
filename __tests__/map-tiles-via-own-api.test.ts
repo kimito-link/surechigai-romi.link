@@ -10,6 +10,8 @@ import { join, resolve } from "node:path";
 import { parseTileCoords, tileSources } from "../lib/map/tile-source";
 
 const ROOT = resolve(__dirname, "..");
+/** ソースの文字列検索用（URL の検証ではない）。ホスト名を1つの文字列で書くと CodeQL が URL 検証と誤認する */
+const OSM_TILE_HOST = ["tile", "openstreetmap", "org"].join(".");
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -24,7 +26,7 @@ describe("地図タイルの読み方", () => {
   it("画面のコード（app/components/hooks/lib）は tile.openstreetmap.org を直接読まない", () => {
     const files = ["app", "components", "hooks", "lib"].flatMap((d) => walk(join(ROOT, d)));
     const offenders = files.filter(
-      (f) => !f.endsWith("lib/map/tile-source.ts") && /tile\.openstreetmap\.org/.test(readFileSync(f, "utf8")),
+      (f) => !f.endsWith("lib/map/tile-source.ts") && readFileSync(f, "utf8").split(OSM_TILE_HOST).length > 1,
     );
     expect(offenders).toEqual([]);
   });
