@@ -24,7 +24,7 @@ describe("地図タイルの読み方", () => {
   it("画面のコード（app/components/hooks/lib）は tile.openstreetmap.org を直接読まない", () => {
     const files = ["app", "components", "hooks", "lib"].flatMap((d) => walk(join(ROOT, d)));
     const offenders = files.filter(
-      (f) => !f.endsWith("lib/map/tile-source.ts") && readFileSync(f, "utf8").includes("tile.openstreetmap.org"),
+      (f) => !f.endsWith("lib/map/tile-source.ts") && /tile\.openstreetmap\.org/.test(readFileSync(f, "utf8")),
     );
     expect(offenders).toEqual([]);
   });
