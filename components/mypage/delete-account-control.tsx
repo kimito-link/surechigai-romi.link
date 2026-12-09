@@ -10,7 +10,7 @@
  * - 実行後はサインアウトしてトップへ戻す
  */
 import React, { useState } from "react";
-import { View, Text, StyleSheet, Pressable, TextInput, Modal, ActivityIndicator } from "react-native";
+import { View, Text, StyleSheet, Pressable, Modal, ActivityIndicator } from "react-native";
 import { color } from "@/theme/tokens";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { trpc } from "@/lib/trpc";
@@ -19,16 +19,19 @@ import { useToast } from "@/components/atoms/toast";
 
 export function DeleteAccountControl({ onDeleted }: { onDeleted: () => void | Promise<void> }) {
   const [modalVisible, setModalVisible] = useState(false);
-  const [phrase, setPhrase] = useState("");
+  // ★確認は「取り消せないことを理解した」のチェックだけにする（日本語の入力を求めない）。
+  //   2026-12-09 iOS 1.0.2 が 5.1.1(v)「アプリ内に削除の導線が無い」で却下された。米国の審査員が
+  //   マイページ最下部の削除に気づけず、気づいても「削除する」と日本語で打つ必要があった。
+  const [understood, setUnderstood] = useState(false);
   const { showSuccess, showError } = useToast();
 
   const deleteAccount = trpc.settings.deleteAccount.useMutation();
-  const canSubmit = phrase.trim() === ACCOUNT_DELETION_CONFIRM_PHRASE && !deleteAccount.isPending;
+  const canSubmit = understood && !deleteAccount.isPending;
 
   const close = () => {
     if (deleteAccount.isPending) return;
     setModalVisible(false);
-    setPhrase("");
+    setUnderstood(false);
   };
 
   const handleDelete = async () => {
@@ -38,7 +41,7 @@ export function DeleteAccountControl({ onDeleted }: { onDeleted: () => void | Pr
         confirm: ACCOUNT_DELETION_CONFIRM_PHRASE,
       });
       setModalVisible(false);
-      setPhrase("");
+      setUnderstood(false);
       showSuccess(
         result.deletedLocations > 0
           ? `アカウントを削除しました（足あと${result.deletedLocations}件）`
@@ -56,12 +59,13 @@ export function DeleteAccountControl({ onDeleted }: { onDeleted: () => void | Pr
         onPress={() => setModalVisible(true)}
         style={({ pressed }) => [styles.menuItem, pressed && { opacity: 0.7 }]}
         accessibilityRole="button"
-        accessibilityLabel="アカウントを削除"
+        accessibilityLabel="アカウントを削除（Delete account）"
+        testID="delete-account-open"
       >
         <MaterialIcons name="delete-forever" size={20} color={color.danger} style={{ marginRight: 12 }} />
         <View style={{ flex: 1 }}>
-          <Text style={[styles.menuItemText, { color: color.danger }]}>アカウントを削除</Text>
-          <Text style={styles.menuItemSub}>足あと・すれ違いの記録がすべて消えます</Text>
+          <Text style={[styles.menuItemText, { color: color.danger }]}>アカウントを削除（Delete account）</Text>
+          <Text style={styles.menuItemSub}>足あと・すれ違いの記録がすべて消えます。この画面の中だけで削除できます</Text>
         </View>
       </Pressable>
 
@@ -87,19 +91,23 @@ export function DeleteAccountControl({ onDeleted }: { onDeleted: () => void | Pr
               これまでの記録は戻りません。
             </Text>
 
-            <Text style={styles.confirmLabel}>
-              削除するには「{ACCOUNT_DELETION_CONFIRM_PHRASE}」と入力してください
-            </Text>
-            <TextInput
-              value={phrase}
-              onChangeText={setPhrase}
-              placeholder={ACCOUNT_DELETION_CONFIRM_PHRASE}
-              placeholderTextColor={color.textHint}
-              style={styles.input}
-              autoCapitalize="none"
-              autoCorrect={false}
-              editable={!deleteAccount.isPending}
-            />
+            <Pressable
+              onPress={() => setUnderstood((v) => !v)}
+              disabled={deleteAccount.isPending}
+              style={({ pressed }) => [styles.checkRow, pressed && { opacity: 0.7 }]}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: understood }}
+              accessibilityLabel="取り消せないことを理解しました（I understand this cannot be undone）"
+              testID="delete-account-understood"
+            >
+              <MaterialIcons
+                name={understood ? "check-box" : "check-box-outline-blank"}
+                size={24}
+                color={understood ? color.danger : color.textMuted}
+                style={{ marginRight: 10 }}
+              />
+              <Text style={styles.confirmLabel}>取り消せないことを理解しました{"\n"}I understand this cannot be undone</Text>
+            </Pressable>
 
             <View style={styles.actions}>
               <Pressable
@@ -116,6 +124,7 @@ export function DeleteAccountControl({ onDeleted }: { onDeleted: () => void | Pr
               </Pressable>
               <Pressable
                 onPress={() => void handleDelete()}
+                testID="delete-account-confirm"
                 disabled={!canSubmit}
                 style={({ pressed }) => [
                   styles.button,
@@ -127,7 +136,7 @@ export function DeleteAccountControl({ onDeleted }: { onDeleted: () => void | Pr
                 {deleteAccount.isPending ? (
                   <ActivityIndicator size="small" color={color.textWhite} />
                 ) : (
-                  <Text style={styles.deleteText}>削除する</Text>
+                  <Text style={styles.deleteText}>削除する（Delete）</Text>
                 )}
               </Pressable>
             </View>
@@ -191,23 +200,18 @@ const styles = StyleSheet.create({
     color: color.textMuted,
     marginTop: 12,
   },
+  checkRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 18,
+    minHeight: 44,
+  },
   confirmLabel: {
+    flex: 1,
     fontSize: 13,
     fontWeight: "700",
+    lineHeight: 19,
     color: color.textPrimary,
-    marginTop: 18,
-    marginBottom: 8,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: color.border,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    // iOS は 16px 未満の入力でページを自動拡大する（画面が壊れて見える）
-    fontSize: 16,
-    color: color.textPrimary,
-    backgroundColor: color.surfaceAlt,
   },
   actions: {
     flexDirection: "row",

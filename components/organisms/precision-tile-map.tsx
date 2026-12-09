@@ -37,6 +37,7 @@ import {
   type MapRect,
 } from "@/components/map/river-camera-pins";
 import { RIVER_MAP_ATTRIBUTION_SHORT, type RiverCameraNear } from "@/lib/live-camera/river-camera";
+import { tileUrl, TILE_ATTRIBUTION } from "@/lib/map/tile-url";
 
 export {
   TILE_SIZE,
@@ -88,7 +89,7 @@ export function getVisibleTiles(
       const wrappedX = ((x % tileCount) + tileCount) % tileCount;
       tiles.push({
         key: `${x}:${y}`,
-        url: `https://tile.openstreetmap.org/${zoom}/${wrappedX}/${y}.png`,
+        url: tileUrl(zoom, wrappedX, y),
         left: x * TILE_SIZE - topLeft.x,
         top: y * TILE_SIZE - topLeft.y,
       });
@@ -510,7 +511,7 @@ const MAX_ZOOM = 19;
       ) : null}
 
       <Text pointerEvents="none" style={styles.mapAttribution}>
-        © OpenStreetMap contributors
+        {TILE_ATTRIBUTION}
         {cameras && cameras.length > 0 ? `
 ${RIVER_MAP_ATTRIBUTION_SHORT}` : ""}
       </Text>
