@@ -24,6 +24,7 @@ import { MARKETING_URL } from "@/lib/site-urls";
 import { openExternalUrl } from "@/lib/navigation/external-links";
 import { useTabBarInset } from "@/hooks/use-tab-bar-inset";
 import { KimitoLoginCta } from "@/components/molecules/kimito-login-cta";
+import { PressableProbe } from "@/components/post/pressable-probe";
 import { AppDownloadCta } from "@/components/molecules/app-download-cta";
 import { SIGN_IN_AUTO_X_HREF } from "@/lib/clerk-route";
 import { RadarGuestPreview } from "@/components/organisms/one-tap-guest-previews";
@@ -573,6 +574,7 @@ export function PostGuestScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
+        <PressableProbe />
         {/* ファーストビュー: レーダー上の顔アイコン ＋ 1タップXログイン */}
         {isSplitLayout ? (
           <View style={[styles.splitContainer, { minHeight: Math.min(540, availableHeight - 40) }]}>
