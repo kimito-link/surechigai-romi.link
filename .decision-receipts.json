@@ -927,6 +927,35 @@
       "scopePaths": [
         "__tests__/review-notes-limits.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-09T09:22:05.580Z",
+      "responsibility": "map-tiles-via-own-api-regression",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/map-tiles-via-own-api.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-09T09:22:05.605Z",
+      "responsibility": "account-deletion-findable-regression",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/account-deletion-findable.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-09T09:22:05.632Z",
+      "responsibility": "map-tile-source",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "lib/map/tile-source.ts",
+        "lib/map/tile-url.ts",
+        "api/tile.ts"
+      ]
     }
   ]
 }

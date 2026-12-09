@@ -16,16 +16,16 @@ GUIDELINE 1.2 (user-generated content)
 - Report: open a received envelope and tap "通報" (Report), then choose a reason. We review reports within 24 hours. Accounts reported by three different users are suspended automatically.
 
 GUIDELINE 5.1.1(iv) (location permission)
-The explanation screen shown before the system location prompt has a single "次へ" (Next) button. The user always proceeds to the iOS permission dialog and decides there.
+The screen before the iOS location prompt has one "次へ" (Next) button; the user decides in the iOS dialog.
 
 GUIDELINE 2.1(b) / 3.1.2(c) (In-App Purchase)
-The iOS app no longer contains any premium plan, subscription or In-App Purchase, and no screen refers to one. The app is free to use.
+The iOS app has no premium plan, subscription or In-App Purchase. It is free.
 
 GUIDELINE 4 (iPad)
-The app is iPhone-only (not built for iPad) and runs in iPhone compatibility mode on iPad. We checked every screen in that mode.
+The app is iPhone-only and runs in iPhone compatibility mode on iPad.
 
 ACCOUNT DELETION (5.1.1(v))
-Users can delete their account in My Page or at https://surechigai.kimito.link/deletion.
+In the app, no website needed: sign in > tap "マイページ" (My Page, last tab) > the "アカウント（Account）" box near the top > "アカウントを削除（Delete account）" > check "I understand this cannot be undone" > "削除する（Delete）". All data is deleted at once and the user is signed out.
 
 NEW IN THIS VERSION (all posting happens on X, not in the app)
 After a check-in, the check-in screen offers three new helpers. None of them adds an in-app posting, chat or messaging feature:
@@ -33,5 +33,5 @@ After a check-in, the check-in screen offers three new helpers. None of them add
 - "ほかにも近くを探す" (Find more nearby): opens Google Maps searches for phone charging, coin lockers, ATMs, gas stations, parking and nursing rooms near the check-in place. No data is stored.
 - "ご近所でやりとり" (Neighborhood give / look for / help): opens an X post draft with the hashtag #すれ違ひジモト, or an X search for nearby posts. The draft states that no money or rewards are exchanged and that we do not mediate. Users judge each other by their X profiles, and can report/block on X. The in-app Terms of Use prohibit using it for illegal or dangerous items and for paid requests, and state that we do not mediate or handle any payment or hand-over.
 
-RIVER CAMERAS (Japan only)
-Camera images come from Japan's government site (cam.river.go.jp), which may refuse access from outside Japan. The app then shows a link to the official page instead.
+MAPS
+Map tiles now come from our own server, so the map tabs load worldwide. River camera images come from a Japanese government site that may refuse access from outside Japan; the app then shows a link to the official page.

@@ -275,6 +275,15 @@ export function MypageScreenView(props: MypageScreenViewProps) {
             統計の直後＝「自分の記録を見終えた」区切りに置く。 */}
         <SponsorSlot slot="mypage_stats" />
 
+        {/* アカウント（常に見える）: アカウント削除の入口。
+            ★2026-12-09 iOS 1.0.2 が 5.1.1(v)「アプリ内に削除の導線が無い」で却下された。
+              以前はマイページ最下部のログアウトの下にあり、審査員が見つけられなかった。
+              折りたたみの中に入れず、統計のすぐ下に置く（「ぱっと見て分からない機能は無いのと同じ」）。 */}
+        <View style={styles.section} testID="mypage-account-section">
+          <Text style={styles.sectionTitle}>アカウント（Account）</Text>
+          <DeleteAccountControl onDeleted={handleLogout} />
+        </View>
+
         {/* 設定（折りたたみ） */}
         <View style={styles.section}>
           <Pressable
@@ -611,8 +620,7 @@ export function MypageScreenView(props: MypageScreenViewProps) {
             <Text style={[styles.menuItemText, { color: color.danger }]}>ログアウト</Text>
           </Pressable>
 
-          {/* アカウント削除（App Store Guideline 5.1.1(v) が要求するアプリ内削除導線） */}
-          <DeleteAccountControl onDeleted={handleLogout} />
+          {/* アカウント削除は上の「アカウント」欄に移した（折りたたみの外・すぐ見える場所。5.1.1(v)） */}
         </View>
 
         {/* リーガルリンク */}
