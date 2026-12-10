@@ -2107,6 +2107,95 @@ export async function getShareInfoBySlug(
   };
 }
 
+/** X に貼られた /u/<slug>?v=<recordedAt> が指す足あと1件の状態 */
+export type SharedFootprintLookup =
+  | {
+      status: "found";
+      area: string | null;
+      prefecture: string | null;
+      address: string | null;
+      lat: number;
+      lng: number;
+      recordedAt: Date;
+    }
+  /** 本人が消した・非公開にした・アカウント停止・位置の一時停止中。OGP に出さない */
+  | { status: "hidden" }
+  /** その時刻の足あとが無い（v が記録時刻でない古い URL など）。URL の地点ヒントを使う */
+  | { status: "missing" };
+
+/**
+ * シェアした時点の足あと（recordedAt = v）を引く。2026-12-10。
+ *
+ * 以前の OGP は「URL の地点より新しい足あとがあれば最新の場所」を出していたため、
+ * 8月の茅野市のポストが、本人が後で行った西麻布や諏訪市のカードに化けていた。
+ * 古いポストはその時の場所のまま出す（正確な足あとを後でたどれることが価値）。
+ * 正確な座標・詳しい住所は DB の行から取り、本人が消した足あとは出さない。
+ */
+export async function getSharedFootprintAt(
+  db: DB,
+  slug: string,
+  recordedAt: Date,
+): Promise<SharedFootprintLookup> {
+  if (!Number.isFinite(recordedAt.getTime())) return { status: "missing" };
+  const userRows = await db
+    .select({ id: users.id, isSuspended: users.isSuspended })
+    .from(users)
+    .where(eq(users.shareSlug, slug))
+    .limit(1);
+  const u = userRows[0];
+  if (!u) return { status: "missing" };
+  if (u.isSuspended) return { status: "hidden" };
+
+  const settingsRows = await db
+    .select({ locationPausedUntil: userSettings.locationPausedUntil })
+    .from(userSettings)
+    .where(eq(userSettings.userId, u.id))
+    .limit(1);
+  const pausedUntil = settingsRows[0]?.locationPausedUntil;
+  if (pausedUntil && pausedUntil.getTime() > Date.now()) return { status: "hidden" };
+
+  // v はミリ秒。DB の timestamp 精度差を吸収するため ±1 秒で探す
+  const from = new Date(recordedAt.getTime() - 1000);
+  const to = new Date(recordedAt.getTime() + 1000);
+  const rows = await db
+    .select({
+      lat: locations.lat,
+      lng: locations.lng,
+      municipality: locations.municipality,
+      prefecture: locations.prefecture,
+      address: locations.address,
+      recordedAt: locations.recordedAt,
+      visibility: locations.visibility,
+      deletedAt: locations.deletedAt,
+    })
+    .from(locations)
+    .where(
+      and(
+        eq(locations.userId, u.id),
+        gte(locations.recordedAt, from),
+        lte(locations.recordedAt, to),
+      ),
+    )
+    .limit(5);
+  if (rows.length === 0) return { status: "missing" };
+  const target = recordedAt.getTime();
+  const row = [...rows].sort(
+    (a, b) =>
+      Math.abs(a.recordedAt.getTime() - target) - Math.abs(b.recordedAt.getTime() - target),
+  )[0];
+  if (row.deletedAt || !isLocationVisibleToOthers(row.visibility)) return { status: "hidden" };
+  if (row.lat == null || row.lng == null) return { status: "missing" };
+  return {
+    status: "found",
+    area: row.municipality,
+    prefecture: row.prefecture,
+    address: row.address,
+    lat: row.lat,
+    lng: row.lng,
+    recordedAt: row.recordedAt,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // sweep: 48h超 locations 削除
 // ---------------------------------------------------------------------------

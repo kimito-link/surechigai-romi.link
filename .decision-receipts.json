@@ -958,6 +958,24 @@
       ]
     },
     {
+      "at": "2026-12-10T00:11:29.527Z",
+      "responsibility": "frozen-u-ogp-map-card",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "lib/ogp/frozen-og-card.ts"
+      ]
+    },
+    {
+      "at": "2026-12-10T00:11:29.563Z",
+      "responsibility": "frozen-u-ogp-map-card-regression",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/frozen-og-card.test.ts"
+      ]
+    },
+    {
       "at": "2026-12-10T00:05:41.334Z",
       "responsibility": "zukan-creator-search",
       "decision": "REUSE",

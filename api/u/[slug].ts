@@ -6,10 +6,23 @@
  * - og:image は slug が座標解決できれば /api/og?... を直接指す（1ホップ・軽量 PNG）。
  *   解決できない場合は静的 /og-default.png にフォールバック（外部fetch依存を排除・2026-07-13）。
  * - 人間のブラウザは Expo SPA の /u/<slug> 地図画面へ（middleware は bot のみ rewrite）。
+ *
+ * 2026-12-10（古いポストの画像が X で「画像なし」になっていた件）:
+ * - ?v=<記録時刻> 付きの URL は、その時の足あと（DB の行）で描く。以前は最新地点に化けていた。
+ * - og:image は ?img=1（下の serveFrozenMapCard）。/api/og の地図を一度描いたら Blob に凍結し、
+ *   X が数日おきに取り直しても描画を待たせない（Cloudflare 実測: 未キャッシュの描画 2.7〜5.4 秒で X が 499 切断）。
  */
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { getDb } from "../../server/db/connection.js";
-import { getShareInfoBySlug } from "../../modules/encounter/db/queries.js";
+import { getShareInfoBySlug, getSharedFootprintAt } from "../../modules/encounter/db/queries.js";
+import { compressPng } from "../../lib/ogp/render-share-card-image.js";
+import {
+  frozenOgCardPath,
+  frozenOgCardUrl,
+  ogUrlFromFrozenQuery,
+  readFrozenOgCard,
+  writeFrozenOgCard,
+} from "../../lib/ogp/frozen-og-card.js";
 import {
   buildOgRedirectImageTarget,
   parseShareLocationFromQuery,
@@ -33,9 +46,81 @@ function escUrlAttr(url: string): string {
   return url.replace(/"/g, "&quot;");
 }
 
+const OG_RENDER_TIMEOUT_MS = 9_000;
+const FROZEN_CACHE = "public, max-age=31536000, s-maxage=31536000, immutable";
+
+/**
+ * og:image の実体。凍結済みならそれを返し、無ければ /api/og を描いて JPEG にし、返してから凍結する。
+ * 見た目は /api/og と同じ（CLAUDE.md ディレクティブ 0.7）。夜景（紺）に落ちた画像は凍結しない。
+ */
+async function serveFrozenMapCard(req: VercelRequest, res: VercelResponse): Promise<void> {
+  const ogRaw = req.query.og;
+  const ogUrl = ogUrlFromFrozenQuery(Array.isArray(ogRaw) ? ogRaw[0] : ogRaw);
+  if (!ogUrl) {
+    res.setHeader("Cache-Control", "public, max-age=60");
+    res.redirect(302, `${APP_ORIGIN}/og-default.png`);
+    return;
+  }
+  const path = frozenOgCardPath(ogUrl);
+  const frozen = await readFrozenOgCard(path);
+  if (frozen) {
+    res.setHeader("Content-Type", "image/jpeg");
+    res.setHeader("Cache-Control", FROZEN_CACHE);
+    res.status(200).send(frozen);
+    return;
+  }
+
+  let png: Uint8Array | null = null;
+  let hasMap = false;
+  try {
+    const r = await fetch(ogUrl, {
+      headers: {
+        Accept: "image/png,image/*",
+        "User-Agent": "surechigai-og-freezer/1.0 (+https://surechigai.kimito.link)",
+      },
+      signal: AbortSignal.timeout(OG_RENDER_TIMEOUT_MS),
+    });
+    if (r.ok && (r.headers.get("content-type") ?? "").startsWith("image/")) {
+      png = new Uint8Array(await r.arrayBuffer());
+      hasMap = r.headers.get("x-og-map") === "1";
+    }
+  } catch {
+    png = null;
+  }
+  if (!png || png.byteLength === 0) {
+    res.setHeader("Cache-Control", "public, max-age=60");
+    res.redirect(302, ogUrl);
+    return;
+  }
+  if (!hasMap) {
+    // 地図が取れず夜景に落ちた。凍結せず短く返し、次の取得で描き直させる
+    res.setHeader("Content-Type", "image/png");
+    res.setHeader("Cache-Control", "public, max-age=60, s-maxage=60");
+    res.status(200).send(Buffer.from(png));
+    return;
+  }
+  const jpeg = await compressPng(png).catch(() => null);
+  if (!jpeg) {
+    res.setHeader("Content-Type", "image/png");
+    res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=86400");
+    res.status(200).send(Buffer.from(png));
+    return;
+  }
+  res.setHeader("Content-Type", jpeg.contentType);
+  res.setHeader("Cache-Control", FROZEN_CACHE);
+  res.status(200).send(Buffer.from(jpeg.body));
+  // 返した後に凍結（失敗しても次回また描くだけ）
+  await writeFrozenOgCard(path, jpeg);
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const slugParam = req.query.slug;
   const slug = Array.isArray(slugParam) ? slugParam[0] : slugParam;
+
+  if (req.query.img != null) {
+    await serveFrozenMapCard(req, res);
+    return;
+  }
 
   let title = "君斗りんくのすれ違ひ通信｜キミの現在地を刻む";
   let description =
@@ -47,7 +132,26 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const db = await getDb();
       if (db) {
         const info = await getShareInfoBySlug(db, slug, undefined, { ogpContext: true });
-        const queryHint = parseShareLocationFromQuery(req.query);
+        let queryHint = parseShareLocationFromQuery(req.query);
+        // ポストした時の足あとを DB から引く（正確な座標・詳しい住所）。本人が消したものは出さない
+        let footprintHidden = false;
+        if (queryHint?.recordedAt) {
+          const fp = await getSharedFootprintAt(db, slug, queryHint.recordedAt);
+          if (fp.status === "found") {
+            queryHint = {
+              area: fp.area,
+              prefecture: fp.prefecture,
+              address: fp.address,
+              lat: fp.lat,
+              lng: fp.lng,
+              hasLocation: true,
+              zoom: queryHint.zoom,
+              recordedAt: fp.recordedAt,
+            };
+          } else if (fp.status === "hidden") {
+            footprintHidden = true;
+          }
+        }
         const infoLocation: ShareLocationInfo | null = info
           ? {
               area: info.area,
@@ -60,7 +164,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               recordedAt: info.recordedAt,
             }
           : null;
-        resolvedLocation = preferExplicitShareLocation(infoLocation, queryHint);
+        resolvedLocation = footprintHidden
+          ? infoLocation
+          : preferExplicitShareLocation(infoLocation, queryHint);
 
         if (info || resolvedLocation) {
           const who = info?.username ? `@${info.username}` : info?.name ?? "この人";
@@ -84,7 +190,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const versionFromQuery =
     vHint != null && Number.isFinite(Number(vHint)) ? new Date(Number(vHint)) : null;
 
-  const ogImage =
+  const ogMapUrl =
     slug && /^[A-Za-z0-9]{1,16}$/.test(slug)
       ? buildOgRedirectImageTarget({
           origin: APP_ORIGIN,
@@ -100,9 +206,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             versionFromQuery?.getTime() ??
             Date.now(),
         })
-      : `${APP_ORIGIN}/og-default.png`;
+      : null;
+  const hasMapImage = !!ogMapUrl && !!resolvedLocation?.hasLocation;
+  const ogImage = !ogMapUrl
+    ? `${APP_ORIGIN}/og-default.png`
+    : hasMapImage && slug
+      ? frozenOgCardUrl(slug, ogMapUrl)
+      : ogMapUrl;
+  const ogImageType = hasMapImage ? "image/jpeg" : "image/png";
   const pageUrl = slug ? `${APP_ORIGIN}/u/${slug}` : APP_ORIGIN;
-  const imageAlt = title.replace(/｜.*$/, "").trim();
+  // 正規表現にしない（CodeQL: 「｜」が多数並ぶ入力で遅くなる指摘）
+  const barAt = title.indexOf("｜");
+  const imageAlt = (barAt >= 0 ? title.slice(0, barAt) : title).trim();
 
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader(
@@ -126,7 +241,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 <meta property="og:image:secure_url" content="${escUrlAttr(ogImage)}" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:type" content="image/png" />
+<meta property="og:image:type" content="${ogImageType}" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="${escHtml(title)}" />
 <meta name="twitter:description" content="${escHtml(description)}" />

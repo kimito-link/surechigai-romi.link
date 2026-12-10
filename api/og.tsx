@@ -113,7 +113,10 @@ function toBase64(buf: ArrayBuffer): string {
 const TILE = 256;
 const TILE_UA =
   "surechigai-romi-og/1.0 (+https://surechigai.kimito.link; contact@surechigai-romi.link)";
-const TILE_LOAD_TIMEOUT_MS = 1500;
+// 1.5 秒では、OSM のキャッシュに無い場所（初めての土地）だと間に合わず夜景（紺）に落ちていた
+// （2026-12-10 岡谷市 /s/Q9VswXtd5Thn、本番実測: 1回目 6.4 秒で夜景、2回目以降 2 秒で地図）。
+// X の取得は凍結済み画像（/api/s/<id>?img=1・/api/u/<slug>?img=1）に向くので、ここは待ってよい。
+const TILE_LOAD_TIMEOUT_MS = 4000;
 const OGP_MAX_ZOOM = 14;
 const FONT_LOAD_TIMEOUT_MS = 1800;
 
@@ -781,7 +784,16 @@ async function renderOgImage(req: Request, options?: { gradientOnly?: boolean })
       ? fonts.map((f) => ({ name: f.name, data: f.data, style: f.style, weight: f.weight }))
       : undefined,
     headers: {
-      "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800",
+      // 座標があるのに地図が取れず夜景に落ちた画像は長く残さない（2026-12-10）。
+      // CDN に1日残ると、その間に来た X の取得が全部「紺の画像」になる。次の取得で描き直させる。
+      // ★キーは小文字。@vercel/og の既定 "cache-control: public, immutable, max-age=31536000" を
+      //   上書きするため（"Cache-Control" だと両方が連結され、夜景も1年 immutable になっていた）。
+      "cache-control":
+        hasCoord && isNightScene
+          ? "public, max-age=60, s-maxage=60"
+          : "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800",
+      // 地図を描けたか。凍結する側（lib/ogp/render-share-card-image.ts）が夜景を保存しないための印
+      "x-og-map": hasCoord && !isNightScene ? "1" : "0",
     },
   });
 }

@@ -19,7 +19,7 @@ const HEIGHT = 630;
 /** /api/og はキャッシュが無いと 2〜5 秒かかる（2026-11-14 / 12-01 実測）。押した時点で作るときの上限。 */
 const MAP_FETCH_TIMEOUT_MS = 5500;
 
-async function compressPng(png: Uint8Array): Promise<ShareCardImage | null> {
+export async function compressPng(png: Uint8Array): Promise<ShareCardImage | null> {
   let quality = 72;
   let jpeg = await sharp(png).jpeg({ quality, mozjpeg: true }).toBuffer();
   while (jpeg.length > SHARE_CARD_MAX_IMAGE_BYTES && quality > 35) {
@@ -37,24 +37,36 @@ export async function fetchMapCardImage(
   timeoutMs = MAP_FETCH_TIMEOUT_MS,
 ): Promise<ShareCardImage | null> {
   if (!url.startsWith("https://")) return null;
-  try {
-    const res = await fetchImpl(url, {
-      headers: {
-        Accept: "image/png,image/*",
-        "User-Agent": "surechigai-share-card/1.0 (+https://surechigai.kimito.link)",
-      },
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    if (!res.ok) return null;
-    if (!(res.headers.get("content-type") ?? "").startsWith("image/")) return null;
-    const body = new Uint8Array(await res.arrayBuffer());
-    if (body.byteLength === 0) return null;
-    const meta = await sharp(body).metadata();
-    if (meta.width !== WIDTH || meta.height !== HEIGHT) return null;
-    return await compressPng(body);
-  } catch {
-    return null;
+  const deadline = Date.now() + timeoutMs;
+  // 地図のタイルが間に合わず夜景（紺）が返ったら、もう一度描かせる（2026-12-10 岡谷市で紺が凍結された）。
+  // 2回目はタイルが温まっていて間に合う。夜景は CDN に60秒残るので、取り直しは別のURLにする
+  // （/api/og は知らないクエリを無視するので、描かれる中身は同じ）。
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const left = deadline - Date.now();
+    if (left < 500) return null;
+    const target = attempt === 0 ? url : `${url}${url.includes("?") ? "&" : "?"}retry=${attempt}`;
+    try {
+      const res = await fetchImpl(target, {
+        headers: {
+          Accept: "image/png,image/*",
+          "User-Agent": "surechigai-share-card/1.0 (+https://surechigai.kimito.link)",
+        },
+        signal: AbortSignal.timeout(left),
+      });
+      if (!res.ok) return null;
+      if (!(res.headers.get("content-type") ?? "").startsWith("image/")) return null;
+      // 夜景は凍結しない。凍結すると、そのポストのカードがずっと紺のままになる。
+      if (res.headers.get("x-og-map") === "0") continue;
+      const body = new Uint8Array(await res.arrayBuffer());
+      if (body.byteLength === 0) return null;
+      const meta = await sharp(body).metadata();
+      if (meta.width !== WIDTH || meta.height !== HEIGHT) return null;
+      return await compressPng(body);
+    } catch {
+      return null;
+    }
   }
+  return null;
 }
 
 export async function renderShareCardImage(

@@ -232,6 +232,49 @@ describe("preferExplicitShareLocation", () => {
     };
     expect(preferExplicitShareLocation(resolved, explicit)?.area).toBe("岡谷市");
   });
+
+  // 2026-12-10: 8月の茅野市のポストが、後の西麻布・諏訪市のカードに化けていた
+  it("URL の地点が古くても、ポストした時の場所を出す（最新地点に化けない）", () => {
+    const latest = {
+      area: "諏訪市",
+      prefecture: "長野県",
+      address: "すわっこランド, 渋崎, 諏訪市, 長野県, 日本",
+      lat: 36.036083,
+      lng: 138.09192,
+      hasLocation: true,
+      zoom: 14,
+      recordedAt: new Date("2026-12-01T10:03:38Z"),
+    };
+    const posted = {
+      area: "茅野市",
+      prefecture: "長野県",
+      lat: 35.99788,
+      lng: 138.14705,
+      hasLocation: true,
+      zoom: 14,
+      recordedAt: new Date("2026-08-23T02:02:49Z"),
+    };
+    const picked = preferExplicitShareLocation(latest, posted);
+    expect(picked?.area).toBe("茅野市");
+    expect(picked?.lat).toBe(35.99788);
+    // 別の場所の詳しい住所を混ぜない
+    expect(picked?.address ?? null).toBeNull();
+  });
+
+  it("同じ地点なら DB の詳しい住所を引き継ぐ", () => {
+    const resolved = {
+      area: "諏訪市",
+      prefecture: "長野県",
+      address: "すわっこランド, 渋崎, 諏訪市, 長野県, 日本",
+      lat: 36.036083,
+      lng: 138.09192,
+      hasLocation: true,
+      zoom: 14,
+      recordedAt: new Date("2026-12-01T10:03:38Z"),
+    };
+    const explicit = { ...resolved, address: null, lat: 36.0361, lng: 138.0919 };
+    expect(preferExplicitShareLocation(resolved, explicit)?.address).toBe(resolved.address);
+  });
 });
 
 /**
