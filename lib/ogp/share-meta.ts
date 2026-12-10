@@ -224,7 +224,19 @@ export function parseShareLocationFromQuery(
   };
 }
 
-/** クエリ付きシェア URL の地点ヒントを DB 解決結果より優先（明示シェア時） */
+/** 2点がほぼ同じ場所か（約 50m 以内）。詳しい住所を引き継いでよいかの判定 */
+function isSamePoint(a: ShareLocationInfo, b: ShareLocationInfo): boolean {
+  if (a.lat == null || a.lng == null || b.lat == null || b.lng == null) return false;
+  return Math.abs(a.lat - b.lat) < 0.0005 && Math.abs(a.lng - b.lng) < 0.0005;
+}
+
+/**
+ * クエリ付きシェア URL（/u/<slug>?v=&lat=&lng=）の地点を、DB の最新地点より優先する。
+ *
+ * ★2026-12-10 変更: 以前は「DB に URL より新しい足あとがあれば最新を出す」だったため、
+ * 8月の茅野市のポストが、後で行った西麻布・諏訪市のカードに化けていた（りんくさん報告）。
+ * ポストした時の場所をそのまま出す。詳しい住所は同じ地点のときだけ DB から引き継ぐ。
+ */
 export function preferExplicitShareLocation(
   resolved: ShareLocationInfo | null | undefined,
   explicit: ShareLocationInfo | null | undefined,
@@ -232,14 +244,8 @@ export function preferExplicitShareLocation(
   if (!explicit?.hasLocation || explicit.lat == null || explicit.lng == null) {
     return resolved ?? null;
   }
-  // クエリ由来のヒントには address が乗らない（URL長を抑えるため）。
-  // 同じ地点を指しているなら DB 側の詳細住所を引き継ぐ（OGP文面が市区町村に痩せるのを防ぐ）。
-  const withAddress = (loc: ShareLocationInfo): ShareLocationInfo =>
-    loc.address || !resolved?.address ? loc : { ...loc, address: resolved.address };
-
-  if (!resolved?.recordedAt || !explicit.recordedAt) return withAddress(explicit);
-  if (explicit.recordedAt.getTime() >= resolved.recordedAt.getTime()) {
-    return withAddress(explicit);
+  if (explicit.address || !resolved?.address || !isSamePoint(explicit, resolved)) {
+    return explicit;
   }
-  return resolved;
+  return { ...explicit, address: resolved.address };
 }

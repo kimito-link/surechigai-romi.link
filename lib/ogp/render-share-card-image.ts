@@ -19,7 +19,7 @@ const HEIGHT = 630;
 /** /api/og はキャッシュが無いと 2〜5 秒かかる（2026-11-14 / 12-01 実測）。押した時点で作るときの上限。 */
 const MAP_FETCH_TIMEOUT_MS = 5500;
 
-async function compressPng(png: Uint8Array): Promise<ShareCardImage | null> {
+export async function compressPng(png: Uint8Array): Promise<ShareCardImage | null> {
   let quality = 72;
   let jpeg = await sharp(png).jpeg({ quality, mozjpeg: true }).toBuffer();
   while (jpeg.length > SHARE_CARD_MAX_IMAGE_BYTES && quality > 35) {
@@ -47,6 +47,9 @@ export async function fetchMapCardImage(
     });
     if (!res.ok) return null;
     if (!(res.headers.get("content-type") ?? "").startsWith("image/")) return null;
+    // /api/og が地図を取れず夜景（紺）に落ちた画像は凍結しない（2026-12-10）。
+    // 凍結すると、そのポストのカードがずっと紺のままになる。
+    if (res.headers.get("x-og-map") === "0") return null;
     const body = new Uint8Array(await res.arrayBuffer());
     if (body.byteLength === 0) return null;
     const meta = await sharp(body).metadata();
