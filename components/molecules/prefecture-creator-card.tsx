@@ -13,6 +13,8 @@ type PrefectureCreatorCardProps = {
   onPress?: (shareSlug: string) => void;
   /** 閲覧者の属性。一致したものだけチップを強調する（数字は出さない） */
   viewerCategories?: readonly string[];
+  /** 最終滞在の行を差し替える（さがす画面の検索結果では「渋谷区・3時間前」のように場所を出す） */
+  stayedText?: string;
 };
 
 /**
@@ -23,6 +25,7 @@ export function PrefectureCreatorCard({
   creator,
   onPress,
   viewerCategories,
+  stayedText,
 }: PrefectureCreatorCardProps) {
   const fallbackInitial = (creator.displayName || creator.twitterHandle || "?").slice(0, 1);
   const canOpen = Boolean(creator.shareSlug && onPress);
@@ -48,7 +51,7 @@ export function PrefectureCreatorCard({
           </Text>
         ) : null}
         <Text style={styles.stayedMeta}>
-          この県に最後に滞在: {formatRelativeJa(creator.lastStayedAt)}
+          {stayedText ?? `この県に最後に滞在: ${formatRelativeJa(creator.lastStayedAt)}`}
         </Text>
         {creator.categories.length > 0 ? (
           <View style={styles.categoryRow}>

@@ -33,7 +33,10 @@ describe("ゲスト画面のいまの様子", () => {
   it.each(GUEST_TABS)("%s はファーストビュー(heroExtra)に出す", (_name, file) => {
     /* ★2026-08-17: children に渡すと belowFold に置かれ、実測 783px＝画面外だった。
        「機能はあるが気づかれない」を繰り返さないよう heroExtra を使う。 */
-    expect(read(file)).toContain("heroExtra={<GuestPlaceContext />}");
+    // 図鑑タブは「人をさがす」と並べるので Fragment で包む（2026-12-10）。どちらも heroExtra の中にあること。
+    expect(read(file)).toMatch(
+      /heroExtra=\{(?:<GuestPlaceContext \/>|\s*<>(?:(?!<\/>)[\s\S])*<GuestPlaceContext \/>(?:(?!<\/>)[\s\S])*<\/>\s*)\}/,
+    );
   });
 
   it("heroExtra はファーストビュー(ヒーロー内)に描画される", () => {

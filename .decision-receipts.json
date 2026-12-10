@@ -956,6 +956,17 @@
         "lib/map/tile-url.ts",
         "api/tile.ts"
       ]
+    },
+    {
+      "at": "2026-12-10T00:05:41.334Z",
+      "responsibility": "zukan-creator-search",
+      "decision": "REUSE",
+      "canonicalSource": "modules/encounter/db/prefecture-creator-profiles.ts",
+      "scopePaths": [
+        "modules/encounter/db/creator-search.ts",
+        "modules/encounter/core/creator-search.ts",
+        "components/zukan/creator-search-panel.tsx"
+      ]
     }
   ]
 }

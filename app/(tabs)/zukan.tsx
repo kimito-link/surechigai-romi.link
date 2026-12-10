@@ -9,6 +9,7 @@ import { TabAuthenticatedShell } from "@/components/tabs/tab-authenticated-shell
 import { AuthenticatedScreenSlot } from "@/components/tabs/authenticated-screen-slot";
 import { GuestPlaceContext } from "@/components/molecules/guest-place-context";
 import { useReleaseBootWhen } from "@/components/boot/use-release-boot";
+import { GuestCreatorSearchPanel } from "@/components/zukan/creator-search-panel";
 
 /** 地図ペイン優先のためzukanのみ右パネルを狭める(実測: 見出し・ベネフィット・CTAが
  * 収まる最小幅として280pxを採用。詳細はdocs/zukan-map-larger-DESIGN.md参照)。 */
@@ -37,7 +38,13 @@ export default function ZukanScreen() {
           { icon: "ios-share", label: "Xでつながる" },
         ]}
         heroPanelWidth={ZUKAN_HERO_PANEL_WIDTH}
-        heroExtra={<GuestPlaceContext />}
+        heroExtra={
+          <>
+            {/* 未ログインでも X の ID・名前・市区町村・属性で人をさがせる（2026-12-10） */}
+            <GuestCreatorSearchPanel />
+            <GuestPlaceContext />
+          </>
+        }
         /* 日本地図が主役の画面なので、地図を最初の画面に出し、天気・ライブカメラは地図の下に置く（運営者の判断 2026-10-18） */
         heroExtraPlacement="below"
       />
