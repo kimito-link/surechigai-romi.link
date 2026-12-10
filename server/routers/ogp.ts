@@ -272,6 +272,8 @@ export const ogpRouter = router({
     let handle: string | null = null;
     /** 地図入りカードの描画元。/u/<slug> の og:image と同じ組み立て（座標は公開用に丸める）。 */
     let mapImageUrl: string | null = null;
+    /** 足あとが1件も無い（地図を描く場所が無い）。★このときは X に出さない（紺の既定画像になるため。2026-12-10） */
+    let hasLocation: boolean | null = null;
     if (db) {
       try {
         const slug = await getOrCreateUserShareSlug(db, ctx.user.id);
@@ -284,6 +286,7 @@ export const ogpRouter = router({
           area = info?.area ?? null;
           prefecture = info?.prefecture ?? null;
           handle = info?.username ?? null;
+          hasLocation = info ? info.hasLocation === true : null;
           if (info?.hasLocation && info.lat != null && info.lng != null) {
             mapImageUrl = buildOgRedirectImageTarget({
               origin: APP_ORIGIN,
@@ -306,7 +309,7 @@ export const ogpRouter = router({
         // 地点が取れなくても、既定カードで共有は続ける
       }
     }
-    return createFrozenShareCard(
+    const card = await createFrozenShareCard(
       {
         userId: ctx.user.id,
         address,
@@ -333,5 +336,7 @@ export const ogpRouter = router({
         newId: () => randomShareSlug(12),
       },
     );
+    // hasLocation=false: 足あとが無く地図カードを作れない。アプリはシェアせず記録へ案内する。
+    return { ...card, hasLocation };
   }),
 });
