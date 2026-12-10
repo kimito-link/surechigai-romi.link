@@ -9,8 +9,15 @@
 export const CREATOR_SEARCH_MAX_QUERY = 40;
 /** 1回に返す人数 */
 export const CREATOR_SEARCH_LIMIT = 30;
-/** 検索語が空のときに出す「最近の足あと」の範囲 */
-export const CREATOR_SEARCH_RECENT_WINDOW_MS = 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+/**
+ * 検索語が空のときに出す「最近の足あと」の範囲（日数）。前から順に試し、誰かいた範囲で止める。
+ * ★空の画面は「機能が無い」と同じに見えるので、24時間に誰もいなければ広げる（2026-12-10 会議）。
+ */
+export const CREATOR_SEARCH_RECENT_WINDOWS_DAYS = [1, 7, 30] as const;
+export function recentWindowMs(days: number): number {
+  return days * DAY_MS;
+}
 
 /**
  * 入力を検索語にそろえる。前後の空白・先頭の @ / ＠ を落とし、全角英数を半角に、小文字にする。

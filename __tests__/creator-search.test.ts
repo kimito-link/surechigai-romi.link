@@ -40,3 +40,13 @@ describe("textMatchesQuery", () => {
     expect(textMatchesQuery(null, "a")).toBe(false);
   });
 });
+
+describe("最近の足あとの範囲", () => {
+  it("24時間→7日→30日の順に広げる", async () => {
+    const { CREATOR_SEARCH_RECENT_WINDOWS_DAYS, recentWindowMs } = await import(
+      "../modules/encounter/core/creator-search"
+    );
+    expect([...CREATOR_SEARCH_RECENT_WINDOWS_DAYS]).toEqual([1, 7, 30]);
+    expect(recentWindowMs(1)).toBe(86_400_000);
+  });
+});

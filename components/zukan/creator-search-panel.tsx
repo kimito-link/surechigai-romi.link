@@ -58,10 +58,16 @@ export function CreatorSearchPanel({ viewerCategories }: Props) {
   const isFiltered = query !== "" || category !== null;
 
   const heading = useMemo(() => {
-    if (!isFiltered) return "直近24時間に足あとを残した人";
+    if (!isFiltered) {
+      const days = data?.recentWindowDays;
+      return days && days > 1 ? `直近${days}日に足あとを残した人` : "直近24時間に足あとを残した人";
+    }
     if (isFetching && !data) return "さがしています…";
     return `${creators.length}${creators.length >= 30 ? "+" : ""} 人`;
   }, [isFiltered, isFetching, data, creators.length]);
+
+  // 人を押すと足あと（地図と一覧）が開くことを一言で伝える。聖地巡礼の入口（2026-12-10 会議）
+  const hint = creators.length > 0 ? "押すと、その人の足あとを地図でたどれます" : null;
 
   return (
     <View style={styles.wrap} testID="zukan-creator-search">
@@ -113,6 +119,7 @@ export function CreatorSearchPanel({ viewerCategories }: Props) {
       </View>
 
       <Text style={styles.resultHeading}>{heading}</Text>
+      {hint ? <Text style={styles.hint}>{hint}</Text> : null}
 
       {isError ? (
         <Text style={styles.emptyText}>読み込めませんでした。時間をおいて開き直してください</Text>
@@ -122,7 +129,7 @@ export function CreatorSearchPanel({ viewerCategories }: Props) {
             ? `「${query}」に当たる人はいません。X の ID は @ なしでも探せます`
             : isFiltered
               ? "この属性の人はまだいません"
-              : "直近24時間に足あとを残した人はまだいません。下の地図から都道府県ごとに見られます"}
+              : "直近30日に足あとを残した人はまだいません。下の地図から都道府県ごとに見られます"}
         </Text>
       ) : (
         <View style={styles.list}>
@@ -215,6 +222,11 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: color.textSecondary,
     marginTop: 14,
+    marginBottom: 6,
+  },
+  hint: {
+    fontSize: 12,
+    color: color.textMuted,
     marginBottom: 6,
   },
   emptyText: {

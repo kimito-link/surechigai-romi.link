@@ -20,7 +20,6 @@ import {
 import { isCategoryId, parseCategories, type CategoryId } from "../core/category.js";
 import {
   CREATOR_SEARCH_LIMIT,
-  CREATOR_SEARCH_RECENT_WINDOW_MS,
   escapeLikePattern,
   normalizeCreatorSearchQuery,
   textMatchesQuery,
@@ -49,6 +48,8 @@ export type CreatorSearchParams = {
   query?: string | null;
   category?: string | null;
   viewerUserId?: number;
+  /** 検索語も属性も無いときに見る範囲（ミリ秒）。既定は24時間 */
+  recentWindowMs?: number;
   /** テスト用に現在時刻を差し込む */
   now?: number;
 };
@@ -122,7 +123,7 @@ export async function searchPublicCreators(
   const locationConds: SQL[] = [eq(users.isSuspended, false), isNull(locations.deletedAt)];
   // 検索語も属性も無いときは「最近の足あと」だけを見る
   if (!q && !category) {
-    locationConds.push(gte(locations.recordedAt, new Date(now - CREATOR_SEARCH_RECENT_WINDOW_MS)));
+    locationConds.push(gte(locations.recordedAt, new Date(now - (params.recentWindowMs ?? 24 * 60 * 60 * 1000))));
   }
   if (category) {
     // categories はカンマ区切り。id は ASCII snake_case なので前後のカンマで完全一致させる
