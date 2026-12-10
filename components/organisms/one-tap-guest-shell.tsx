@@ -55,7 +55,7 @@ type OneTapGuestShellProps = {
    */
   heroExtra?: React.ReactNode;
   /**
-   * 地図より上に必ず出す要素（さがす画面の検索欄など。2026-12-10）。
+   * 地図より上にいつも出す要素（さがす画面の検索欄など。2026-12-10）。
    * heroExtraPlacement が "below" でも、これは見出しの直下＝地図の上に置く。
    * デスクトップ（横並び）では右パネルの heroExtra の前に置く。
    */
