@@ -43,14 +43,17 @@ export const styles = StyleSheet.create({
   },
   profileActionsRow: {
     flexDirection: "row",
-    gap: 8,
+    // 3つ並ぶと iPhone の幅では文字が隣に重なる（2026-12-10 build 574 実機）。収まらなければ折り返す。
+    flexWrap: "wrap",
+    columnGap: 16,
+    rowGap: 4,
     marginTop: 12,
     paddingTop: 12,
     borderTopWidth: 1,
     borderTopColor: color.border,
   },
   publicPagePreviewLink: {
-    flex: 1,
+    flexGrow: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
