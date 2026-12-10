@@ -55,4 +55,37 @@ describe("地図入り共有カード（2026-11-14 地図カードに戻した�
     expect(await fetchMapCardImage("https://surechigai.kimito.link/api/og", tiny)).toBeNull();
     expect(await fetchMapCardImage("http://example.com/x.png", fail)).toBeNull();
   });
+
+  // 2026-12-10 岡谷市 /s/Q9VswXtd5Thn: タイルが間に合わず夜景（紺）が凍結された
+  it("/api/og が夜景（x-og-map: 0）を返したら凍結せず、別URLで描き直させて地図を使う", async () => {
+    const png = await mapPng();
+    const urls: string[] = [];
+    const fakeFetch = (async (url: string) => {
+      urls.push(url);
+      const night = urls.length === 1;
+      return new Response(Buffer.from(png), {
+        status: 200,
+        headers: { "content-type": "image/png", "x-og-map": night ? "0" : "1" },
+      });
+    }) as unknown as typeof fetch;
+    const image = await fetchMapCardImage(
+      "https://surechigai.kimito.link/api/og?area=x&lat=36.07671&lng=138.06212",
+      fakeFetch,
+    );
+    expect(image).not.toBeNull();
+    expect(urls).toHaveLength(2);
+    expect(urls[1]).not.toBe(urls[0]);
+  });
+
+  it("夜景しか返らなければ null（紺のカードは作らない）", async () => {
+    const png = await mapPng();
+    const night = (async () =>
+      new Response(Buffer.from(png), {
+        status: 200,
+        headers: { "content-type": "image/png", "x-og-map": "0" },
+      })) as unknown as typeof fetch;
+    expect(
+      await fetchMapCardImage("https://surechigai.kimito.link/api/og?lat=1&lng=1", night),
+    ).toBeNull();
+  });
 });

@@ -113,7 +113,10 @@ function toBase64(buf: ArrayBuffer): string {
 const TILE = 256;
 const TILE_UA =
   "surechigai-romi-og/1.0 (+https://surechigai.kimito.link; contact@surechigai-romi.link)";
-const TILE_LOAD_TIMEOUT_MS = 1500;
+// 1.5 秒では、OSM のキャッシュに無い場所（初めての土地）だと間に合わず夜景（紺）に落ちていた
+// （2026-12-10 岡谷市 /s/Q9VswXtd5Thn、本番実測: 1回目 6.4 秒で夜景、2回目以降 2 秒で地図）。
+// X の取得は凍結済み画像（/api/s/<id>?img=1・/api/u/<slug>?img=1）に向くので、ここは待ってよい。
+const TILE_LOAD_TIMEOUT_MS = 4000;
 const OGP_MAX_ZOOM = 14;
 const FONT_LOAD_TIMEOUT_MS = 1800;
 
