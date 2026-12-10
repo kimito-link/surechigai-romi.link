@@ -25,14 +25,17 @@ import { color } from "@/theme/tokens";
 
 /** 最初に出す人数。残りは「ほか N 人」で開く（地図が下に押し出されすぎないように） */
 const INITIAL_VISIBLE = 6;
+const COMPACT_VISIBLE = 3;
 const DEBOUNCE_MS = 300;
 
 type Props = {
+  /** 地図の上に置くとき（未ログイン画面）。最初に出す人数を減らし、地図を押し下げすぎない */
+  compact?: boolean;
   /** 閲覧者の属性（一致したチップを強調する）。未ログインなら undefined */
   viewerCategories?: readonly string[];
 };
 
-export function CreatorSearchPanel({ viewerCategories }: Props) {
+export function CreatorSearchPanel({ viewerCategories, compact = false }: Props) {
   const [text, setText] = useState("");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<CategoryId | null>(null);
@@ -53,7 +56,7 @@ export function CreatorSearchPanel({ viewerCategories }: Props) {
   );
 
   const creators = data?.creators ?? [];
-  const visible = expanded ? creators : creators.slice(0, INITIAL_VISIBLE);
+  const visible = expanded ? creators : creators.slice(0, compact ? COMPACT_VISIBLE : INITIAL_VISIBLE);
   const hidden = creators.length - visible.length;
   const isFiltered = query !== "" || category !== null;
 
@@ -261,5 +264,5 @@ const styles = StyleSheet.create({
 export function GuestCreatorSearchPanel() {
   const trpcReady = useTrpcReady();
   if (!trpcReady) return null;
-  return <CreatorSearchPanel />;
+  return <CreatorSearchPanel compact />;
 }

@@ -55,6 +55,12 @@ type OneTapGuestShellProps = {
    */
   heroExtra?: React.ReactNode;
   /**
+   * 地図より上に必ず出す要素（さがす画面の検索欄など。2026-12-10）。
+   * heroExtraPlacement が "below" でも、これは見出しの直下＝地図の上に置く。
+   * デスクトップ（横並び）では右パネルの heroExtra の前に置く。
+   */
+  heroTop?: React.ReactNode;
+  /**
    * 積み配置（heroExtra あり・モバイル）での、追加要素の位置。
    *   "above"（既定）: 見出しの直下、地図の上。
    *   "below"       : 地図の下。地図が主役の画面（/zukan）で、地図を最初の画面に出すため。
@@ -140,6 +146,7 @@ export function OneTapGuestShell({
   benefits = DEFAULT_BENEFITS,
   children,
   heroExtra,
+  heroTop,
   heroExtraPlacement = "above",
   heroPanelWidth = HERO_DESKTOP_PANEL_WIDTH,
 }: OneTapGuestShellProps) {
@@ -227,6 +234,7 @@ export function OneTapGuestShell({
               <View style={[styles.heroPanel, { width: effectivePanelWidth }]}>
                 <Text style={styles.headline}>{headline}</Text>
                 {benefitsNode}
+                {heroTop ? <View style={styles.heroExtra}>{heroTop}</View> : null}
                 {heroExtra ? <View style={styles.heroExtra}>{heroExtra}</View> : null}
                 {cta}
               </View>
@@ -240,6 +248,7 @@ export function OneTapGuestShell({
             <View style={[styles.heroStacked, { minHeight: heroMinHeight }]}>
               <View style={styles.heroStackTop}>
                 <View style={styles.headlinePanel}>{headlineNode}</View>
+                {heroTop ? <View style={styles.heroExtra}>{heroTop}</View> : null}
                 {heroExtraPlacement === "above" ? (
                   <View style={styles.heroExtra}>{heroExtra}</View>
                 ) : null}

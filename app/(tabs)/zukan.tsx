@@ -38,13 +38,10 @@ export default function ZukanScreen() {
           { icon: "ios-share", label: "Xでつながる" },
         ]}
         heroPanelWidth={ZUKAN_HERO_PANEL_WIDTH}
-        heroExtra={
-          <>
-            {/* 未ログインでも X の ID・名前・市区町村・属性で人をさがせる（2026-12-10） */}
-            <GuestCreatorSearchPanel />
-            <GuestPlaceContext />
-          </>
-        }
+        /* 未ログインでも X の ID・名前・市区町村・属性で人をさがせる。X から推しを探しに来た人が
+           最初の画面で見つけられるよう、地図の上に置く（2026-12-10、CVR 重視の判断） */
+        heroTop={<GuestCreatorSearchPanel />}
+        heroExtra={<GuestPlaceContext />}
         /* 日本地図が主役の画面なので、地図を最初の画面に出し、天気・ライブカメラは地図の下に置く（運営者の判断 2026-10-18） */
         heroExtraPlacement="below"
       />
