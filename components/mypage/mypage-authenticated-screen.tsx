@@ -236,6 +236,15 @@ export function MypageAuthenticatedScreen() {
     try {
       // タイムアウト必須: 「遅い」だけだと catch に来ず空タブが about:blank のまま残る
       const res = await withShareTimeout(takeShareCard(), SHARE_CARD_TAKE_TIMEOUT_MS);
+      // ★足あとが無いと地図カードを作れない（紺の既定画像になる＝OGP 仕様違反）。シェアせず記録へ案内する。
+      if (res.hasLocation === false) {
+        closePreparedSharePopup(sharePopup);
+        Alert.alert("まだ足あとがありません", "現在地を記録すると、地図カードでシェアできます。", [
+          { text: "あとで", style: "cancel" },
+          { text: "現在地を記録する", onPress: () => navigate.toCheckinTab() },
+        ]);
+        return;
+      }
       const areaLabel = res.areaLabel ?? undefined;
       const shared = await shareMyLocation(res.url, areaLabel, {
         popup: sharePopup,

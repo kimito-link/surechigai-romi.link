@@ -10,10 +10,11 @@
  * ★場所はぼかさない。ここでも何も加工しない。
  */
 import { useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { buildMyLocationShareText } from "@/lib/share";
+import { navigate } from "@/lib/navigation/app-routes";
 import type { ShareCardPreview } from "@/hooks/use-prefetched-share-card";
 import { borderRadius, color, palette, spacing } from "@/theme/tokens";
 
@@ -56,6 +57,34 @@ export function XSharePreview({
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   if (preview.status === "idle") return null;
   if (preview.status === "error" && hideOnError) return null;
+  // ★足あとが1件も無いと地図カードを作れない。紺の既定画像（仕様違反）は見せず、記録へ案内する（2026-12-10）。
+  if (preview.status === "no-location") {
+    return (
+      <View style={styles.wrap} testID={testID ? `${testID}-no-location` : undefined}>
+        <View style={styles.headerRow}>
+          <MaterialIcons name="visibility" size={16} color={palette.kimitoBlue} />
+          <Text style={styles.headerText}>𝕏 でシェアすると、こう見えます</Text>
+        </View>
+        <View style={styles.noLocationBox}>
+          <MaterialIcons name="place" size={28} color={palette.kimitoOrange} />
+          <Text style={styles.noLocationTitle}>まだ足あとがありません</Text>
+          <Text style={styles.noLocationText}>
+            現在地を記録すると、ここに「〇〇にいるよ」の地図カードが出ます。
+          </Text>
+          <View style={styles.noLocationButtonBg}>
+            <Pressable
+              onPress={() => navigate.toCheckinTab()}
+              accessibilityRole="button"
+              accessibilityLabel="現在地を記録する"
+              style={styles.noLocationButton}
+            >
+              <Text style={styles.noLocationButtonText}>現在地を記録する</Text>
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    );
+  }
 
   const ready = preview.status === "ready" ? preview : null;
   const imageFailed = !!ready?.imageUrl && failedUrl === ready.imageUrl;
@@ -139,6 +168,43 @@ export function XSharePreview({
 const AVATAR = 40;
 
 const styles = StyleSheet.create({
+  noLocationBox: {
+    alignItems: "center",
+    gap: 8,
+    padding: 18,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: color.border,
+    backgroundColor: palette.white,
+  },
+  noLocationTitle: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: color.textPrimary,
+  },
+  noLocationText: {
+    fontSize: 13,
+    lineHeight: 20,
+    color: color.textSecondary,
+    textAlign: "center",
+  },
+  // 背景色は外側の View に置く（ボタン自身の背景が描かれない不具合が起きても、色が消えないように）
+  noLocationButtonBg: {
+    marginTop: 4,
+    borderRadius: 999,
+    backgroundColor: palette.kimitoOrange,
+  },
+  noLocationButton: {
+    minHeight: 44,
+    paddingHorizontal: 22,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  noLocationButtonText: {
+    color: palette.white,
+    fontSize: 15,
+    fontWeight: "800",
+  },
   wrap: {
     width: "100%",
     gap: spacing.sm,

@@ -31,6 +31,8 @@ import { ZukanCompleteHeader } from "@/components/zukan/zukan-complete-header";
 import { MunicipalityStampCard } from "@/components/zukan/municipality-stamp-card";
 import { SponsorSlot } from "@/components/molecules/sponsor-slot";
 import { CheckinNearbyRide } from "@/components/checkin/checkin-nearby-ride";
+import { CreatorSearchPanel } from "@/components/zukan/creator-search-panel";
+import { parseCategories } from "@/modules/encounter/core/category";
 
 /** 図鑑タブ内でスクロール移動できるセクション */
 type ZukanSection = "encounterOrigins" | "visitedMunicipalities";
@@ -74,6 +76,8 @@ export function ZukanAuthenticatedScreen() {
     undefined,
     { ...AUTHENTICATED_QUERY_OPTIONS, staleTime: 60_000 },
   );
+  const { data: meData } = trpc.auth.me.useQuery(undefined, { ...AUTHENTICATED_QUERY_OPTIONS });
+  const viewerCategories = useMemo(() => parseCategories(meData?.categories), [meData]);
   const trailLocations: TrailPoint[] = trailData?.locations ?? [];
   const isLoading = isLoadingAreas || isLoadingTrail;
 
@@ -199,6 +203,9 @@ export function ZukanAuthenticatedScreen() {
         contentContainerStyle={[styles.scrollContent, { paddingBottom: tabInset }]}
       >
         <View style={styles.pageBody}>
+          {/* 地図の上に「人をさがす」。県を押さなくても人が見える（2026-12-10） */}
+          <CreatorSearchPanel viewerCategories={viewerCategories} />
+
           <Text style={styles.sectionTitle}>みんながいる現在地（都道府県別）</Text>
           {activeData && activeData.totalPeople > 0 ? (
             <Text style={styles.sectionLead}>

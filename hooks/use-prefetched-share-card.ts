@@ -43,6 +43,8 @@ export type ShareCardPreview =
   | { status: "idle" }
   | { status: "loading" }
   | { status: "ready"; url: string; imageUrl: string | null; areaLabel: string | null }
+  /** 足あとが1件も無い＝地図カードを作れない。紺の既定画像を見せず、記録へ案内する（2026-12-10） */
+  | { status: "no-location" }
   | { status: "error" };
 
 export function usePrefetchedShareCard(enabled: boolean) {
@@ -65,6 +67,10 @@ export function usePrefetchedShareCard(enabled: boolean) {
     promise.then(
       (res) => {
         if (cacheRef.current !== entry) return;
+        if (res.hasLocation === false) {
+          setPreview({ status: "no-location" });
+          return;
+        }
         setPreview({
           status: "ready",
           url: res.url,

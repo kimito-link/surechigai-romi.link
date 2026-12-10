@@ -26,6 +26,13 @@ import {
 import { getYearReview } from "../db/year-review-queries.js";
 import { getMyDataExportPage } from "../db/data-export-queries.js";
 import { jstYear } from "../core/year-review.js";
+import { searchPublicCreators } from "../db/creator-search.js";
+import {
+  CREATOR_SEARCH_MAX_QUERY,
+  CREATOR_SEARCH_RECENT_WINDOWS_DAYS,
+  normalizeCreatorSearchQuery,
+  recentWindowMs,
+} from "../core/creator-search.js";
 
 export const zukanRouter = router({
   /**
@@ -229,5 +236,41 @@ export const zukanRouter = router({
       const viewerId = ctx.user && ctx.user.id > 0 ? ctx.user.id : undefined;
       const creators = await getCreatorsByPrefecture(db, input.prefecture, viewerId);
       return { creators };
+    }),
+
+  /**
+   * さがす画面の検索（公開・未ログインでも可）。X の ID・表示名・市区町村と属性で人を探す。
+   * 検索語も属性も無いときは、直近24時間に足あとを残した人を返す。
+   */
+  searchCreators: publicProcedure
+    .input(
+      z.object({
+        query: z.string().max(CREATOR_SEARCH_MAX_QUERY * 2).optional(),
+        category: z.string().max(32).optional(),
+      }),
+    )
+    .query(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) return { creators: [], recentWindowDays: null };
+
+      const viewerUserId = ctx.user && ctx.user.id > 0 ? ctx.user.id : undefined;
+      const isBrowse = !normalizeCreatorSearchQuery(input.query) && !input.category;
+      if (!isBrowse) {
+        const creators = await searchPublicCreators(db, {
+          query: input.query,
+          category: input.category,
+          viewerUserId,
+        });
+        return { creators, recentWindowDays: null };
+      }
+      // 何も入れていないとき: 24時間→7日→30日と広げ、誰かいた範囲で返す
+      for (const days of CREATOR_SEARCH_RECENT_WINDOWS_DAYS) {
+        const creators = await searchPublicCreators(db, {
+          viewerUserId,
+          recentWindowMs: recentWindowMs(days),
+        });
+        if (creators.length > 0) return { creators, recentWindowDays: days };
+      }
+      return { creators: [], recentWindowDays: null };
     }),
 });
