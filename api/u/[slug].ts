@@ -215,7 +215,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       : ogMapUrl;
   const ogImageType = hasMapImage ? "image/jpeg" : "image/png";
   const pageUrl = slug ? `${APP_ORIGIN}/u/${slug}` : APP_ORIGIN;
-  const imageAlt = title.replace(/｜.*$/, "").trim();
+  // 正規表現にしない（CodeQL: 「｜」が多数並ぶ入力で遅くなる指摘）
+  const barAt = title.indexOf("｜");
+  const imageAlt = (barAt >= 0 ? title.slice(0, barAt) : title).trim();
 
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader(
