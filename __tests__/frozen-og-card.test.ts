@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+  frozenOgCardExists,
   frozenOgCardPath,
   frozenOgCardUrl,
   isOwnOgMapUrl,
@@ -56,5 +57,17 @@ describe("frozen og card", () => {
     expect(ogUrlFromFrozenQuery("lat=1&lng=2&v=3")).toBe(
       "https://surechigai.kimito.link/api/og?lat=1&lng=2&v=3",
     );
+  });
+
+  it("Blob が使えない環境では「凍結なし」とみなす（先回り描画は描くだけで落ちない）", async () => {
+    const saved = { token: process.env.BLOB_READ_WRITE_TOKEN, store: process.env.BLOB_STORE_ID };
+    delete process.env.BLOB_READ_WRITE_TOKEN;
+    delete process.env.BLOB_STORE_ID;
+    try {
+      await expect(frozenOgCardExists(frozenOgCardPath(ogUrl))).resolves.toBe(false);
+    } finally {
+      if (saved.token !== undefined) process.env.BLOB_READ_WRITE_TOKEN = saved.token;
+      if (saved.store !== undefined) process.env.BLOB_STORE_ID = saved.store;
+    }
   });
 });

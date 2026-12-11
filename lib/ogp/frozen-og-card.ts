@@ -75,6 +75,25 @@ export async function readFrozenOgCard(path: string): Promise<Buffer | null> {
   }
 }
 
+/**
+ * 凍結済みかだけを見る（中身は取らない）。HTML を返した直後の先回り描画で、
+ * 描く必要があるかの判定に使う。分からないときは false（＝描いてよい）。
+ */
+export async function frozenOgCardExists(path: string): Promise<boolean> {
+  const auth = blobAuth();
+  if (!auth) return false;
+  try {
+    const { head } = await import("@vercel/blob");
+    const meta = await head(path, {
+      token: auth.token,
+      abortSignal: AbortSignal.timeout(BLOB_TIMEOUT_MS),
+    });
+    return meta.size > 0;
+  } catch {
+    return false;
+  }
+}
+
 export async function writeFrozenOgCard(path: string, image: ShareCardImage): Promise<boolean> {
   const auth = blobAuth();
   if (!auth) return false;
