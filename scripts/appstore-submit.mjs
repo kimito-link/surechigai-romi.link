@@ -849,6 +849,19 @@ async function ensureAgeRating(api, versionId, appId) {
   //   提出のたびに上の全 NONE で上書きするので、ここで毎回 18+ を付け直す。
   //   NOT_ALLOWED が返る環境では下のリトライで落ちるので、その場合は ASC の画面で手で設定する。
   attrs.ageRatingOverrideV2 = 'EIGHTEEN_PLUS';
+  // ★2026-12 に Apple が年齢制限に「位置情報の共有」の質問を足した。このアプリは
+  //   居場所を他の人に見せるので「はい」と答える（全部 NONE/false のままだと事実と違う）。
+  //   属性名は公開されていないので、取得した declaration の中で location を含む項目を拾う。
+  //   型が違えば下の TYPE 自動修正が直す。
+  for (const k of keys) {
+    if (/location/i.test(k) && !SKIP.has(k)) {
+      attrs[k] = true;
+      console.log(`  age rating: ${k} = true（居場所を他の人に見せるアプリ）`);
+    }
+  }
+  // ★ポスト・みんな・さがすは利用者が書いた投稿を見せる（2026-12-10 の審査でも
+  //   "user-generated contents" と呼ばれた）。false のままだと事実と違うので true にする。
+  if ('userGeneratedContent' in attrs) attrs.userGeneratedContent = true;
 
   for (let attempt = 1; attempt <= 5; attempt++) {
     try {
