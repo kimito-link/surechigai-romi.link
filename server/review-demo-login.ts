@@ -91,6 +91,15 @@ function sameText(a: string, b: string): boolean {
   return crypto.timingSafeEqual(ha, hb);
 }
 
+// 平文の環境変数と比べるときも scrypt を通してから定数時間で比べる（長さや中身を応答時間で漏らさない）
+const PLAIN_COMPARE_SALT = crypto.randomBytes(16);
+function samePassword(input: string, expected: string): boolean {
+  const opts = { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
+  const a = crypto.scryptSync(input, PLAIN_COMPARE_SALT, 32, opts);
+  const b = crypto.scryptSync(expected, PLAIN_COMPARE_SALT, 32, opts);
+  return crypto.timingSafeEqual(a, b);
+}
+
 export function checkReviewDemoCredentials(
   loginId: string,
   password: string,
@@ -101,7 +110,8 @@ export function checkReviewDemoCredentials(
   const plain = env.REVIEW_DEMO_PASSWORD?.trim() ?? "";
   if (plain) {
     // 短すぎる値は設定ミスとして誰も入れない
-    return plain.length >= REVIEW_DEMO_MIN_PASSWORD_LENGTH && idOk && sameText(password, plain);
+    const plainOk = samePassword(password, plain);
+    return plain.length >= REVIEW_DEMO_MIN_PASSWORD_LENGTH && idOk && plainOk;
   }
   const expectedHash = env.REVIEW_DEMO_PASSWORD_HASH?.trim() || DEFAULT_REVIEW_DEMO_PASSWORD_HASH;
   // ID が違ってもハッシュ計算はいつも行う（ID の当たり外れを応答時間で漏らさない）
