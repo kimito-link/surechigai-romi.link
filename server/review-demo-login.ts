@@ -95,7 +95,7 @@ export function checkReviewDemoCredentials(
 ): boolean {
   const expectedId = env.REVIEW_DEMO_LOGIN_ID?.trim() || DEFAULT_REVIEW_DEMO_LOGIN_ID;
   const expectedHash = env.REVIEW_DEMO_PASSWORD_HASH?.trim() || DEFAULT_REVIEW_DEMO_PASSWORD_HASH;
-  // ID が違っても必ずハッシュ計算をする（ID の当たり外れを応答時間で漏らさない）
+  // ID が違ってもハッシュ計算はいつも行う（ID の当たり外れを応答時間で漏らさない）
   const idOk = sameText(loginId.toLowerCase(), expectedId.toLowerCase());
   const pwOk = verifyScryptPassword(password, expectedHash);
   return idOk && pwOk;

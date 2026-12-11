@@ -75,7 +75,7 @@ describe("パスワード照合", () => {
   });
 
   it("ID とパスワードの両方が合うときだけ通る（ID は大文字小文字を区別しない）", () => {
-    const env = { REVIEW_DEMO_PASSWORD_HASH: makeHash("pw-1") } as NodeJS.ProcessEnv;
+    const env = { REVIEW_DEMO_PASSWORD_HASH: makeHash("pw-1") } as unknown as NodeJS.ProcessEnv;
     expect(checkReviewDemoCredentials(DEFAULT_REVIEW_DEMO_LOGIN_ID, "pw-1", env)).toBe(true);
     expect(checkReviewDemoCredentials(DEFAULT_REVIEW_DEMO_LOGIN_ID.toUpperCase(), "pw-1", env)).toBe(true);
     expect(checkReviewDemoCredentials("someone-else", "pw-1", env)).toBe(false);
