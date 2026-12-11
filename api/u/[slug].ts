@@ -11,12 +11,18 @@
  * - ?v=<記録時刻> 付きの URL は、その時の足あと（DB の行）で描く。以前は最新地点に化けていた。
  * - og:image は ?img=1（下の serveFrozenMapCard）。/api/og の地図を一度描いたら Blob に凍結し、
  *   X が数日おきに取り直しても描画を待たせない（Cloudflare 実測: 未キャッシュの描画 2.7〜5.4 秒で X が 499 切断）。
+ *
+ * 2026-12-11: 初めて取りに来たポストでは、まだ凍結が無く画像の取得が 3.4〜5.2 秒かかっていた
+ * （Cloudflare 実測、12-10 の X の取得）。X は HTML の約 2〜3 秒後に画像を取りに来るので、
+ * HTML を返した直後にこの関数の中で地図を描いて凍結しておく（warmFrozenMapCard）。
+ * 画像の取得が先に着いても、同じ /api/og の URL なので CDN で描きかけに相乗りする。
  */
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { getDb } from "../../server/db/connection.js";
 import { getShareInfoBySlug, getSharedFootprintAt } from "../../modules/encounter/db/queries.js";
 import { compressPng } from "../../lib/ogp/render-share-card-image.js";
 import {
+  frozenOgCardExists,
   frozenOgCardPath,
   frozenOgCardUrl,
   ogUrlFromFrozenQuery,
@@ -49,6 +55,27 @@ function escUrlAttr(url: string): string {
 const OG_RENDER_TIMEOUT_MS = 9_000;
 const FROZEN_CACHE = "public, max-age=31536000, s-maxage=31536000, immutable";
 
+type RenderedMapCard = { png: Uint8Array; hasMap: boolean };
+
+/** /api/og の地図を取ってくる。取れなければ null */
+async function renderOgMap(ogUrl: string): Promise<RenderedMapCard | null> {
+  try {
+    const r = await fetch(ogUrl, {
+      headers: {
+        Accept: "image/png,image/*",
+        "User-Agent": "surechigai-og-freezer/1.0 (+https://surechigai.kimito.link)",
+      },
+      signal: AbortSignal.timeout(OG_RENDER_TIMEOUT_MS),
+    });
+    if (!r.ok || !(r.headers.get("content-type") ?? "").startsWith("image/")) return null;
+    const png = new Uint8Array(await r.arrayBuffer());
+    if (png.byteLength === 0) return null;
+    return { png, hasMap: r.headers.get("x-og-map") === "1" };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * og:image の実体。凍結済みならそれを返し、無ければ /api/og を描いて JPEG にし、返してから凍結する。
  * 見た目は /api/og と同じ（CLAUDE.md ディレクティブ 0.7）。夜景（紺）に落ちた画像は凍結しない。
@@ -70,40 +97,24 @@ async function serveFrozenMapCard(req: VercelRequest, res: VercelResponse): Prom
     return;
   }
 
-  let png: Uint8Array | null = null;
-  let hasMap = false;
-  try {
-    const r = await fetch(ogUrl, {
-      headers: {
-        Accept: "image/png,image/*",
-        "User-Agent": "surechigai-og-freezer/1.0 (+https://surechigai.kimito.link)",
-      },
-      signal: AbortSignal.timeout(OG_RENDER_TIMEOUT_MS),
-    });
-    if (r.ok && (r.headers.get("content-type") ?? "").startsWith("image/")) {
-      png = new Uint8Array(await r.arrayBuffer());
-      hasMap = r.headers.get("x-og-map") === "1";
-    }
-  } catch {
-    png = null;
-  }
-  if (!png || png.byteLength === 0) {
+  const card = await renderOgMap(ogUrl);
+  if (!card) {
     res.setHeader("Cache-Control", "public, max-age=60");
     res.redirect(302, ogUrl);
     return;
   }
-  if (!hasMap) {
+  if (!card.hasMap) {
     // 地図が取れず夜景に落ちた。凍結せず短く返し、次の取得で描き直させる
     res.setHeader("Content-Type", "image/png");
     res.setHeader("Cache-Control", "public, max-age=60, s-maxage=60");
-    res.status(200).send(Buffer.from(png));
+    res.status(200).send(Buffer.from(card.png));
     return;
   }
-  const jpeg = await compressPng(png).catch(() => null);
+  const jpeg = await compressPng(card.png).catch(() => null);
   if (!jpeg) {
     res.setHeader("Content-Type", "image/png");
     res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=86400");
-    res.status(200).send(Buffer.from(png));
+    res.status(200).send(Buffer.from(card.png));
     return;
   }
   res.setHeader("Content-Type", jpeg.contentType);
@@ -111,6 +122,20 @@ async function serveFrozenMapCard(req: VercelRequest, res: VercelResponse): Prom
   res.status(200).send(Buffer.from(jpeg.body));
   // 返した後に凍結（失敗しても次回また描くだけ）
   await writeFrozenOgCard(path, jpeg);
+}
+
+/**
+ * HTML を返した直後に、og:image の地図を先に描いて凍結しておく（2026-12-11）。
+ * 凍結済みなら何もしない。夜景に落ちたら凍結しない（画像の取得側で描き直す）。
+ * 失敗しても HTML は返し終わっているので、画像の取得が今まで通り描くだけ。
+ */
+async function warmFrozenMapCard(ogUrl: string): Promise<void> {
+  const path = frozenOgCardPath(ogUrl);
+  if (await frozenOgCardExists(path)) return;
+  const card = await renderOgMap(ogUrl);
+  if (!card?.hasMap) return;
+  const jpeg = await compressPng(card.png).catch(() => null);
+  if (jpeg) await writeFrozenOgCard(path, jpeg);
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -250,4 +275,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 </head>
 <body></body>
 </html>`);
+
+  // X は HTML の 2〜3 秒後に画像を取りに来る。その前に描き始めて、初回の取得を待たせない
+  if (hasMapImage && ogMapUrl) {
+    await warmFrozenMapCard(ogMapUrl).catch(() => undefined);
+  }
 }
