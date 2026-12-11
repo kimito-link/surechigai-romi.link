@@ -31,6 +31,11 @@ export type AuthState = {
     forceSwitch?: boolean,
     provider?: "x" | "apple" | "kimito",
   ) => Promise<void>;
+  /**
+   * App Review 用デモアカウント（ID＋パスワード）でログイン。ネイティブのログイン画面だけが使う。
+   * 失敗時は画面に出す文言を message にした Error を投げる。guest ルートには無い。
+   */
+  loginWithReviewDemo?: (loginId: string, password: string) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);

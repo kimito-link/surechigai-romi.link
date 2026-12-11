@@ -6,13 +6,14 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Platform } from "react-native";
+import { Platform, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { AddXAccountNotice } from "@/components/auth/add-x-account-notice";
 import { AuthCallbackShell } from "@/components/auth/auth-callback-shell";
 import { AuthPageShell } from "@/components/auth/auth-page-shell";
 import { ClerkMountFallback } from "@/components/auth/clerk-mount-fallback";
 import { EulaConsentGate } from "@/components/auth/eula-consent-gate";
+import { ReviewDemoLogin } from "@/components/auth/review-demo-login";
 import { ClerkSignIn } from "@/components/organisms/clerk-sign-in";
 import { useAuth } from "@/hooks/use-auth";
 import { normalizePostAuthRedirect } from "@/lib/auth-redirect-path";
@@ -78,7 +79,15 @@ export default function SignInScreen() {
   // 「SignIn can only be used within the <ClerkProvider />」でクラッシュし、
   // ErrorBoundary が "/" へ丸ごと押し戻す(2026-07-12 実測)。準備完了まではフォールバックのみ描画する。
   const signInBody = isAuthReady ? (
-    <ClerkSignIn redirectUrl={redirectUrl} />
+    Platform.OS === "web" ? (
+      <ClerkSignIn redirectUrl={redirectUrl} />
+    ) : (
+      // App Review 用のデモログイン（2.1(a)）。ネイティブだけ。Web は Clerk 標準の <SignIn />
+      <View style={{ gap: 12, width: "100%" }}>
+        <ClerkSignIn redirectUrl={redirectUrl} />
+        <ReviewDemoLogin />
+      </View>
+    )
   ) : (
     <ClerkMountFallback mode="sign-in" />
   );

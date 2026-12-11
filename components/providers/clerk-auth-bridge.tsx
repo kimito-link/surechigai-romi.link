@@ -36,6 +36,12 @@ import {
 import { useSignIn } from "@clerk/expo/legacy";
 import { openKimitoAuthSession } from "@/lib/auth/open-kimito-auth-session";
 import { parseTicketFromCallback } from "@/shared/kimito-native-auth";
+import {
+  REVIEW_DEMO_LOGIN_PATH,
+  normalizeReviewDemoInput,
+  reviewDemoErrorMessage,
+  type ReviewDemoLoginResponse,
+} from "@/shared/review-demo";
 
 export function resolveReturnUrl(returnUrl?: string): string | undefined {
   if (typeof window === "undefined") {
@@ -417,6 +423,53 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated, getToken, clerkUser?.id]);
 
+  /* App Review 用デモアカウント（ID＋パスワード）。サーバーが照合して ticket を返し、
+     kimito と同じく signIn.create({ strategy: "ticket" }) でセッションにする。
+     ticket はログに出さない。失敗は画面に出す文言を Error にして投げる。 */
+  const loginWithReviewDemo = useCallback(
+    async (loginId: string, password: string) => {
+      const input = normalizeReviewDemoInput({ loginId, password });
+      if (!input) throw new Error(reviewDemoErrorMessage("invalid_request"));
+      if (!signInLoaded || !signIn || !setActiveFromSignIn) {
+        throw new Error(OAUTH_NOT_READY_MESSAGE);
+      }
+      let data: ReviewDemoLoginResponse | null = null;
+      try {
+        const res = await fetch(`${getApiBaseUrl()}${REVIEW_DEMO_LOGIN_PATH}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(input),
+        });
+        data = (await res.json().catch(() => null)) as ReviewDemoLoginResponse | null;
+      } catch {
+        throw new Error(reviewDemoErrorMessage("network"));
+      }
+      if (!data || !data.ok) {
+        throw new Error(reviewDemoErrorMessage(data && !data.ok ? data.error : "unavailable"));
+      }
+      const attempt = await signIn.create({ strategy: "ticket", ticket: data.ticket });
+      if (attempt.status !== "complete" || !attempt.createdSessionId) {
+        throw new Error(reviewDemoErrorMessage("unavailable"));
+      }
+      await setActiveFromSignIn({ session: attempt.createdSessionId });
+      const token = await getToken();
+      if (token) {
+        try {
+          await fetch(`${getApiBaseUrl()}/api/auth/sync`, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+          });
+        } catch (syncErr) {
+          console.warn("[Auth] Backend sync failed:", syncErr);
+        }
+      }
+    },
+    [signIn, setActiveFromSignIn, signInLoaded, getToken],
+  );
+
   const [authReadyTimeout, setAuthReadyTimeout] = useState(false);
   useEffect(() => {
     if (clerkIsLoaded) return;
@@ -435,8 +488,9 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
       refresh: async () => {},
       logout,
       login,
+      loginWithReviewDemo,
     }),
-    [user, clerkIsLoaded, isAuthenticated, authReadyTimeout, logout, login],
+    [user, clerkIsLoaded, isAuthenticated, authReadyTimeout, logout, login, loginWithReviewDemo],
   );
 
   return <AuthContextProvider value={value}>{children}</AuthContextProvider>;
