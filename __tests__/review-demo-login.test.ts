@@ -82,6 +82,18 @@ describe("パスワード照合", () => {
     expect(checkReviewDemoCredentials(DEFAULT_REVIEW_DEMO_LOGIN_ID, "pw-2", env)).toBe(false);
   });
 
+  it("REVIEW_DEMO_PASSWORD があればそれだけで照合し、短すぎる値では誰も入れない", () => {
+    const env = {
+      REVIEW_DEMO_PASSWORD: "chosen-by-owner-1",
+      REVIEW_DEMO_PASSWORD_HASH: makeHash("pw-1"),
+    } as unknown as NodeJS.ProcessEnv;
+    expect(checkReviewDemoCredentials(DEFAULT_REVIEW_DEMO_LOGIN_ID, "chosen-by-owner-1", env)).toBe(true);
+    expect(checkReviewDemoCredentials(DEFAULT_REVIEW_DEMO_LOGIN_ID, "pw-1", env)).toBe(false);
+    expect(checkReviewDemoCredentials("someone-else", "chosen-by-owner-1", env)).toBe(false);
+    const short = { REVIEW_DEMO_PASSWORD: "short" } as unknown as NodeJS.ProcessEnv;
+    expect(checkReviewDemoCredentials(DEFAULT_REVIEW_DEMO_LOGIN_ID, "short", short)).toBe(false);
+  });
+
   it("N が大きすぎるハッシュは受け付けない（メモリを食わせない）", () => {
     expect(parseScryptHash(["scrypt", 1 << 20, 8, 1, "AAAAAAAAAAA", "A".repeat(22)].join("$"))).toBeNull();
   });
