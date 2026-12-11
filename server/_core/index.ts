@@ -547,7 +547,7 @@ async function startServer() {
   });
 
   // App Review 用デモアカウントのログイン（api/auth/review-demo.ts と同じ処理）
-  app.post("/api/auth/review-demo", async (req, res) => {
+  app.post("/api/auth/review-demo", rateLimiterMiddleware, async (req, res) => {
     const { handleReviewDemoLogin, reviewDemoClientKey } = await import(
       "../review-demo-login.js"
     );
