@@ -120,10 +120,10 @@ describe("ログインの入口（ネットワークを使わない経路）", (
     expect(r.status).toBe(429);
   });
 
-  it("Vercel と開発用 Express の両方に口がある", () => {
+  it("本番の Vercel Function に口がある", () => {
     expect(REVIEW_DEMO_LOGIN_PATH).toBe("/api/auth/review-demo");
     expect(fs.existsSync(path.join(ROOT, "api/auth/review-demo.ts"))).toBe(true);
-    expect(read("server/_core/index.ts")).toContain('app.post("/api/auth/review-demo"');
+    expect(read("api/auth/review-demo.ts")).toContain("handleReviewDemoLogin");
   });
 });
 

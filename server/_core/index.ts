@@ -546,22 +546,6 @@ async function startServer() {
     res.status(result.status).json(result.body);
   });
 
-  // App Review 用デモアカウントのログイン（api/auth/review-demo.ts と同じ処理）
-  app.post("/api/auth/review-demo", rateLimiterMiddleware, async (req, res) => {
-    const { handleReviewDemoLogin, reviewDemoClientKey } = await import(
-      "../review-demo-login.js"
-    );
-    const result = await handleReviewDemoLogin({
-      body: req.body,
-      clientKey: reviewDemoClientKey(
-        req.headers as Record<string, unknown>,
-        req.socket.remoteAddress ?? "unknown",
-      ),
-    });
-    res.setHeader("Cache-Control", "no-store");
-    res.status(result.status).json(result.body);
-  });
-
   app.get("/api/auth/native-handoff", rateLimiterMiddleware, async (req, res) => {
     const { handleNativeAuthHandoff } = await import("../native-auth-handoff.js");
     const tried = req.query.tried === "1" || req.query.tried === "true";
