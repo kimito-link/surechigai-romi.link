@@ -62,7 +62,7 @@ async function readClerkUserId(cookieHeader: string | undefined): Promise<
   }
 }
 
-async function createSignInTicket(userId: string): Promise<string | null> {
+export async function createSignInTicket(userId: string): Promise<string | null> {
   const secretKey = process.env.CLERK_SECRET_KEY?.trim();
   if (!secretKey) return null;
   try {

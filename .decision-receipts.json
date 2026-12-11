@@ -985,6 +985,36 @@
         "modules/encounter/core/creator-search.ts",
         "components/zukan/creator-search-panel.tsx"
       ]
+    },
+    {
+      "at": "2026-12-11T01:01:33.283Z",
+      "responsibility": "app-review-demo-login",
+      "decision": "REUSE",
+      "canonicalSource": "server/native-auth-handoff.ts",
+      "scopePaths": [
+        "server/review-demo-login.ts",
+        "api/auth/review-demo.ts",
+        "shared/review-demo.ts",
+        "components/auth/review-demo-login.tsx"
+      ]
+    },
+    {
+      "at": "2026-12-11T01:01:33.330Z",
+      "responsibility": "app-review-demo-content",
+      "decision": "REUSE",
+      "canonicalSource": "modules/encounter/db/queries.ts",
+      "scopePaths": [
+        "modules/encounter/db/review-demo-data.ts"
+      ]
+    },
+    {
+      "at": "2026-12-11T01:01:33.381Z",
+      "responsibility": "app-review-demo-login-regression",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/review-demo-login.test.ts"
+      ]
     }
   ]
 }

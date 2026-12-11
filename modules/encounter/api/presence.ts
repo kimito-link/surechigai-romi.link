@@ -17,7 +17,9 @@ import {
   updateLivePresencePosition,
   listLivePresenceForViewer,
   getUnopenedEncounterSummary,
+  type LivePresenceMarker,
 } from "../db/queries.js";
+import { REVIEW_DEMO_LOGIN_METHOD } from "../../../shared/review-demo.js";
 import { assertFiniteLatLng } from "../core/geo.js";
 import { LIVE_PRESENCE_MIN_PULSE_GAP_MS } from "../core/live-presence.js";
 
@@ -186,6 +188,22 @@ export const presenceRouter = router({
   list: protectedProcedure.query(async ({ ctx }) => {
     const db = await getDb();
     if (!db) return [];
-    return listLivePresenceForViewer(db, ctx.user.id);
+    const markers: Array<LivePresenceMarker & { showcase?: boolean }> =
+      await listLivePresenceForViewer(db, ctx.user.id);
+    // App Review 用デモの閲覧者にだけ、見本ユーザーを1人足す（DB には書かない）
+    if (ctx.user.loginMethod === REVIEW_DEMO_LOGIN_METHOD) {
+      try {
+        const { buildReviewDemoShowcaseMarker } = await import("../db/review-demo-data.js");
+        const showcase = await buildReviewDemoShowcaseMarker(
+          db,
+          ctx.user.id,
+          new Set(markers.map((m) => m.userId)),
+        );
+        if (showcase) markers.push(showcase);
+      } catch (err) {
+        console.error("[presence.list] review demo showcase failed:", err);
+      }
+    }
+    return markers;
   }),
 });

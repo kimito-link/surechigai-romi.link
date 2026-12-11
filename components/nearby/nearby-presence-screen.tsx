@@ -167,6 +167,8 @@ export type NearbyPresencePerson = {
   place: string | null;
   updatedAt: string;
   isSelf: boolean;
+  /** App Review 用デモの閲覧者にだけサーバーが足す見本（server: review-demo-data.ts）。位置は過去の公開足あと */
+  showcase?: boolean;
 };
 
 export type NearbyPresenceViewProps = {
@@ -196,13 +198,20 @@ export function NearbyPresenceView({
   const { isDesktop } = useResponsive();
   const { height: windowHeight } = useWindowDimensions();
   const tabInset = useTabBarInset();
-  const [rangeKey, setRangeKey] = useState<NearbyRangeKey>("walk15");
+  const [rangeKey, setRangeKeyRaw] = useState<NearbyRangeKey>("walk15");
+  const [rangeTouched, setRangeTouched] = useState(false);
+  const setRangeKey = useCallback((key: NearbyRangeKey) => {
+    setRangeTouched(true);
+    setRangeKeyRaw(key);
+  }, []);
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
   const self = all.find((m) => m.isSelf) ?? null;
   const origin = deviceOrigin ?? (self ? { lat: self.lat, lng: self.lng } : null);
+  // 審査員の端末は日本の外にあることが多い。見本がいるときは最初から「全部」で見せる
+  const showcaseFirst = !rangeTouched && all.some((m) => m.showcase);
 
-  const range = getNearbyRange(origin ? rangeKey : "all");
+  const range = getNearbyRange(origin && !showcaseFirst ? rangeKey : "all");
   const sorted = useMemo(() => sortByDistance(all, origin), [all, origin]);
   const inRange = useMemo(() => filterByRange(sorted, range), [sorted, range]);
   const lines = characterLines(inRange.length, sorted.length, range, origin != null);
