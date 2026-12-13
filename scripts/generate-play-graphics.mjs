@@ -14,7 +14,7 @@
  *
  * デザインは DESIGN.md に従う:
  *   - ネイビー #00427B を基調、オレンジ #F97316 をアクセント
- *   - 最重要コピー「会いたい君がいる現在地」を主役に置く
+ *   - 最重要コピー「キミの現在地を、刻む。」を主役に置く（2026-09-11 に旧コピーから差し替え）
  *   - 汎用SaaS風の白カード中心・抽象グラデーションだけ、は避ける
  *
  * 使い方:
@@ -91,9 +91,16 @@ const browser = await chromium.launch();
 }
 
 // --- 2. フィーチャーグラフィック 1024x500 ---
+// ★2026-12-10: 本物の地図を使った版を scripts/store-art/render-store-art.mjs art で作り、
+//   store-assets/play/feature-graphic.png としてコミットしている。あればそれを使い、ここでは描かない
+//   （提出のたびに紺の抽象画＋旧コピー「会いたい君がいる現在地」で上書きされていた）。
+//   下は、ファイルが消えたときだけ使う予備。
 // Play のフィーチャーグラフィックは端が切られる場合があるので、
 // 文字は中央寄りに置き、端 80px には重要な要素を置かない。
-{
+if (fs.existsSync(FEATURE_OUT)) {
+  const s = pngSize(FEATURE_OUT);
+  console.log(`feature-graphic.png ${s.width}x${s.height}（コミット済みの版を使う）`);
+} else {
   const page = await browser.newPage({ viewport: { width: 1024, height: 500 }, deviceScaleFactor: 1 });
   await page.setContent(`<style>
     @import url('');
@@ -122,7 +129,7 @@ const browser = await chromium.launch();
     <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div>
     <div class="pin"></div>
     <div class="copy">
-      <p class="title">会いたい君がいる<br><span class="accent">現在地</span></p>
+      <p class="title">キミの<span class="accent">現在地</span><br>を、刻む。</p>
       <p class="sub">足あとを残して、あとからその場所へ。</p>
     </div>
   </div>`);

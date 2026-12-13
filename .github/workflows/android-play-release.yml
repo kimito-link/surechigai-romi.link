@@ -368,8 +368,19 @@ jobs:
           IOS_REVIEW_DEMO_PASSWORD: ${{ secrets.IOS_REVIEW_DEMO_PASSWORD }}
         run: |
           set -euo pipefail
+          # ★2026-12-10: 仕上げ済みのスクショ（render-store-art.mjs frames の出力）があれば、それを上げる。
+          #   無ければ従来どおり本番 Web を撮る。
+          # 次の generate-play-graphics もブラウザを使うので、インストールはどちらの場合もする。
           pnpm exec playwright install --with-deps chromium || npx --yes playwright@1.49 install --with-deps chromium
-          node scripts/capture-play-screenshots.mjs
+          CURATED=store-assets/play/screenshots-curated
+          if ls "$CURATED"/*.png >/dev/null 2>&1; then
+            mkdir -p store-assets/play/screenshots
+            rm -f store-assets/play/screenshots/*.png
+            cp "$CURATED"/*.png store-assets/play/screenshots/
+            echo "仕上げ済みスクショを使う"
+          else
+            node scripts/capture-play-screenshots.mjs
+          fi
           ls -la store-assets/play/screenshots
 
           # ⚠️ capture-play-screenshots.mjs は各ページの失敗を catch で warn 止まりにする。
