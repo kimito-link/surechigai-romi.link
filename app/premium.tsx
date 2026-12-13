@@ -2,11 +2,12 @@
  * app/premium.tsx — プレミアムのペイウォール兼管理画面。
  *
  * 設計は docs/monetization-DESIGN.md B-5。構成は上から:
- *   1. 「記録と再訪はずっと無料」を先に明記（無料の鉄則を売り文句の土台にする）
- *   2. 特典リスト
- *   3. 価格と購入ボタン
- *   4. 購入を復元（Apple 必須）
- *   5. 解約方法・自動更新の説明と規約/プライバシーへのリンク（Guideline 3.1.2 必須）
+ *   1. 任意のプランであることを一文で
+ *   2. 特典リスト（「いま使える」と「準備中」を分ける。準備中を使えるように見せない）
+ *   3. ずっと無料で使えるもの（docs/ENTITLEMENTS.md の無料の行。無料の鉄則を売り文句の土台にする）
+ *   4. 価格と購入ボタン
+ *   5. 購入を復元（Apple 必須）
+ *   6. 解約方法・自動更新の説明と規約/プライバシーへのリンク（Guideline 3.1.2 必須）
  *
  * ★価格・解約・自動更新の説明は平文で書く（法的ラベルに詩を混ぜない原則）。
  *
@@ -27,7 +28,7 @@ import { Link, Redirect, useLocalSearchParams, type Href } from "expo-router";
 import Head from "expo-router/head";
 import { useAuth } from "@/hooks/use-auth";
 import { useLoginGuide } from "@/hooks/use-login-guide";
-import { PREMIUM_FEATURES, useIsPremium } from "@/lib/premium-features";
+import { FREE_FOREVER_FEATURES, splitPremiumFeatures, useIsPremium } from "@/lib/premium-features";
 import { useTrpcReady } from "@/lib/trpc-ready-context";
 import { trackFunnel } from "@/lib/funnel-track";
 import { color } from "@/theme/tokens";
@@ -47,19 +48,30 @@ const MANAGE_SUBSCRIPTION_URL = Platform.select({
  */
 const PURCHASE_AVAILABLE = false;
 
-function Bullet({ label, description }: { label: string; description: string }) {
+function Bullet({
+  label,
+  description,
+  muted = false,
+}: {
+  label: string;
+  description?: string;
+  /** 準備中の特典。使えるものと見分けがつくよう控えめに描く */
+  muted?: boolean;
+}) {
   return (
     <View style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
-      <Text style={{ color: color.accentOrange, fontSize: 15, fontWeight: "800", lineHeight: 22 }}>
+      <Text style={{ color: muted ? color.textMuted : color.accentOrange, fontSize: 15, fontWeight: "800", lineHeight: 22 }}>
         ・
       </Text>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={{ fontSize: 15, fontWeight: "700", color: color.textPrimary, lineHeight: 22 }}>
+        <Text style={{ fontSize: 15, fontWeight: "700", color: muted ? color.textSecondary : color.textPrimary, lineHeight: 22 }}>
           {label}
         </Text>
-        <Text style={{ marginTop: 2, fontSize: 13, color: color.textMuted, lineHeight: 19 }}>
-          {description}
-        </Text>
+        {description ? (
+          <Text style={{ marginTop: 2, fontSize: 13, color: color.textMuted, lineHeight: 19 }}>
+            {description}
+          </Text>
+        ) : null}
       </View>
     </View>
   );
@@ -174,6 +186,7 @@ function PremiumScreenBody() {
   }, [funnelEntry, onPurchase]);
 
   const showNativePurchase = Platform.OS !== "web" && isAuthenticated;
+  const premiumFeatures = splitPremiumFeatures();
 
   return (
     <ScreenContainer style={{ backgroundColor: color.bg }} edges={["top", "bottom"]} nativeTitle="プレミアム">
@@ -182,7 +195,7 @@ function PremiumScreenBody() {
           <title>プレミアム｜君斗りんくのすれ違ひ通信</title>
           <meta
             name="description"
-            content="足あとの記録と再訪はずっと無料です。プレミアムは広告非表示と足あとの書き出しをまとめた、応援していただくための任意のプランです。"
+            content="足あとの記録と再訪はずっと無料です。プレミアムは広告を表示しないなどの特典をまとめた、このアプリを続けていくための任意の月額プランです。"
           />
         </Head>
       ) : null}
@@ -200,39 +213,55 @@ function PremiumScreenBody() {
           <Text style={{ fontSize: 24, fontWeight: "800", color: color.textPrimary }}>
             プレミアム
           </Text>
-          {/* 無料の鉄則を先に置く（設計 B-5 の1番目） */}
           <Text style={{ fontSize: 15, lineHeight: 23, color: color.textSecondary }}>
-            足あとの記録と、思い出の場所への再訪は
-            <Text style={{ fontWeight: "800", color: color.textPrimary }}>ずっと無料</Text>
-            です。プレミアムはそこに何かを足すためではなく、
-            このアプリを続けていくための任意のプランです。
+            このアプリを続けていくための、任意の月額プランです。
+            無料で使える範囲は、この先も狭めません。
           </Text>
         </View>
 
         {/* 現在の状態。tRPC が使える認証済みのときだけ出す */}
         {isAuthReady && isAuthenticated && trpcReady ? <PremiumStatusCard /> : null}
 
-        {/* 特典 */}
+        {/* 特典。いま使えるものと準備中を分け、準備中を使えるように見せない */}
         <Card>
           <Text style={{ fontSize: 16, fontWeight: "800", color: color.textPrimary }}>
-            プレミアムでできること
+            プレミアムでいま使えること
           </Text>
           <View style={{ gap: 12 }}>
-            {(Object.keys(PREMIUM_FEATURES) as (keyof typeof PREMIUM_FEATURES)[]).map((key) => {
-              const feature = PREMIUM_FEATURES[key];
-              return (
-                <Bullet
-                  key={key}
-                  label={feature.shipped ? feature.label : `${feature.label}（準備中）`}
-                  description={feature.description}
-                />
-              );
-            })}
+            {premiumFeatures.available.map((feature) => (
+              <Bullet key={feature.key} label={feature.label} description={feature.description} />
+            ))}
           </View>
-          <Text style={{ fontSize: 12, color: color.textMuted, lineHeight: 18 }}>
-            「準備中」の機能は今後のアップデートで順次ご利用いただけるようになります。
-            いまご利用いただけるのは「広告を表示しない」です。
+          {premiumFeatures.upcoming.length > 0 ? (
+            <View
+              style={{
+                gap: 12,
+                marginTop: 4,
+                paddingTop: 14,
+                borderTopWidth: 1,
+                borderTopColor: "rgba(0,66,123,0.12)",
+              }}
+            >
+              <Text style={{ fontSize: 14, fontWeight: "800", color: color.textSecondary }}>
+                準備中（今後のアップデートで加わる予定）
+              </Text>
+              {premiumFeatures.upcoming.map((feature) => (
+                <Bullet key={feature.key} label={feature.label} description={feature.description} muted />
+              ))}
+            </View>
+          ) : null}
+        </Card>
+
+        {/* ずっと無料で使えるもの（docs/ENTITLEMENTS.md の鉄則: 無料のものを後から有料に移さない） */}
+        <Card>
+          <Text style={{ fontSize: 16, fontWeight: "800", color: color.textPrimary }}>
+            無料でずっと使えること
           </Text>
+          <View style={{ gap: 8 }}>
+            {FREE_FOREVER_FEATURES.map((label) => (
+              <Bullet key={label} label={label} />
+            ))}
+          </View>
         </Card>
 
         {/* 料金と購入 */}
@@ -269,8 +298,8 @@ function PremiumScreenBody() {
               }}
             >
               <Text style={{ fontSize: 14, lineHeight: 21, color: color.textSecondary }}>
-                ご購入は iPhone / Android のアプリからお願いします。
-                ウェブからのお申し込みは承っておりません。
+                お申し込みの受付は、まだ始まっていません。
+                受付が始まるまで、料金がかかることはありません。
               </Text>
             </View>
           ) : (
