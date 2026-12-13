@@ -13,40 +13,16 @@
  * - 価格情報（ストアAPIから取得。ハードコードしない）
  */
 import { trpc } from "@/lib/trpc";
+import { PREMIUM_FEATURES, type PremiumFeatureKey } from "@/lib/premium-catalog";
 
-export type PremiumFeatureKey =
-  | "adFree"
-  | "advancedStats"
-  | "export"
-  | "markerCustom";
-
-export const PREMIUM_FEATURES: Record<
-  PremiumFeatureKey,
-  { label: string; description: string; shipped: boolean }
-> = {
-  adFree: {
-    label: "広告を表示しない",
-    description: "協賛カード・お知らせカードが出なくなります。",
-    shipped: true,
-  },
-  export: {
-    label: "足あとの書き出し",
-    description: "GPX / GeoJSON で、記録した足あとを持ち出せます。",
-    // 2026-12-05: サーバー側(premium.exportTrail)はあるが押す画面が無く、上限500件で全期間でもない。
-    // 画面と全件出力ができるまで「提供済み」と表示しない（不当表示を避ける）。
-    shipped: false,
-  },
-  advancedStats: {
-    label: "詳しい記録の眺め",
-    description: "移動の統計をより細かく見られます。",
-    shipped: false,
-  },
-  markerCustom: {
-    label: "足あとの印を選ぶ",
-    description: "地図に落ちる印の見た目を変えられます。",
-    shipped: false,
-  },
-};
+// 表そのものは lib/premium-catalog.ts（tRPC に依存しない純粋データ）。ここからも読めるよう再公開する
+export {
+  FREE_FOREVER_FEATURES,
+  PREMIUM_FEATURES,
+  splitPremiumFeatures,
+  type PremiumFeature,
+  type PremiumFeatureKey,
+} from "@/lib/premium-catalog";
 
 /**
  * プレミアムかどうか。
