@@ -18,7 +18,7 @@
 | すれ違いマッチ・図鑑・シェア | × | ○ | ○ | `docs/cost-and-ads-ltv-SPEC.md` §2.3 |
 | 広告（協賛/お知らせ）表示 | なし（`/u/{slug}` は広告ゼロ・永久保証） | あり（新規ユーザー保護期間・日次キャップ付き） | **非表示** | `docs/cost-and-ads-ltv-SPEC.md` §2.4、`docs/uxux-stability-audit-SPEC.md` §2.2 ルール3 |
 | 高度統計ダッシュボード | × | × | ○ | `docs/cost-and-ads-ltv-SPEC.md` §2.3 |
-| データエクスポート（GPX/GeoJSON） | × | × | ○（Web のみ・未提供） | `docs/cost-and-ads-ltv-SPEC.md` §2.3 |
+| データエクスポート（GPX/GeoJSON・全期間） | × | × | ○（Web のみ。ブラウザ版マイページの書き出し行、2026-12-13 提供） | `docs/cost-and-ads-ltv-SPEC.md` §2.3 |
 | 高画質の地図ポスター（年・月ごと） | × | × | ○（Web のみ・未提供） | 課金会議 2026-12-05 |
 | 足あとマーカーのカスタマイズ | × | × | ○ | `docs/cost-and-ads-ltv-SPEC.md` §2.3 |
 

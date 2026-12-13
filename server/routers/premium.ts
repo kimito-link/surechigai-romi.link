@@ -16,11 +16,8 @@ import {
   isUserPremium,
 } from "../../modules/encounter/db/premium-queries.js";
 import { isPremiumActive } from "../../modules/encounter/core/premium-entitlement.js";
-import { getMyTrailLocations } from "../../modules/encounter/db/queries.js";
-import {
-  buildTrailGeoJson,
-  buildTrailGpx,
-} from "../../modules/encounter/core/trail-export.js";
+import { getMyDataExportPage } from "../../modules/encounter/db/data-export-queries.js";
+import { toExportableTrailPoints } from "../../modules/encounter/core/trail-export.js";
 
 export const premiumRouter = router({
   /**
@@ -45,17 +42,21 @@ export const premiumRouter = router({
   }),
 
   /**
-   * 足あとのエクスポート（プレミアム機能）。
+   * 足あとの書き出し（GPX / GeoJSON・全期間・プレミアム機能）。
+   *
+   * 無料の JSON 書き出し（zukan.exportMyData）と同じページ分けで全期間を返し、
+   * GPX / GeoJSON への組み立てはクライアントの純粋関数（core/trail-export.ts）で行う。
+   * 以前は1回で最新500件までしか返さず、全期間を持ち出せなかった。
    *
    * 審査でこの機能を主デモにする想定。広告非表示は新規ユーザー保護により
    * 審査員のアカウントでは差分が見えないため（docs/monetization-DESIGN.md E-1）。
    */
-  exportTrail: protectedProcedure
-    .input(z.object({ format: z.enum(["gpx", "geojson"]) }))
-    .mutation(async ({ ctx, input }) => {
+  exportTrailPage: protectedProcedure
+    .input(z.object({ cursor: z.number().int().min(0).default(0) }))
+    .query(async ({ ctx, input }) => {
       const db = await getDb();
       if (!db) {
-        throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "DB未接続" });
+        throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "いまは書き出せません" });
       }
 
       // サーバー側のゲートが正。クライアントの表示は飾りに過ぎない
@@ -66,17 +67,10 @@ export const premiumRouter = router({
         });
       }
 
-      const locations = await getMyTrailLocations(db, ctx.user.id, 500);
-      const content =
-        input.format === "gpx"
-          ? buildTrailGpx(locations)
-          : buildTrailGeoJson(locations);
-
+      const page = await getMyDataExportPage(db, ctx.user.id, input.cursor);
       return {
-        format: input.format,
-        filename: `surechigai-trail.${input.format === "gpx" ? "gpx" : "geojson"}`,
-        content,
-        count: locations.length,
+        points: toExportableTrailPoints(page.locations),
+        nextCursor: page.nextCursor,
       };
     }),
 });
