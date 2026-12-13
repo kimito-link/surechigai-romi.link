@@ -24,6 +24,10 @@ const POLL_MAX_TRIES = 20;
 
 type Busy = "idle" | "purchasing" | "restoring" | "confirming";
 
+/** 購入・復元で使う案内（同じ言い回しを1か所にまとめる） */
+const MSG_DELAY = "反映まで少し時間がかかることがあります。";
+const MSG_RETRY = "通信状態を確かめて、もう一度お試しください。";
+
 export function NativePurchasePanel({ funnelEntry }: { funnelEntry?: string }) {
   const platform = Platform.OS === "android" ? "android" : "ios";
   const status = trpc.premium.status.useQuery(
@@ -95,10 +99,10 @@ export function NativePurchasePanel({ funnelEntry }: { funnelEntry?: string }) {
       setMessage(
         ok
           ? "ありがとうございます。プレミアムが使えるようになりました。"
-          : "お支払いは受け付けました。反映まで少し時間がかかることがあります。しばらくしてから開き直してください。",
+          : `お支払いは受け付けました。${MSG_DELAY}しばらくしてから開き直してください。`,
       );
     } catch {
-      if (mounted.current) setMessage("お申し込みを完了できませんでした。通信状態を確かめて、もう一度お試しください。");
+      if (mounted.current) setMessage(`お申し込みを完了できませんでした。${MSG_RETRY}`);
     } finally {
       if (mounted.current) setBusy("idle");
     }
@@ -120,10 +124,10 @@ export function NativePurchasePanel({ funnelEntry }: { funnelEntry?: string }) {
       setMessage(
         ok
           ? "ご購入を復元しました。"
-          : "ご購入は見つかりました。反映まで少し時間がかかることがあります。",
+          : `ご購入は見つかりました。${MSG_DELAY}`,
       );
     } catch {
-      if (mounted.current) setMessage("購入を復元できませんでした。通信状態を確かめて、もう一度お試しください。");
+      if (mounted.current) setMessage(`購入を復元できませんでした。${MSG_RETRY}`);
     } finally {
       if (mounted.current) setBusy("idle");
     }
