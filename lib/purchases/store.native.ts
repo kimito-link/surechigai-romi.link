@@ -3,7 +3,7 @@
  *
  * 公開する関数の形は store.ts（Web の空実装）とそろえる。
  *
- * ★権利を書くのはサーバー（api/revenuecat-webhook.ts）だけ。ここでの購入成功は
+ * ★権利を書くのはサーバー（api/revenuecat-webhook.ts）だけ。ここで購入が済んでも
  *   「ストアで払った」までで、アプリの表示はサーバーの premium.status を読み直して決める
  *   （クライアントの申告を信用しない。docs/monetization-DESIGN.md D-2）。
  * ★ユーザー ID は自前の users.id から作った "user_123" を使う（Clerk の ID は渡さない）。
