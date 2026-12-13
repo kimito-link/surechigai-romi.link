@@ -54,15 +54,14 @@ jobs:
             page.on("console", (m) => { if (m.type() === "error") console.log(`[console] ${m.text().slice(0, 300)}`); });
             page.on("pageerror", (e) => console.log(`[pageerror] ${String(e).slice(0, 300)}`));
             await page.goto("http://localhost:8081/premium", { waitUntil: "domcontentloaded", timeout: 300000 });
-            const ready = () => page.waitForFunction(
-              () => document.body.innerText.includes("プレミアムでいま使えること") && !document.body.innerText.includes("Bundling"),
-              null, { timeout: 300000, polling: 2000 });
-            try {
-              await ready();
-            } catch (e) {
-              console.log(`[wait1] ${String(e).slice(0, 200)}`);
-              await page.reload({ waitUntil: "domcontentloaded", timeout: 300000 });
-              try { await ready(); } catch (e2) { console.log(`[wait2] ${String(e2).slice(0, 200)}`); }
+            // 開発サーバーは先に HTML を返し、そのあと JS の組み立て中に Bundling 表示へ切り替わる。
+            // 本文が出て Bundling が消えた状態が 3 回続くまで待つ（最大 10 分）
+            let ok = 0;
+            for (let i = 0; i < 200 && ok < 3; i++) {
+              await page.waitForTimeout(3000);
+              const t = await page.evaluate(() => document.body.innerText).catch(() => "");
+              ok = t.includes("プレミアムでいま使えること") && !t.includes("Bundling") ? ok + 1 : 0;
+              if (i % 10 === 0) console.log(`[wait] ${name} i=${i} ok=${ok} head=${t.slice(0, 40).replace(/\n/g, " ")}`);
             }
             await page.waitForTimeout(4000);
             const file = `shots/premium-${name}.jpg`;
