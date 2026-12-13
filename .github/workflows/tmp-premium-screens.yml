@@ -54,10 +54,15 @@ jobs:
             page.on("console", (m) => { if (m.type() === "error") console.log(`[console] ${m.text().slice(0, 300)}`); });
             page.on("pageerror", (e) => console.log(`[pageerror] ${String(e).slice(0, 300)}`));
             await page.goto("http://localhost:8081/premium", { waitUntil: "domcontentloaded", timeout: 300000 });
+            const ready = () => page.waitForFunction(
+              () => document.body.innerText.includes("プレミアムでいま使えること") && !document.body.innerText.includes("Bundling"),
+              null, { timeout: 300000, polling: 2000 });
             try {
-              await page.getByText("プレミアムでいま使えること").first().waitFor({ timeout: 240000 });
+              await ready();
             } catch (e) {
-              console.log(`[wait] ${String(e).slice(0, 200)}`);
+              console.log(`[wait1] ${String(e).slice(0, 200)}`);
+              await page.reload({ waitUntil: "domcontentloaded", timeout: 300000 });
+              try { await ready(); } catch (e2) { console.log(`[wait2] ${String(e2).slice(0, 200)}`); }
             }
             await page.waitForTimeout(4000);
             const file = `shots/premium-${name}.jpg`;
