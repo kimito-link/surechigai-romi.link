@@ -100,3 +100,44 @@ export function buildTrailGeoJson(points: ExportableTrailPoint[]): string {
     2,
   );
 }
+
+/**
+ * 書き出しページ（data-export の行）を GPX/GeoJSON 用の点に直す。
+ * 座標の無い行（昔の丸め値だけの記録など）は地図ツールで開けないので落とす。
+ */
+export function toExportableTrailPoints(
+  rows: {
+    lat: number | null;
+    lng: number | null;
+    recordedAt: Date | string;
+    prefecture?: string | null;
+    municipality?: string | null;
+    address?: string | null;
+    placeName?: string | null;
+    note?: string | null;
+  }[],
+): ExportableTrailPoint[] {
+  const out: ExportableTrailPoint[] = [];
+  for (const r of rows) {
+    if (typeof r.lat !== "number" || typeof r.lng !== "number") continue;
+    if (!Number.isFinite(r.lat) || !Number.isFinite(r.lng)) continue;
+    out.push({
+      lat: r.lat,
+      lng: r.lng,
+      recordedAt: r.recordedAt,
+      prefecture: r.prefecture ?? null,
+      municipality: r.municipality ?? null,
+      address: r.address ?? null,
+      placeName: r.placeName ?? null,
+      note: r.note ?? null,
+    });
+  }
+  return out;
+}
+
+/** 書き出すファイル名。日付は日本時間 */
+export function trailExportFilename(format: "gpx" | "geojson", now: Date): string {
+  const jst = new Date(now.getTime() + 9 * 60 * 60 * 1000);
+  const ymd = jst.toISOString().slice(0, 10);
+  return `surechigai-trail-${ymd}.${format}`;
+}

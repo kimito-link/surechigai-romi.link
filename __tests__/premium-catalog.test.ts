@@ -22,13 +22,13 @@ describe("特典を「いま使える／準備中」に分ける", () => {
     expect(available.length + upcoming.length).toBe(Object.keys(PREMIUM_FEATURES).length);
   });
 
-  it("いま使えるのは広告非表示（2026-12-13 時点の実装）", () => {
-    expect(splitPremiumFeatures().available.map((f) => f.key)).toEqual(["adFree"]);
+  it("いま使えるのは広告非表示と GPX/GeoJSON 書き出し（2026-12-13 時点の実装）", () => {
+    expect(splitPremiumFeatures().available.map((f) => f.key)).toEqual(["adFree", "export"]);
   });
 
   it("shipped を切り替えると、出る側も切り替わる", () => {
-    const toggled = { ...PREMIUM_FEATURES, export: { ...PREMIUM_FEATURES.export, shipped: true } };
-    expect(splitPremiumFeatures(toggled).available.map((f) => f.key)).toContain("export");
+    const toggled = { ...PREMIUM_FEATURES, markerCustom: { ...PREMIUM_FEATURES.markerCustom, shipped: true } };
+    expect(splitPremiumFeatures(toggled).available.map((f) => f.key)).toContain("markerCustom");
   });
 });
 

@@ -25,10 +25,10 @@ export const PREMIUM_FEATURES: Record<PremiumFeatureKey, PremiumFeature> = {
   },
   export: {
     label: "足あとの書き出し（GPX / GeoJSON）",
-    description: "記録した足あとを、地図アプリや GPS 機器で開ける形で持ち出せます。",
-    // 2026-12-05: サーバー側(premium.exportTrail)はあるが押す画面が無く、上限500件で全期間でもない。
-    // 画面と全件出力ができるまで「提供済み」と表示しない（不当表示を避ける）。
-    shipped: false,
+    description: "ブラウザ版のマイページから、全期間の足あとを地図アプリや GPS 機器で開ける形で持ち出せます。",
+    // 2026-12-13: 全期間をページ分けで返す premium.exportTrailPage と、マイページの書き出し行
+    // （components/mypage/trail-export-row.tsx）がそろったので提供済みにした。
+    shipped: true,
   },
   advancedStats: {
     label: "詳しい記録の眺め",
