@@ -239,7 +239,7 @@ function PremiumScreenBody() {
                 marginTop: 4,
                 paddingTop: 14,
                 borderTopWidth: 1,
-                borderTopColor: "rgba(0,66,123,0.12)",
+                borderTopColor: color.border,
               }}
             >
               <Text style={{ fontSize: 14, fontWeight: "800", color: color.textSecondary }}>
