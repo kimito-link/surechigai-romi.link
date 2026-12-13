@@ -53,6 +53,14 @@ describe("プレミアム画面の文言", () => {
     expect(src).not.toMatch(/アプリからお願いします|ウェブからのお申し込みは承っておりません/);
   });
 
+  it("Web ではログインの有無にかかわらず申し込みの案内を出す（ゲストに申し込めないログイン導線を出さない）", () => {
+    const web = src.indexOf('{Platform.OS === "web" ? (');
+    const login = src.indexOf("openLoginGuide()");
+    expect(web).toBeGreaterThan(0);
+    expect(login).toBeGreaterThan(web);
+    expect(src).toContain("お申し込みの受付は、まだ始まっていません。");
+  });
+
   it("特典は分けた表から出す（全部を一列に並べて準備中を混ぜない）", () => {
     expect(src).toContain("splitPremiumFeatures()");
     expect(src).toContain("プレミアムでいま使えること");

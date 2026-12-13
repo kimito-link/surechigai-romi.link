@@ -1,0 +1,69 @@
+# 一時的なワークフロー（PR #218 の画面確認用）。マージ前にこのファイルは消す。
+# 作業環境にブラウザが入らないため、Actions 上でローカル Web を開いて /premium を撮る。
+name: tmp premium screens
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/tmp-premium-screens.yml"
+      - "app/premium.tsx"
+      - "lib/premium-catalog.ts"
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 9.12.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: web.css を作る（scripts/vercel-build.sh と同じ）
+        run: |
+          D=$(node -e 'console.log(require("path").dirname(require.resolve("react-native-css-interop/package.json",{paths:[process.cwd()]})))')
+          mkdir -p "$D/.cache"
+          npx tailwindcss -i ./global.css -o "$D/.cache/web.css"
+      - name: ローカル Web を起動
+        run: |
+          CI=1 EXPO_NO_TELEMETRY=1 EXPO_USE_METRO_WORKSPACE_ROOT=1 nohup npx expo start --web --port 8081 > metro.log 2>&1 &
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8081/premium || true)
+            [ "$code" = "200" ] && break
+            sleep 5
+          done
+          echo "status=$code"
+      - name: /premium を撮る
+        run: |
+          cat > shots.mjs <<'JS'
+          import { chromium } from "playwright";
+          const browser = await chromium.launch();
+          for (const [name, width, height] of [["mobile-390", 390, 844], ["desktop-1280", 1280, 900]]) {
+            const page = await browser.newPage({ viewport: { width, height } });
+            await page.goto("http://localhost:8081/premium", { waitUntil: "domcontentloaded", timeout: 180000 });
+            await page.getByText("プレミアムでいま使えること").first().waitFor({ timeout: 180000 });
+            await page.waitForTimeout(3000);
+            await page.screenshot({ path: `shots/premium-${name}.png`, fullPage: true });
+            const text = await page.locator("body").innerText();
+            console.log(`--- ${name}\n${text.slice(0, 1500)}`);
+            await page.close();
+          }
+          await browser.close();
+          JS
+          mkdir -p shots
+          node shots.mjs
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: premium-screens
+          path: |
+            shots/
+            metro.log

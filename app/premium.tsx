@@ -272,7 +272,22 @@ function PremiumScreenBody() {
             月額の自動更新サブスクリプションです。価格はご利用のストアに表示される金額が正となります。
           </Text>
 
-          {isAuthReady && !isAuthenticated ? (
+          {/* Web では申し込みを受け付けない（docs/ENTITLEMENTS.md）。ログインの有無にかかわらず案内だけ出す。
+              以前はゲストに「ログインして続ける」を出していたが、ログインしても申し込めなかった */}
+          {Platform.OS === "web" ? (
+            <View
+              style={{
+                borderRadius: 12,
+                backgroundColor: color.surfaceEmphasis,
+                padding: 14,
+              }}
+            >
+              <Text style={{ fontSize: 14, lineHeight: 21, color: color.textSecondary }}>
+                お申し込みの受付は、まだ始まっていません。
+                受付が始まるまで、料金がかかることはありません。
+              </Text>
+            </View>
+          ) : isAuthReady && !isAuthenticated ? (
             <Pressable
               onPress={() => openLoginGuide()}
               accessibilityRole="button"
@@ -289,19 +304,6 @@ function PremiumScreenBody() {
                 ログインして続ける
               </Text>
             </Pressable>
-          ) : Platform.OS === "web" ? (
-            <View
-              style={{
-                borderRadius: 12,
-                backgroundColor: color.surfaceEmphasis,
-                padding: 14,
-              }}
-            >
-              <Text style={{ fontSize: 14, lineHeight: 21, color: color.textSecondary }}>
-                お申し込みの受付は、まだ始まっていません。
-                受付が始まるまで、料金がかかることはありません。
-              </Text>
-            </View>
           ) : (
             <Pressable
               onPress={onStartPurchase}
