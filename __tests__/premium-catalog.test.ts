@@ -49,8 +49,14 @@ describe("無料で使えるものの約束", () => {
 describe("プレミアム画面の文言", () => {
   const src = read("app/premium.tsx");
 
-  it("買えないのに「アプリから購入して」と案内しない", () => {
-    expect(src).not.toMatch(/アプリからお願いします|ウェブからのお申し込みは承っておりません/);
+  it("買えないのに「アプリから購入して」と案内しない（販売の印が立つまでは受付前の案内）", () => {
+    expect(src).not.toMatch(/ウェブからのお申し込みは承っておりません/);
+    const launched = src.indexOf("{iapLaunched");
+    const appText = src.indexOf("アプリからお願いします");
+    const notYet = src.indexOf("お申し込みの受付は、まだ始まっていません。");
+    expect(launched).toBeGreaterThan(0);
+    expect(appText).toBeGreaterThan(launched);
+    expect(notYet).toBeGreaterThan(appText);
   });
 
   it("Web ではログインの有無にかかわらず申し込みの案内を出す（ゲストに申し込めないログイン導線を出さない）", () => {
