@@ -45,15 +45,26 @@ jobs:
         run: |
           cat > shots.mjs <<'JS'
           import { chromium } from "playwright";
+          import { readFileSync } from "node:fs";
           const browser = await chromium.launch();
           for (const [name, width, height] of [["mobile-390", 390, 844], ["desktop-1280", 1280, 900]]) {
             const page = await browser.newPage({ viewport: { width, height } });
-            await page.goto("http://localhost:8081/premium", { waitUntil: "domcontentloaded", timeout: 180000 });
-            await page.getByText("プレミアムでいま使えること").first().waitFor({ timeout: 180000 });
-            await page.waitForTimeout(3000);
-            await page.screenshot({ path: `shots/premium-${name}.png`, fullPage: true });
-            const text = await page.locator("body").innerText();
-            console.log(`--- ${name}\n${text.slice(0, 1500)}`);
+            page.on("console", (m) => { if (m.type() === "error") console.log(`[console] ${m.text().slice(0, 300)}`); });
+            page.on("pageerror", (e) => console.log(`[pageerror] ${String(e).slice(0, 300)}`));
+            await page.goto("http://localhost:8081/premium", { waitUntil: "domcontentloaded", timeout: 300000 });
+            try {
+              await page.getByText("プレミアムでいま使えること").first().waitFor({ timeout: 240000 });
+            } catch (e) {
+              console.log(`[wait] ${String(e).slice(0, 200)}`);
+            }
+            await page.waitForTimeout(4000);
+            const file = `shots/premium-${name}.jpg`;
+            await page.screenshot({ path: file, fullPage: true, type: "jpeg", quality: 55 });
+            console.log(`--- ${name} url=${page.url()}\n${(await page.locator("body").innerText()).slice(0, 2000)}`);
+            console.log(`BEGIN_B64 ${name}`);
+            const b64 = readFileSync(file).toString("base64");
+            for (let i = 0; i < b64.length; i += 4000) console.log(`B64 ${b64.slice(i, i + 4000)}`);
+            console.log(`END_B64 ${name}`);
             await page.close();
           }
           await browser.close();
