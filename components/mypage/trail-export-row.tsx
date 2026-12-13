@@ -38,7 +38,8 @@ function TrailExportRowWeb() {
 
   const download = useCallback(
     async (format: Format) => {
-      if (busy) return;
+      // ブラウザの保存（document）を使うので Web 以外では何もしない（Hermes に document は無い）
+      if (Platform.OS !== "web" || busy) return;
       setBusy(format);
       try {
         const points: ExportableTrailPoint[] = [];
