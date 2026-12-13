@@ -15,7 +15,10 @@ import {
   getPremiumEntitlement,
   isUserPremium,
 } from "../../modules/encounter/db/premium-queries.js";
-import { isPremiumActive } from "../../modules/encounter/core/premium-entitlement.js";
+import {
+  buildRcAppUserId,
+  isPremiumEffectiveOn,
+} from "../../modules/encounter/core/premium-entitlement.js";
 import { getMyDataExportPage } from "../../modules/encounter/db/data-export-queries.js";
 import { toExportableTrailPoints } from "../../modules/encounter/core/trail-export.js";
 
@@ -24,22 +27,34 @@ export const premiumRouter = router({
    * 自分のプレミアム状態。
    * DB未接続でも throw せず「無料」を返す（フェイルクローズ）。
    */
-  status: protectedProcedure.query(async ({ ctx }) => {
-    const db = await getDb();
-    if (!db) {
-      return { isPremium: false, currentPeriodEnd: null, willRenew: false, platform: null };
-    }
-    const entitlement = await getPremiumEntitlement(db, ctx.user.id).catch(() => null);
-    const row = entitlement as
-      | { currentPeriodEnd?: Date | null; willRenew?: boolean; platform?: string }
-      | null;
-    return {
-      isPremium: isPremiumActive(entitlement),
-      currentPeriodEnd: row?.currentPeriodEnd ?? null,
-      willRenew: row?.willRenew ?? false,
-      platform: row?.platform ?? null,
-    };
-  }),
+  status: protectedProcedure
+    .input(
+      z
+        .object({
+          /** 呼び出し元の機種。送らない古いクライアントはアプリ扱い（ストア購入だけ有効）に倒す */
+          platform: z.enum(["web", "ios", "android"]).optional(),
+        })
+        .optional(),
+    )
+    .query(async ({ ctx, input }) => {
+      // RevenueCat に渡す ID（認証基盤の ID ではなく自前の users.id）。購入時の logIn に使う
+      const rcAppUserId = buildRcAppUserId(ctx.user.id);
+      const db = await getDb();
+      if (!db) {
+        return { isPremium: false, currentPeriodEnd: null, willRenew: false, platform: null, rcAppUserId };
+      }
+      const entitlement = await getPremiumEntitlement(db, ctx.user.id).catch(() => null);
+      const row = entitlement as
+        | { currentPeriodEnd?: Date | null; willRenew?: boolean; platform?: string }
+        | null;
+      return {
+        isPremium: isPremiumEffectiveOn(row as Parameters<typeof isPremiumEffectiveOn>[0], input?.platform),
+        currentPeriodEnd: row?.currentPeriodEnd ?? null,
+        willRenew: row?.willRenew ?? false,
+        platform: row?.platform ?? null,
+        rcAppUserId,
+      };
+    }),
 
   /**
    * 足あとの書き出し（GPX / GeoJSON・全期間・プレミアム機能）。

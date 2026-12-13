@@ -12,6 +12,7 @@
  * - サーバー側の判定（modules/encounter/db/premium-queries.ts の isUserPremium が正）
  * - 価格情報（ストアAPIから取得。ハードコードしない）
  */
+import { Platform } from "react-native";
 import { trpc } from "@/lib/trpc";
 import { PREMIUM_FEATURES, type PremiumFeatureKey } from "@/lib/premium-catalog";
 
@@ -40,7 +41,8 @@ export {
  * （components/molecules/nav-live-prefecture-panel.tsx が参考実装）。
  */
 export function useIsPremium(): { isPremium: boolean; isLoading: boolean } {
-  const query = trpc.premium.status.useQuery(undefined, {
+  // 機種を送る。iOS/Android ではストアのアプリ内課金で買った権利だけが効く（docs/ENTITLEMENTS.md）
+  const query = trpc.premium.status.useQuery({ platform: currentPlatform() }, {
     retry: false,
     refetchOnWindowFocus: false,
   });
@@ -48,6 +50,10 @@ export function useIsPremium(): { isPremium: boolean; isLoading: boolean } {
     isPremium: query.isSuccess ? Boolean(query.data?.isPremium) : false,
     isLoading: query.isLoading,
   };
+}
+
+function currentPlatform(): "web" | "ios" | "android" {
+  return Platform.OS === "ios" || Platform.OS === "android" ? Platform.OS : "web";
 }
 
 /**
