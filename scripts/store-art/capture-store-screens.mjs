@@ -170,6 +170,9 @@ const ctx = await browser.newContext({
 await ctx.addInitScript(() => {
   try {
     for (const k of Object.keys(localStorage)) if (/onboarding/i.test(k)) localStorage.setItem(k, 'true');
+    // 使い方の案内（lib/tutorial/constants.ts・hooks/use-tutorial.ts）は撮影では出さない
+    localStorage.setItem('tutorial_seen_v2', 'true');
+    localStorage.setItem('tutorial_completed_fan', 'true');
   } catch {}
 });
 const page = await ctx.newPage();
