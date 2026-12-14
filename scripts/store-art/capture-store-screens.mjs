@@ -176,6 +176,51 @@ const page = await ctx.newPage();
 const ok = await signIn(page);
 console.log('signed in attempt:', ok);
 
+// 撮影用のチェックイン（2026-12-14 りんくさん承認: こん太で秋葉原まわりに数か所）。
+// STORE_SCREEN_CHECKINS="lat,lng;lat,lng" の順に、その座標で「現在地を記録する」を押す。
+const CHECKINS = (process.env.STORE_SCREEN_CHECKINS || '')
+  .split(';')
+  .map((p) => p.split(',').map(Number))
+  .filter((p) => p.length === 2 && p.every(Number.isFinite));
+
+async function shootScrolled(name, steps = 4) {
+  for (let i = 0; i < steps; i++) {
+    await page.screenshot({ path: path.join(OUT, `${name}-${i}.png`) });
+    await page.mouse.move(215, 500);
+    await page.mouse.wheel(0, 700);
+    await page.waitForTimeout(2500);
+  }
+}
+
+for (const [i, [lat, lng]] of CHECKINS.entries()) {
+  await ctx.setGeolocation({ latitude: lat, longitude: lng, accuracy: 8 });
+  await page.goto(`${BASE}/checkin`, { waitUntil: 'networkidle', timeout: 90_000 }).catch(() => {});
+  await page.addStyleTag({ content: HIDE_CSS }).catch(() => {});
+  await page.waitForTimeout(5000);
+  const btn = page.getByText('現在地を記録する', { exact: false }).first();
+  const visible = await btn.isVisible().catch(() => false);
+  console.log(`checkin ${i + 1} (${lat},${lng}): button visible=${visible}`);
+  if (!visible) continue;
+  await btn.click();
+  await page.waitForTimeout(4000);
+  // 確認が出たら同じ流れで進める（文言はログに残す）
+  const texts = await page.evaluate(() =>
+    [...document.querySelectorAll('[role=button],button')].map((b) => b.textContent?.trim()).filter(Boolean).slice(0, 30),
+  );
+  console.log(`  buttons after click: ${JSON.stringify(texts)}`);
+  for (const label of ['記録する', 'OK', '公開する', 'はい']) {
+    const c = page.getByRole('button', { name: label, exact: true }).first();
+    if (await c.isVisible().catch(() => false)) {
+      await c.click();
+      console.log(`  clicked confirm: ${label}`);
+      await page.waitForTimeout(4000);
+      break;
+    }
+  }
+  await page.waitForTimeout(12000);
+  await shootScrolled(`checkin-done-${i + 1}`, i === CHECKINS.length - 1 ? 6 : 1);
+}
+
 for (const r of ROUTES) {
   await page.goto(`${BASE}${r}`, { waitUntil: 'networkidle', timeout: 90_000 }).catch(() => console.log(`timeout ${r}`));
   await page.addStyleTag({ content: HIDE_CSS }).catch(() => {});
