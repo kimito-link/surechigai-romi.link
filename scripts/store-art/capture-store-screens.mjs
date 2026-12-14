@@ -193,6 +193,7 @@ async function shootScrolled(name, steps = 4) {
 }
 
 for (const [i, [lat, lng]] of CHECKINS.entries()) {
+ try {
   await ctx.setGeolocation({ latitude: lat, longitude: lng, accuracy: 8 });
   await page.goto(`${BASE}/checkin`, { waitUntil: 'networkidle', timeout: 90_000 }).catch(() => {});
   await page.addStyleTag({ content: HIDE_CSS }).catch(() => {});
@@ -210,7 +211,7 @@ for (const [i, [lat, lng]] of CHECKINS.entries()) {
     );
   for (let k = 0; k < 5; k++) {
     let clicked = null;
-    for (const label of ['次へ', '記録する', '許可する', 'OK', '公開する', 'はい', '同意する']) {
+    for (const label of ['スキップ', '次へ', '記録する', '許可する', 'OK', '公開する', 'はい', '同意する']) {
       const c = page.getByRole('button', { name: label, exact: true }).first();
       if (await c.isVisible().catch(() => false)) {
         await c.click();
@@ -231,6 +232,9 @@ for (const [i, [lat, lng]] of CHECKINS.entries()) {
   }
   await page.waitForTimeout(12000);
   await shootScrolled(`checkin-done-${i + 1}`, i === CHECKINS.length - 1 ? 6 : 1);
+ } catch (e) {
+  console.log(`  checkin ${i + 1} failed: ${String(e.message).slice(0, 200)}`);
+ }
 }
 
 for (const r of ROUTES) {
