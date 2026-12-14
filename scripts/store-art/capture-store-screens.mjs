@@ -21,8 +21,11 @@ const BASE = process.env.SCREENSHOT_URL || 'https://surechigai.kimito.link';
 const OUT = process.argv[2] || 'store-art-out/raw';
 const USER = process.env.IOS_REVIEW_DEMO_USERNAME;
 const PASS = process.env.IOS_REVIEW_DEMO_PASSWORD;
-if (!USER || !PASS) {
-  console.error('IOS_REVIEW_DEMO_USERNAME / IOS_REVIEW_DEMO_PASSWORD がありません');
+const CLERK_SECRET = process.env.CLERK_SECRET_KEY;
+// 審査用デモの Clerk ユーザー（server/review-demo-login.ts の REVIEW_DEMO_CLERK_EXTERNAL_ID と同じ）
+const DEMO_EXTERNAL_ID = 'surechigai-app-review-demo';
+if ((!USER || !PASS) && !CLERK_SECRET) {
+  console.error('IOS_REVIEW_DEMO_USERNAME / IOS_REVIEW_DEMO_PASSWORD も CLERK_SECRET_KEY もありません');
   process.exit(1);
 }
 
@@ -47,6 +50,7 @@ const HIDE_CSS = `#guest-fixed-footer{display:none!important}
 *,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;transition-duration:0s!important}`;
 
 async function getTicket() {
+  if (!USER || !PASS) return getTicketFromClerk();
   const r = await fetch(`${BASE}/api/auth/review-demo`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -55,6 +59,26 @@ async function getTicket() {
   const j = await r.json().catch(() => null);
   if (!j?.ok || !j.ticket) throw new Error(`review-demo login failed: HTTP ${r.status} ${j?.error ?? ''}`);
   return j.ticket;
+}
+
+/**
+ * パスワードが無いとき: 審査用デモの Clerk ユーザーにだけ、サーバーと同じ手順で ticket を作る
+ * （2026-12-14 りんくさん承認「このほうほうでよいです」）。
+ */
+async function getTicketFromClerk() {
+  const h = { Authorization: `Bearer ${CLERK_SECRET}`, 'Content-Type': 'application/json' };
+  const u = await fetch(`https://api.clerk.com/v1/users?external_id=${DEMO_EXTERNAL_ID}`, { headers: h });
+  const list = await u.json().catch(() => []);
+  const id = Array.isArray(list) ? list[0]?.id : null;
+  if (!id) throw new Error(`審査用デモの Clerk ユーザーが見つからない（HTTP ${u.status}）`);
+  const t = await fetch('https://api.clerk.com/v1/sign_in_tokens', {
+    method: 'POST',
+    headers: h,
+    body: JSON.stringify({ user_id: id, expires_in_seconds: 600 }),
+  });
+  const j = await t.json().catch(() => null);
+  if (!j?.token) throw new Error(`sign_in_tokens failed: HTTP ${t.status}`);
+  return j.token;
 }
 
 async function signIn(page) {

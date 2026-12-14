@@ -41,6 +41,8 @@ jobs:
         env:
           IOS_REVIEW_DEMO_USERNAME: ${{ secrets.IOS_REVIEW_DEMO_USERNAME }}
           IOS_REVIEW_DEMO_PASSWORD: ${{ secrets.IOS_REVIEW_DEMO_PASSWORD }}
+          # パスワードの secrets が無いときは、審査用デモの Clerk ユーザーにだけ ticket を作る（りんくさん承認 12-14）
+          CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
           STORE_SCREEN_ROUTES: ${{ inputs.routes }}
           NODE_PATH: /tmp/pw/node_modules
         run: |
