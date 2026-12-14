@@ -203,19 +203,31 @@ for (const [i, [lat, lng]] of CHECKINS.entries()) {
   if (!visible) continue;
   await btn.click();
   await page.waitForTimeout(4000);
-  // 確認が出たら同じ流れで進める（文言はログに残す）
-  const texts = await page.evaluate(() =>
-    [...document.querySelectorAll('[role=button],button')].map((b) => b.textContent?.trim()).filter(Boolean).slice(0, 30),
-  );
-  console.log(`  buttons after click: ${JSON.stringify(texts)}`);
-  for (const label of ['記録する', 'OK', '公開する', 'はい']) {
-    const c = page.getByRole('button', { name: label, exact: true }).first();
-    if (await c.isVisible().catch(() => false)) {
-      await c.click();
-      console.log(`  clicked confirm: ${label}`);
-      await page.waitForTimeout(4000);
-      break;
+  // 初回の説明（「次へ」）や確認が出たら進める。押した文言はログに残す。
+  const listButtons = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('[role=button],button')].map((b) => b.textContent?.trim()).filter(Boolean).slice(0, 30),
+    );
+  for (let k = 0; k < 5; k++) {
+    let clicked = null;
+    for (const label of ['次へ', '記録する', '許可する', 'OK', '公開する', 'はい', '同意する']) {
+      const c = page.getByRole('button', { name: label, exact: true }).first();
+      if (await c.isVisible().catch(() => false)) {
+        await c.click();
+        clicked = label;
+        break;
+      }
     }
+    console.log(`  step ${k}: clicked=${clicked} buttons=${JSON.stringify(await listButtons())}`);
+    if (!clicked) break;
+    await page.waitForTimeout(4000);
+  }
+  // 説明を閉じたあと、まだ記録されていなければもう一度押す
+  const notYet = await page.getByText('今日まだチェックインしていません').first().isVisible().catch(() => false);
+  if (notYet && (await btn.isVisible().catch(() => false))) {
+    await btn.click();
+    console.log('  pressed record again');
+    await page.waitForTimeout(4000);
   }
   await page.waitForTimeout(12000);
   await shootScrolled(`checkin-done-${i + 1}`, i === CHECKINS.length - 1 ? 6 : 1);
