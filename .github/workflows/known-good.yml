@@ -11,6 +11,12 @@ on:
     workflows: [deploy-verify]
     types: [completed]
     branches: [main]
+  # 計器を変える PR では、今の本番を測って計器そのものが動くかだけ確かめる(印は付けない)。
+  pull_request:
+    paths:
+      - .github/workflows/known-good.yml
+      - scripts/measure-ogp.mjs
+      - scripts/known-good.mjs
   workflow_dispatch:
     inputs:
       sha:
@@ -26,15 +32,14 @@ concurrency:
 
 jobs:
   measure:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      SHA: ${{ inputs.sha || github.event.workflow_run.head_sha || github.sha }}
+      # 測る版。PR では空(本番にいま出ている版をそのまま測る)。計器は常にこのワークフローの版のものを使う。
+      SHA: ${{ inputs.sha || github.event.workflow_run.head_sha || (github.event_name == 'workflow_dispatch' && github.sha) || '' }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.sha || github.event.workflow_run.head_sha || github.sha }}
 
       - uses: pnpm/action-setup@v6
         with:
@@ -53,7 +58,8 @@ jobs:
         id: measure
         run: |
           set +e
-          node scripts/measure-ogp.mjs --sha "$SHA" --runs 3 --out .artifacts/ogp.json
+          if [ -n "$SHA" ]; then set -- --sha "$SHA"; fi
+          node scripts/measure-ogp.mjs "$@" --runs 3 --out .artifacts/ogp.json
           code=$?
           echo "code=$code" >> "$GITHUB_OUTPUT"
           if [ "$code" = "2" ]; then echo "::warning::未測定。印は付けない"; exit 0; fi
@@ -63,13 +69,19 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: ogp-${{ env.SHA }}
+          name: ogp-${{ env.SHA || github.run_id }}
           path: .artifacts/ogp.json
           if-no-files-found: ignore
 
+      - name: 印の判定だけ（PR では付けない）
+        if: github.event_name == 'pull_request' && steps.measure.outputs.code == '0'
+        run: |
+          prod=$(node -p "require('./.artifacts/ogp.json').productionSha")
+          node scripts/known-good.mjs --ogp .artifacts/ogp.json --version "$(node -p "require('./package.json').version")-${prod:0:7}" --sha "$prod" | tee -a "$GITHUB_STEP_SUMMARY"
+
       # 付けられなくても失敗にはしない(印が無い版=条件を確かめられなかった版)。
       - name: 合格した版に印を付ける（known-good のタグと Release）
-        if: steps.measure.outputs.code == '0'
+        if: github.event_name != 'pull_request' && steps.measure.outputs.code == '0'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
