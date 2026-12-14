@@ -20,15 +20,18 @@ function extensionFor(contentType: ShareCardImage["contentType"]): string {
 export async function uploadShareCardImage(
   id: string,
   image: ShareCardImage,
+  /** 凍結し直すときの別名（同じ名前は上書きできず、古い画像も CDN に1年残るため）。英数字のみ */
+  variant?: string,
 ): Promise<string | null> {
   const token = process.env.BLOB_READ_WRITE_TOKEN?.trim() || undefined;
   if (!token && !process.env.BLOB_STORE_ID?.trim()) return null;
   if (!/^[A-Za-z0-9]{8,16}$/.test(id)) return null;
+  if (variant != null && !/^[A-Za-z0-9]{1,8}$/.test(variant)) return null;
   if (image.body.byteLength === 0 || image.body.byteLength > SHARE_CARD_MAX_IMAGE_BYTES) return null;
 
   try {
     const { put } = await import("@vercel/blob");
-    const blob = await put(`share-cards/${id}.${extensionFor(image.contentType)}`, Buffer.from(image.body), {
+    const blob = await put(`share-cards/${id}${variant ? `-${variant}` : ""}.${extensionFor(image.contentType)}`, Buffer.from(image.body), {
       access: "public",
       token,
       contentType: image.contentType,
