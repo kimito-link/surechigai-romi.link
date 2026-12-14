@@ -1015,6 +1015,33 @@
       "scopePaths": [
         "__tests__/review-demo-login.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-14T04:06:20.608Z",
+      "responsibility": "ogp-map-card-symptom-instrument",
+      "decision": "KEEP_SEPARATE",
+      "canonicalSource": "scripts/qa/check-ogp-renders.mjs",
+      "scopePaths": [
+        "scripts/measure-ogp.mjs"
+      ]
+    },
+    {
+      "at": "2026-12-14T04:06:20.637Z",
+      "responsibility": "known-good-version-tag",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "scripts/known-good.mjs"
+      ]
+    },
+    {
+      "at": "2026-12-14T04:06:20.666Z",
+      "responsibility": "known-good-ogp-regression",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/known-good-ogp.test.ts"
+      ]
     }
   ]
 }
