@@ -41,7 +41,7 @@
   ],
   "_authTabs": "空 = ログイン不要アプリとして扱う。デモ資格情報が不要になる。",
   "authTabs": [],
-  "_framedCaptions": "scripts/store-art/render-store-art.mjs frames 用。store-assets/appstore/raw/<番号>.png(実機スクショ)に対応。{波括弧} は橙、\\n で改行。順番は 2026-12-10 の構成案(最初の3枚=価値、4=続ける理由、5-7=機能、8=安心)。",
+  "_framedCaptions": "scripts/store-art/render-store-art.mjs frames 用。store-assets/appstore/raw/<番号>.png に対応（2026-12-14 に store-screens.yml で見本ユーザー @yukkurikonta の本番画面を撮影）。{波括弧} は橙、\\n で改行。1-3=価値、4-6=機能、7=みんな。",
   "framedCaptions": {
     "1": {
       "headline": "いまいる場所を\n{地図にそのまま}残す",
@@ -53,27 +53,23 @@
     },
     "3": {
       "headline": "歩いた{足あと}を\nあとからたどれる",
-      "sub": "その日の軌跡が地図に残る"
+      "sub": "記録した場所が地図に残る"
     },
     "4": {
-      "headline": "行った都道府県が\n{地図で埋まっていく}",
-      "sub": "訪れた場所が図鑑に色づく"
-    },
-    "5": {
       "headline": "X の ID や{市区町村}で\n人をさがせる",
       "sub": "押すとその人の足あとを地図でたどれる"
     },
-    "6": {
-      "headline": "近くの{乗りもの・トイレ}が\nすぐわかる",
-      "sub": "ポストした場所のまわりを地図で"
+    "5": {
+      "headline": "近くの{乗りもの・トイレ}\nもすぐ見つかる",
+      "sub": "シェアサイクルの空き台数まで"
     },
-    "7": {
+    "6": {
       "headline": "食べたものを\n{場所ごと} X へ",
       "sub": "「ここでおいしいもの食べた？」から投稿"
     },
-    "8": {
-      "headline": "DM は無し\n交流は{X}で",
-      "sub": "ブロックと削除もマイページから"
+    "7": {
+      "headline": "いま地図に出ている人が\n{近い順}にわかる",
+      "sub": "徒歩5分・15分の範囲で見られる"
     }
   }
 }

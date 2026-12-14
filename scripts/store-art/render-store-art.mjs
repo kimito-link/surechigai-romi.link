@@ -161,7 +161,7 @@ const SCENES = [
 
 async function renderArt(chromium) {
   fs.mkdirSync(OUT, { recursive: true });
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
   for (const sc of SCENES) {
     const variants = sc.safe ? [false, true] : [false];
     for (const guide of variants) {
@@ -205,7 +205,7 @@ async function renderFrames(chromium) {
   const rawDir = path.join(ROOT, 'store-assets', 'appstore', 'raw');
   const raws = fs.existsSync(rawDir) ? fs.readdirSync(rawDir).filter((f) => /^\d+\.png$/.test(f)).sort((a, b) => parseInt(a) - parseInt(b)) : [];
   if (raws.length === 0) throw new Error(`実機スクショがありません: ${path.relative(ROOT, rawDir)}/<番号>.png`);
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
   for (const raw of raws) {
     const slot = parseInt(raw, 10);
     const cap = plan.framedCaptions?.[String(slot)];

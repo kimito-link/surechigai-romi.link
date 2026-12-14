@@ -1,0 +1,63 @@
+# ストア用スクショの元画像を、本番 Web に審査用デモアカウントでログインして撮る（提出はしない）。
+# 2026-12-14 りんくさん「実機で撮るのはめんどう」→ 人の手を使わずに撮るため。
+# 出力は artifact（store-screens）。仕上げは scripts/store-art/render-store-art.mjs frames。
+name: store-screens
+
+on:
+  workflow_dispatch:
+    inputs:
+      routes:
+        description: "撮るパス（カンマ区切り）"
+        required: false
+        default: "/,/checkin,/map,/zukan,/nearby,/mypage"
+  push:
+    branches: ["claude/**"]
+    paths:
+      - ".github/workflows/store-screens.yml"
+      - "scripts/store-art/capture-store-screens.mjs"
+
+concurrency:
+  group: store-screens-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  shoot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - name: Install Playwright
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1.65 >/dev/null
+          npx playwright install --with-deps chromium
+      - name: Shoot
+        env:
+          IOS_REVIEW_DEMO_USERNAME: ${{ secrets.IOS_REVIEW_DEMO_USERNAME }}
+          IOS_REVIEW_DEMO_PASSWORD: ${{ secrets.IOS_REVIEW_DEMO_PASSWORD }}
+          # パスワードの secrets が無いときは、審査用デモの Clerk ユーザーにだけ ticket を作る（りんくさん承認 12-14）
+          CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
+          STORE_SCREEN_ROUTES: ${{ inputs.routes }}
+          # 見本ユーザー（りんくさんのサブアカウント）で撮る（2026-12-14 りんくさん承認）
+          STORE_SCREEN_X_HANDLE: yukkurikonta
+          # 撮影用のチェックインは 12-14 に済み（神田明神・万世橋・秋葉原駅）。また要るときだけ
+          # STORE_SCREEN_CHECKINS: "lat,lng;lat,lng" を足す（りんくさんの承認のうえで）
+          NODE_PATH: /tmp/pw/node_modules
+        run: |
+          set -euo pipefail
+          [ -n "${STORE_SCREEN_ROUTES:-}" ] || unset STORE_SCREEN_ROUTES
+          node scripts/store-art/capture-store-screens.mjs /tmp/store-screens
+          ls -la /tmp/store-screens
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: store-screens
+          path: /tmp/store-screens
+          retention-days: 7
