@@ -54,12 +54,13 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # 時間を比べる相手。いちばん新しい良い版の計測 JSON(無ければ比べない)。
+      # API の並びは新しい順とは限らない(2026-12-14 実測で古い順だった)ので、公開時刻で並べ直す。
       - name: 前の良い版の計測を取る
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p .artifacts
-          prev=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq '[.[] | select(.tag_name | startswith("known-good/"))][0].tag_name // empty' || true)
+          prev=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq '[.[] | select(.tag_name | startswith("known-good/"))] | sort_by(.published_at) | reverse | .[0].tag_name // empty' || true)
           if [ -n "$prev" ]; then
             gh release download "$prev" -R "$GITHUB_REPOSITORY" -p 'ogp-*.json' -O .artifacts/prev-ogp.json || true
             echo "前の良い版: $prev"
