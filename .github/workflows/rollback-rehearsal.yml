@@ -1,0 +1,106 @@
+name: 戻す入口の予行演習（プレビューだけ）
+
+# 本番には一切出さずに、戻す入口(follow-target.json → known-good のタグ)が動くかを確かめる(2026-12-14、#229)。
+# 1. この場で follow-target.json を known-good のタグに固定する(コミットはしない)
+# 2. deploy-vercel.yml と同じ「追従先を決める」段で、そのタグの中身に切り替える
+# 3. Vercel の preview にだけ出し、preview の version.json がタグの sha と一致するかを見る
+# 本番ドメイン・CDN・本番の検査には触れない(本番向けの指定を付けない)。
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 戻す先（known-good/<版>。空ならいちばん新しい良い版）
+        required: false
+  pull_request:
+    paths:
+      - .github/workflows/rollback-rehearsal.yml
+      - .github/workflows/deploy-vercel.yml
+      - scripts/follow-target.mjs
+      - scripts/lib/follow-target.mjs
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rollback-rehearsal
+  cancel-in-progress: false
+
+env:
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+  VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+jobs:
+  rehearse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: 戻す先を決めて、この場だけ固定する（コミットしない）
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_REF: ${{ inputs.ref }}
+        run: |
+          ref="$INPUT_REF"
+          if [ -z "$ref" ]; then
+            ref=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq '[.[] | select(.tag_name | startswith("known-good/"))] | sort_by(.published_at) | reverse | .[0].tag_name // empty')
+          fi
+          test -n "$ref"
+          git fetch --no-tags --depth=1 origin "refs/tags/$ref:refs/tags/$ref"
+          node scripts/follow-target.mjs --pin "$ref" --reason "予行演習（${GITHUB_RUN_ID}）"
+          echo "REHEARSE_REF=$ref" >> "$GITHUB_ENV"
+
+      # ↓ deploy-vercel.yml の段と同じ中身(__tests__/rollback-rehearsal-in-sync.test.ts が突き合わせる)
+      - name: 追従先を決める（普段は main・戻すときだけ known-good のタグ）
+        id: follow
+        run: |
+          ref=$(node scripts/follow-target.mjs --resolve)
+          if [ "$ref" != "main" ]; then
+            git fetch --no-tags --depth=1 origin "refs/tags/$ref:refs/tags/$ref"
+            git checkout --force "refs/tags/$ref"
+            echo "::warning::本番を $ref に固定しています（follow-target.json）。最新の main は出していません"
+          fi
+          echo "DEPLOY_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "deploy: $ref ($(git rev-parse HEAD))" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: 固定先のタグの中身に切り替わったか
+        run: |
+          want=$(git rev-parse "refs/tags/$REHEARSE_REF^{commit}")
+          echo "固定先 $REHEARSE_REF = $want / 切り替えた先 = $DEPLOY_SHA"
+          test "$want" = "$DEPLOY_SHA"
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 9.12.0
+
+      - name: Install Vercel CLI
+        run: npm install -g vercel@latest
+
+      - name: preview にだけ出す（本番には出さない）
+        run: |
+          vercel pull --yes --environment=preview
+          GITHUB_SHA="$DEPLOY_SHA" vercel build
+          url=$(vercel deploy --prebuilt)
+          echo "PREVIEW_URL=$url" >> "$GITHUB_ENV"
+          echo "preview: $url" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # preview は保護されていることがあるので、まず素の curl、だめなら vercel curl(保護を越えて読める)で読む。
+      # どちらでも読めなければ「確かめられなかった」で止める(合格にしない)。
+      - name: preview の版が固定先と一致するか
+        run: |
+          got=""
+          for i in $(seq 1 20); do
+            body=$(curl -fsS "$PREVIEW_URL/version.json" 2>/dev/null || vercel curl /version.json --deployment "$PREVIEW_URL" 2>/dev/null || true)
+            got=$(echo "$body" | jq -r '.commitSha // empty' 2>/dev/null || true)
+            if [ -n "$got" ]; then break; fi
+            sleep 6
+          done
+          echo "preview の version.json commitSha = ${got:-読めない} / 固定先 = $DEPLOY_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ -z "$got" ]; then echo "::error::preview の version.json を読めず、確かめられなかった"; exit 1; fi
+          test "$got" = "$DEPLOY_SHA"
+          echo "✅ 戻す入口で $REHEARSE_REF の中身を出せた（preview）" | tee -a "$GITHUB_STEP_SUMMARY"
