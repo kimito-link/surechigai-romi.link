@@ -30,7 +30,8 @@ async function fetchOg(query: string): Promise<Buffer> {
 
 async function main(): Promise<void> {
   mkdirSync(outDir, { recursive: true });
-  const def = await fetchOg("");
+  // 受け取ったバイト列をそのまま書かず、画像として読み直して書き出す（CodeQL: 通信の中身をファイルへ）
+  const def = await sharp(await fetchOg("")).png({ compressionLevel: 9 }).toBuffer();
   writeFileSync(new URL("../public/og-default.png", import.meta.url), def);
   console.log(`og-default.png ${def.byteLength}`);
   for (const pref of PREFECTURES) {
