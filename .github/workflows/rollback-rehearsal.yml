@@ -1,0 +1,109 @@
+name: 戻す入口の予行演習（プレビューだけ）
+
+# 本番には一切出さずに、戻す入口(follow-target.json → known-good のタグ)が動くかを確かめる(2026-12-14、#229)。
+# 1. この場で follow-target.json を known-good のタグに固定する(コミットはしない)
+# 2. deploy-vercel.yml と同じ「追従先を決める」段で、そのタグの中身に切り替える
+# 3. Vercel の preview にだけ出し、preview の version.json がタグの sha と一致するかを見る
+# 本番ドメイン・CDN・本番の検査には触れない(本番向けの指定を付けない)。
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 戻す先（known-good/<版>。空ならいちばん新しい良い版）
+        required: false
+  pull_request:
+    paths:
+      - .github/workflows/rollback-rehearsal.yml
+      - .github/workflows/deploy-vercel.yml
+      - scripts/follow-target.mjs
+      - scripts/lib/follow-target.mjs
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rollback-rehearsal
+  cancel-in-progress: false
+
+env:
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+  VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+jobs:
+  rehearse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: 戻す先を決めて、この場だけ固定する（コミットしない）
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_REF: ${{ inputs.ref }}
+        run: |
+          ref="$INPUT_REF"
+          if [ -z "$ref" ]; then
+            ref=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq '[.[] | select(.tag_name | startswith("known-good/"))] | sort_by(.published_at) | reverse | .[0].tag_name // empty')
+          fi
+          test -n "$ref"
+          git fetch --no-tags --depth=1 origin "refs/tags/$ref:refs/tags/$ref"
+          node scripts/follow-target.mjs --pin "$ref" --reason "予行演習（${GITHUB_RUN_ID}）"
+          echo "REHEARSE_REF=$ref" >> "$GITHUB_ENV"
+
+      # ↓ deploy-vercel.yml の段と同じ中身(__tests__/rollback-rehearsal-in-sync.test.ts が突き合わせる)
+      - name: 追従先を決める（普段は main・戻すときだけ known-good のタグ）
+        id: follow
+        run: |
+          ref=$(node scripts/follow-target.mjs --resolve)
+          if [ "$ref" != "main" ]; then
+            git fetch --no-tags --depth=1 origin "refs/tags/$ref:refs/tags/$ref"
+            git checkout --force "refs/tags/$ref"
+            echo "::warning::本番を $ref に固定しています（follow-target.json）。最新の main は出していません"
+          fi
+          echo "DEPLOY_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "deploy: $ref ($(git rev-parse HEAD))" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: 固定先のタグの中身に切り替わったか
+        run: |
+          want=$(git rev-parse "refs/tags/$REHEARSE_REF^{commit}")
+          echo "固定先 $REHEARSE_REF = $want / 切り替えた先 = $DEPLOY_SHA"
+          test "$want" = "$DEPLOY_SHA"
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 9.12.0
+
+      - name: Install Vercel CLI
+        run: npm install -g vercel@latest
+
+      - name: preview にだけ出す（本番には出さない）
+        run: |
+          vercel pull --yes --environment=preview
+          GITHUB_SHA="$DEPLOY_SHA" vercel build
+          # 出す前に、組み上がった中身の version.json が固定先の版かを見る(出すのはこの中身そのもの)。
+          built=$(find .vercel/output/static -maxdepth 2 -name version.json | head -1)
+          got=$(jq -r '.commitSha // empty' "$built" 2>/dev/null || true)
+          echo "組み上がった version.json commitSha = ${got:-無い} / 固定先 = $DEPLOY_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$got" = "$DEPLOY_SHA"
+          url=$(vercel deploy --prebuilt)
+          echo "PREVIEW_URL=$url" >> "$GITHUB_ENV"
+          echo "preview: $url" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # preview は Vercel の認証で守られている(2026-12-14 実測: 302 で sso へ)。外から中身は読めないので、
+      # Vercel がこのデプロイを「動いている(READY)」と言うかを見る。中身の版は上の段で照合済み。
+      - name: preview が動いているか
+        run: |
+          state=""
+          for i in $(seq 1 20); do
+            state=$(vercel inspect "$PREVIEW_URL" 2>&1 | grep -iE '^\s*status' | head -1 | awk '{print $NF}' || true)
+            case "$state" in *Ready*|*READY*) break;; esac
+            sleep 6
+          done
+          echo "preview の状態 = ${state:-読めない}" | tee -a "$GITHUB_STEP_SUMMARY"
+          case "$state" in *Ready*|*READY*) ;; *) echo "::error::preview が動いていることを確かめられなかった"; exit 1;; esac
+          echo "✅ 戻す入口で $REHEARSE_REF の中身を preview に出せた（本番には出していない）" | tee -a "$GITHUB_STEP_SUMMARY"

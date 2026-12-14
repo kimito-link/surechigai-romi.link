@@ -1070,6 +1070,15 @@
       "scopePaths": [
         "__tests__/follow-target-bisect.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-14T11:09:30.190Z",
+      "responsibility": "rollback-rehearsal-in-sync",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/rollback-rehearsal-in-sync.test.ts"
+      ]
     }
   ]
 }
