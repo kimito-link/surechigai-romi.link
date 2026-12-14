@@ -44,6 +44,8 @@ jobs:
           # パスワードの secrets が無いときは、審査用デモの Clerk ユーザーにだけ ticket を作る（りんくさん承認 12-14）
           CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
           STORE_SCREEN_ROUTES: ${{ inputs.routes }}
+          # 見本ユーザー（りんくさんのサブアカウント）で撮る（2026-12-14 りんくさん承認）
+          STORE_SCREEN_X_HANDLE: yukkurikonta
           NODE_PATH: /tmp/pw/node_modules
         run: |
           set -euo pipefail

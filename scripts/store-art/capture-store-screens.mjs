@@ -67,6 +67,26 @@ async function getTicket() {
  */
 async function getTicketFromClerk() {
   const h = { Authorization: `Bearer ${CLERK_SECRET}`, 'Content-Type': 'application/json' };
+  // ★2026-12-14: kimito.link の Clerk はメール識別子が無効で、審査用デモの ticket は断られる。
+  //   りんくさん承認で、見本ユーザー @yukkurikonta（りんくさんのサブアカウント）で撮る。
+  const xHandle = process.env.STORE_SCREEN_X_HANDLE;
+  if (xHandle) {
+    const q = await fetch(`https://api.clerk.com/v1/users?query=${encodeURIComponent(xHandle)}&limit=10`, { headers: h });
+    const users = await q.json().catch(() => []);
+    const hit = (Array.isArray(users) ? users : []).find((u) =>
+      (u.external_accounts ?? []).some((a) => String(a.username ?? '').toLowerCase() === xHandle.toLowerCase()),
+    );
+    if (!hit) throw new Error(`X の @${xHandle} の Clerk ユーザーが見つからない（HTTP ${q.status}、候補 ${Array.isArray(users) ? users.length : 0}）`);
+    const t = await fetch('https://api.clerk.com/v1/sign_in_tokens', {
+      method: 'POST',
+      headers: h,
+      body: JSON.stringify({ user_id: hit.id, expires_in_seconds: 600 }),
+    });
+    const j = await t.json().catch(() => null);
+    if (!j?.token) throw new Error(`sign_in_tokens failed: HTTP ${t.status}`);
+    console.log(`@${xHandle} でログインする`);
+    return j.token;
+  }
   const u = await fetch(`https://api.clerk.com/v1/users?external_id=${DEMO_EXTERNAL_ID}`, { headers: h });
   const list = await u.json().catch(() => []);
   const id = Array.isArray(list) ? list[0]?.id : null;
