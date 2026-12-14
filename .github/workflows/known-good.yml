@@ -36,7 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      # 測る版。PR では空(本番にいま出ている版をそのまま測る)。計器は常にこのワークフローの版のものを使う。
+      # 測る版。PR では空にして、測る段で本番の version.json から決める。計器は常にこのワークフローの版のものを使う。
       SHA: ${{ inputs.sha || github.event.workflow_run.head_sha || (github.event_name == 'workflow_dispatch' && github.sha) || '' }}
     steps:
       - uses: actions/checkout@v4
@@ -58,8 +58,12 @@ jobs:
         id: measure
         run: |
           set +e
-          if [ -n "$SHA" ]; then set -- --sha "$SHA"; fi
-          node scripts/measure-ogp.mjs "$@" --runs 3 --out .artifacts/ogp.json
+          # PR では今の本番の版を測る(版は version.json から取り、40桁の16進でなければ空=未測定)
+          if [ -z "$SHA" ]; then
+            SHA=$(curl -fsS --max-time 15 "https://surechigai.kimito.link/version.json?t=$(date +%s)" | jq -r '.commitSha // empty' | grep -E '^[0-9a-f]{40}$' || true)
+            echo "SHA=$SHA" >> "$GITHUB_ENV"
+          fi
+          node scripts/measure-ogp.mjs --sha "$SHA" --runs 3 --out .artifacts/ogp.json
           code=$?
           echo "code=$code" >> "$GITHUB_OUTPUT"
           if [ "$code" = "2" ]; then echo "::warning::未測定。印は付けない"; exit 0; fi
@@ -76,8 +80,7 @@ jobs:
       - name: 印の判定だけ（PR では付けない）
         if: github.event_name == 'pull_request' && steps.measure.outputs.code == '0'
         run: |
-          prod=$(node -p "require('./.artifacts/ogp.json').productionSha")
-          node scripts/known-good.mjs --ogp .artifacts/ogp.json --version "$(node -p "require('./package.json').version")-${prod:0:7}" --sha "$prod" | tee -a "$GITHUB_STEP_SUMMARY"
+          node scripts/known-good.mjs --ogp .artifacts/ogp.json --version "$(node -p "require('./package.json').version")-${SHA:0:7}" --sha "$SHA" | tee -a "$GITHUB_STEP_SUMMARY"
 
       # 付けられなくても失敗にはしない(印が無い版=条件を確かめられなかった版)。
       - name: 合格した版に印を付ける（known-good のタグと Release）

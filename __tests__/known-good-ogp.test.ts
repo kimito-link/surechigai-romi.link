@@ -3,7 +3,7 @@
  * 本番には行かない。判定の部分だけを固定する。
  */
 import { describe, expect, it } from "vitest";
-import { classifyPixels, medianOfRuns, judge, ogImageOf, renderUrl } from "../scripts/measure-ogp.mjs";
+import { classifyPixels, medianOfRuns, judge, ogImageOf, renderUrl, httpWhy, WHY } from "../scripts/measure-ogp.mjs";
 import { knownGoodVerdict, knownGoodBody, versionName } from "../scripts/known-good.mjs";
 
 const SHA = "917fe01288dfddeb05fa746e41b9a749ae5bef1c";
@@ -12,7 +12,7 @@ const measured = (wrong: number, none = 0, unopen = 0) => ({
   base: "https://surechigai.kimito.link",
   runs: 3,
   measuredAt: "2026-12-14T00:00:00.000Z",
-  productionSha: SHA,
+  measuredSha: SHA,
   unmeasuredReason: null,
   summary: {
     wrongCards: { value: wrong, runs: [wrong, wrong, wrong] },
@@ -68,6 +68,12 @@ describe("印と計測の補助", () => {
     const body = knownGoodBody(measured(0), { version: "1.0.2-917fe01", sha: SHA });
     expect(body).toContain("git checkout known-good/1.0.2-917fe01");
     expect(body).toContain("| 正解と違うカード | 0件 | 0 / 0 / 0 |");
+  });
+  it("結果に書く理由は決まった文だけ（本番の応答をそのまま書かない）", () => {
+    expect(httpWhy(503)).toBe(WHY.http5xx);
+    expect(httpWhy(404)).toBe(WHY.http4xx);
+    expect(httpWhy(302)).toBe(WHY.httpOther);
+    expect(Object.values(WHY).every((w) => typeof w === "string" && !w.includes("${"))).toBe(true);
   });
   it("og:image を HTML から取り出す", () => {
     const html = '<meta property="og:image" content="https://surechigai.kimito.link/api/u/x?img=1&amp;og=a" />';

@@ -35,7 +35,7 @@ export function knownGoodVerdict(ogp, sha) {
   const reasons = [];
   let unmeasured = false;
   if (ogp.unmeasuredReason) { unmeasured = true; reasons.push(ogp.unmeasuredReason); }
-  if (sha && ogp.productionSha !== sha) { unmeasured = true; reasons.push(`測った版(${String(ogp.productionSha).slice(0, 7)})が印の版(${sha.slice(0, 7)})と違う`); }
+  if (!ogp.measuredSha || (sha && ogp.measuredSha !== sha)) { unmeasured = true; reasons.push(`測った版(${String(ogp.measuredSha).slice(0, 7)})が印の版(${String(sha).slice(0, 7)})と違う`); }
   for (const [key, b] of Object.entries(OGP_BUDGET)) {
     const value = ogp.summary[key]?.value;
     const verdict = judge(key, value);

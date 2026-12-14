@@ -19,7 +19,8 @@
 //   ラベルの文字・ピンの位置は読まない。色の割合で「地図か、禁止の2種(紺の文字カード・夜景)か」だけを見る。
 //   scripts/qa/check-ogp-renders.mjs(0バイト・寸法を見る。座標なし=夜景が正解の分岐も含む)とは役目が違うので別に置く。
 //
-// 使い方: node scripts/measure-ogp.mjs [--base https://surechigai.kimito.link] [--sha <期待コミット>] [--runs 3] [--out .artifacts/ogp.json]
+// 使い方: node scripts/measure-ogp.mjs --sha <測る版のコミット> [--base https://surechigai.kimito.link] [--runs 3] [--out .artifacts/ogp.json]
+//   今の本番を測るとき: --sha "$(curl -s https://surechigai.kimito.link/version.json | jq -r .commitSha)"
 // 終了コード: 0=症状 0 / 1=症状あり / 2=未測定
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -47,6 +48,34 @@ export const OGP_CASES = Object.freeze({
 });
 
 const TIMEOUT_MS = 10_000;
+
+/**
+ * 結果に書く理由は、この一覧の決まった文だけにする(2026-12-14)。
+ * 本番の応答(本文・ヘッダ・エラー文)をそのまま JSON や Summary に書かない。
+ * 応答に何が入っていても、記録が乗っ取られたり読めなくなったりしない(CodeQL js/http-to-file-access)。
+ */
+export const WHY = Object.freeze({
+  timeout: '時間切れ',
+  network: '通信できない',
+  redirectToDefault: '既定画像へ転送',
+  defaultImage: '既定画像(og-default.png)',
+  http4xx: 'HTTP 4xx',
+  http5xx: 'HTTP 5xx',
+  httpOther: 'HTTP 200 以外',
+  notImage: '画像でない応答',
+  noMapHeader: 'x-og-map が 1 でない(地図を描けていない)',
+  unreadableImage: '画像を読めない',
+  navyText: '紺の文字カード',
+  night: '夜景・既定画像',
+  noOgImage: 'og:image が無い',
+});
+
+/** 状態番号を決まった文にする。 */
+export function httpWhy(status) {
+  if (status >= 500) return WHY.http5xx;
+  if (status >= 400) return WHY.http4xx;
+  return WHY.httpOther;
+}
 const BOT_UA = 'Twitterbot/1.0';
 
 export function judge(key, value) {
@@ -105,26 +134,27 @@ async function timedFetch(url, headers = {}) {
     const body = Buffer.from(await res.arrayBuffer());
     return { res, body, ms: Date.now() - started };
   } catch (e) {
-    return { error: e?.name === 'TimeoutError' ? '時間切れ' : String(e?.message || e), ms: Date.now() - started };
+    return { error: e?.name === 'TimeoutError' ? WHY.timeout : WHY.network, ms: Date.now() - started };
   }
 }
 
 /** 画像1枚を見て、症状(null=正解)を返す。 */
 export async function inspectImage(url, { requireMapHeader = false } = {}) {
-  if (/\/og-default\.png(\?|$)/.test(url)) return { symptom: 'wrong', why: '既定画像(og-default.png)', ms: 0 };
+  if (/\/og-default\.png(\?|$)/.test(url)) return { symptom: 'wrong', why: WHY.defaultImage, ms: 0 };
   const r = await timedFetch(url, { 'User-Agent': BOT_UA });
   if (r.error) return { symptom: 'noResult', why: r.error, ms: r.ms };
   const location = r.res.headers.get('location') || '';
   if (r.res.status >= 300 && r.res.status < 400) {
-    if (/og-default\.png/.test(location)) return { symptom: 'wrong', why: `既定画像へ転送(${r.res.status})`, ms: r.ms };
+    if (/og-default\.png/.test(location)) return { symptom: 'wrong', why: WHY.redirectToDefault, ms: r.ms };
     return inspectImage(new URL(location, url).toString(), { requireMapHeader });
   }
   const type = r.res.headers.get('content-type') || '';
-  if (r.res.status !== 200 || !type.startsWith('image/')) return { symptom: 'noResult', why: `${r.res.status} ${type}`, ms: r.ms };
-  if (requireMapHeader && r.res.headers.get('x-og-map') !== '1') return { symptom: 'wrong', why: `x-og-map=${r.res.headers.get('x-og-map')}`, ms: r.ms };
+  if (r.res.status !== 200) return { symptom: 'noResult', why: httpWhy(r.res.status), ms: r.ms };
+  if (!type.startsWith('image/')) return { symptom: 'noResult', why: WHY.notImage, ms: r.ms };
+  if (requireMapHeader && r.res.headers.get('x-og-map') !== '1') return { symptom: 'wrong', why: WHY.noMapHeader, ms: r.ms };
   let kind;
-  try { kind = classifyPixels(await pixelFractions(r.body)); } catch (e) { return { symptom: 'noResult', why: `画像を読めない: ${e.message}`, ms: r.ms }; }
-  if (kind !== 'map') return { symptom: 'wrong', why: kind === 'navy-text' ? '紺の文字カード' : '夜景・既定画像', ms: r.ms };
+  try { kind = classifyPixels(await pixelFractions(r.body)); } catch { return { symptom: 'noResult', why: WHY.unreadableImage, ms: r.ms }; }
+  if (kind !== 'map') return { symptom: 'wrong', why: kind === 'navy-text' ? WHY.navyText : WHY.night, ms: r.ms };
   return { symptom: null, ms: r.ms };
 }
 
@@ -148,9 +178,9 @@ async function measureOnce(base, mark) {
   }
   for (const path of OGP_CASES.page) {
     const p = await timedFetch(`${base}${path}`, { 'User-Agent': BOT_UA });
-    if (p.error || p.res.status !== 200) { rows.push({ kind: 'page', name: path, symptom: 'unopenable', why: p.error || `${p.res.status}`, ms: p.ms }); continue; }
+    if (p.error || p.res.status !== 200) { rows.push({ kind: 'page', name: path, symptom: 'unopenable', why: p.error || httpWhy(p.res.status), ms: p.ms }); continue; }
     const img = ogImageOf(p.body.toString('utf8'));
-    if (!img) { rows.push({ kind: 'page', name: path, symptom: 'unopenable', why: 'og:image が無い', ms: p.ms }); continue; }
+    if (!img) { rows.push({ kind: 'page', name: path, symptom: 'unopenable', why: WHY.noOgImage, ms: p.ms }); continue; }
     const r = await inspectImage(img);
     rows.push({ kind: 'page', name: path, ...r, ms: p.ms + r.ms });
   }
@@ -158,7 +188,7 @@ async function measureOnce(base, mark) {
   return { wrongCards: count('wrong'), noResult: count('noResult'), unopenable: count('unopenable'), rows };
 }
 
-/** 本番の版。届かなければ null。 */
+/** 本番の版。届かなければ null。比べるだけで、結果には書かない。 */
 async function productionSha(base) {
   const r = await timedFetch(`${base}/version.json?t=${Date.now()}`);
   if (r.error || r.res.status !== 200) return null;
@@ -166,13 +196,14 @@ async function productionSha(base) {
 }
 
 export async function measureOgp({ base, sha, runs }) {
-  const result = { instrument: 'measure-ogp', base, expectedSha: sha || null, runs, measuredAt: new Date().toISOString(), summary: {}, unmeasuredReason: null, perRun: [] };
+  // 測った版として書くのは、呼んだ側が渡した --sha だけ(本番の応答の文字列は書かない)。
+  const result = { instrument: 'measure-ogp', base, measuredSha: sha || null, runs, measuredAt: new Date().toISOString(), summary: {}, unmeasuredReason: null, perRun: [] };
   const actual = await productionSha(base);
-  result.productionSha = actual;
-  if (!actual) result.unmeasuredReason = '本番の version.json に届かない';
-  else if (sha && actual !== sha) result.unmeasuredReason = `本番の版(${actual.slice(0, 7)})が測りたい版(${sha.slice(0, 7)})と違う`;
+  if (!sha) result.unmeasuredReason = '測る版(--sha)が指定されていない';
+  else if (!actual) result.unmeasuredReason = '本番の version.json に届かない';
+  else if (actual !== sha) result.unmeasuredReason = `本番の版が測りたい版(${sha.slice(0, 7)})と違う`;
   if (!result.unmeasuredReason) {
-    for (let i = 0; i < runs; i += 1) result.perRun.push(await measureOnce(base, `${(sha || actual).slice(0, 7)}-${Date.now()}-${i}`));
+    for (let i = 0; i < runs; i += 1) result.perRun.push(await measureOnce(base, `${sha.slice(0, 7)}-${Date.now()}-${i}`));
   }
   for (const key of Object.keys(OGP_BUDGET)) {
     const each = result.perRun.map((r) => r[key]);
