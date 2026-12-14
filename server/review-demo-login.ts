@@ -191,7 +191,7 @@ function reviewDemoClerkEmail(): string {
 /**
  * ★2026-12-14: メールアドレスの無いユーザーで ticket を使うと、Clerk が
  *   「The given token doesn't have an associated identification for the user who created it.」
- *   で signIn を断る（本番の審査用デモで確認）。作るときは必ずメールアドレスをつける。
+ *   で signIn を断る（本番の審査用デモで確認）。作るときはメールアドレスをつけて作る。
  */
 async function createClerkDemoUser(): Promise<string | null> {
   const res = await clerkFetch("/users", {
