@@ -64,7 +64,9 @@ export function knownGoodBody(ogp, { version, sha }) {
     const s = ogp.summary[key];
     lines.push(`| ${b.label} | ${s.value}${b.unit} | ${s.runs.join(' / ')} |`);
   }
-  lines.push('', `戻すとき: \`git checkout known-good/${version}\``);
+  const t = ogp.times?.renderMs;
+  if (t && Number.isFinite(t.value)) lines.push('', `注意止まり: 地図カードを描く時間 ${t.value}ms(揺れ幅 ${t.spread}ms・${t.runs.join(' / ')})`);
+  lines.push('', `戻すとき: 追従先を固定する \`node scripts/follow-target.mjs --pin known-good/${version} --reason "<理由>"\`(PR でマージすると本番がこの版に戻る)`);
   return lines.join('\n');
 }
 

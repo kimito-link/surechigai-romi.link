@@ -10,6 +10,8 @@
 //   noResult   … 結果が出ない: 時間切れ・200 以外・画像でない
 //   unopenable … 開けない: 共有ページが 200 でない・og:image が無い
 //   時間(ms)は記録するだけで、合否には使わない(注意止まり)。
+//   地図カードを描く時間は同じ版を5回測り、中央値と揺れ幅(最大−最小)を出す。前の良い版との差が
+//   揺れ幅より小さいときは「揺れの内」とだけ言い、速くなった・遅くなったとは言わない(timeChange)。
 //
 // ■ 未測定
 //   本番に届かない・本番の版が測りたい版と違う・1回でも測れなかった回がある → 数を入れず null(未測定)。
@@ -19,10 +21,10 @@
 //   ラベルの文字・ピンの位置は読まない。色の割合で「地図か、禁止の2種(紺の文字カード・夜景)か」だけを見る。
 //   scripts/qa/check-ogp-renders.mjs(0バイト・寸法を見る。座標なし=夜景が正解の分岐も含む)とは役目が違うので別に置く。
 //
-// 使い方: node scripts/measure-ogp.mjs --sha <測る版のコミット> [--base https://surechigai.kimito.link] [--runs 3] [--out .artifacts/ogp.json]
+// 使い方: node scripts/measure-ogp.mjs --sha <測る版のコミット> [--base https://surechigai.kimito.link] [--runs 5] [--out .artifacts/ogp.json] [--prev <前の良い版の JSON>]
 //   今の本番を測るとき: --sha "$(curl -s https://surechigai.kimito.link/version.json | jq -r .commitSha)"
 // 終了コード: 0=症状 0 / 1=症状あり / 2=未測定
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -31,6 +33,11 @@ export const OGP_BUDGET = Object.freeze({
   wrongCards: { label: '正解と違うカード', unit: '件', good: 0, bad: 0 },
   noResult: { label: '結果が出ない', unit: '件', good: 0, bad: 0 },
   unopenable: { label: '開けない共有ページ', unit: '件', good: 0, bad: 0 },
+});
+
+/** 時間(注意止まり)。回ごとに、描画5か所の時間の中央値を取る。 */
+export const OGP_TIMES = Object.freeze({
+  renderMs: { label: '地図カードを描く時間', unit: 'ms' },
 });
 
 /** 測る場所。正解はどれも「地図カード」。 */
@@ -209,20 +216,48 @@ export async function measureOgp({ base, sha, runs }) {
     const each = result.perRun.map((r) => r[key]);
     result.summary[key] = { value: result.unmeasuredReason ? null : medianOfRuns(each), runs: each };
   }
-  // 時間は注意止まり(合否に使わない)。件ごとの中央値だけ残す。
+  // 時間は注意止まり(合否に使わない)。回ごとの値と、中央値・揺れ幅(最大−最小)を残す。
+  const renderPerRun = result.perRun.map((r) => median(r.rows.filter((x) => x.kind === 'render' && !x.symptom).map((x) => x.ms)));
+  result.times = { renderMs: timeSummary(renderPerRun) };
   const names = [...new Set(result.perRun.flatMap((r) => r.rows.map((x) => x.name)))];
   result.timesMs = Object.fromEntries(names.map((n) => [n, result.perRun.map((r) => r.rows.find((x) => x.name === n)?.ms ?? null)]));
   return result;
 }
 
+/** 回ごとの値 → 中央値と揺れ幅。1回でも測れない回があれば両方 null。 */
+export function timeSummary(perRun) {
+  const ok = perRun.length > 0 && perRun.every((x) => Number.isFinite(x));
+  return { value: ok ? median(perRun) : null, spread: ok ? Math.max(...perRun) - Math.min(...perRun) : null, runs: perRun };
+}
+
+/**
+ * 前の良い版との時間の差を言葉にする。差が両方の揺れ幅の大きいほう以下なら「揺れの内」で、原因を言わない。
+ * @returns {'unmeasured'|'within-noise'|'slower'|'faster'}
+ */
+export function timeChange(now, prev) {
+  if (!now || !prev || ![now.value, now.spread, prev.value, prev.spread].every((x) => Number.isFinite(x))) return 'unmeasured';
+  const diff = now.value - prev.value;
+  if (Math.abs(diff) <= Math.max(now.spread, prev.spread)) return 'within-noise';
+  return diff > 0 ? 'slower' : 'faster';
+}
+
+const CHANGE_WORDS = { unmeasured: '比べられない(どちらかが未測定)', 'within-noise': '揺れの内(原因は言わない)', slower: '遅くなった(揺れ幅を超えた・注意)', faster: '速くなった(揺れ幅を超えた)' };
+
 /** 結果の要約(Summary 用)。数字だけ書く。 */
-export function summaryMarkdown(result) {
+export function summaryMarkdown(result, prev = null) {
   const lines = ['### X 共有カードの症状', ''];
   if (result.unmeasuredReason) lines.push(`**未測定**: ${result.unmeasuredReason}`, '');
   lines.push('| 症状 | 中央値 | 各回 |', '|---|---|---|');
   for (const [key, b] of Object.entries(OGP_BUDGET)) {
     const s = result.summary[key];
     lines.push(`| ${b.label} | ${s.value ?? '未測定'}${s.value == null ? '' : b.unit} | ${s.runs.join(' / ') || '-'} |`);
+  }
+  lines.push('', '注意止まり(赤にしない):', '', '| 時間 | 中央値 | 揺れ幅 | 各回 | 前の良い版との差 |', '|---|---|---|---|---|');
+  for (const [key, t] of Object.entries(OGP_TIMES)) {
+    const s = result.times?.[key] || { value: null, spread: null, runs: [] };
+    const p = prev?.times?.[key];
+    const diff = p ? `${CHANGE_WORDS[timeChange(s, p)]}(前 ${p.value ?? '未測定'}${t.unit} ±${p.spread ?? '-'})` : '前の良い版の記録なし';
+    lines.push(`| ${t.label} | ${s.value ?? '未測定'}${s.value == null ? '' : t.unit} | ${s.spread ?? '-'}${s.spread == null ? '' : t.unit} | ${s.runs.join(' / ') || '-'} | ${diff} |`);
   }
   const bad = result.perRun.flatMap((r, i) => r.rows.filter((x) => x.symptom).map((x) => `- ${i + 1}回目 ${x.name}: ${x.why}`));
   if (bad.length) lines.push('', ...bad);
@@ -234,10 +269,12 @@ if (isMain) {
   const opt = (name) => { const i = process.argv.indexOf(name); return i >= 0 ? process.argv[i + 1] : null; };
   const base = (opt('--base') || 'https://surechigai.kimito.link').replace(/\/$/, '');
   const out = opt('--out') || '.artifacts/ogp.json';
-  const result = await measureOgp({ base, sha: opt('--sha'), runs: Number(opt('--runs') || 3) });
+  const result = await measureOgp({ base, sha: opt('--sha'), runs: Number(opt('--runs') || 5) });
+  let prev = null;
+  try { if (opt('--prev')) prev = JSON.parse(readFileSync(opt('--prev'), 'utf8')); } catch { /* 前の記録が読めない=比べない */ }
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, `${JSON.stringify(result, null, 2)}\n`);
-  const md = summaryMarkdown(result);
+  const md = summaryMarkdown(result, prev);
   console.log(md);
   if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, `${md}\n`, { flag: 'a' });
   const verdicts = Object.keys(OGP_BUDGET).map((k) => judge(k, result.summary[k].value));

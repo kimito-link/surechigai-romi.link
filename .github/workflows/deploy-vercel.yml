@@ -132,6 +132,21 @@ jobs:
         with:
           node-version: "24"
 
+      # 戻す入口（2026-12-14、追憶のきらめき follow-target と同じ形）。
+      # 普段は follow-target.json が無く main をそのまま出す。戻すときだけ PR で known-good/<版> に固定し、
+      # そのタグの中身を出す。どの版を出したかは DEPLOY_SHA で以降の段に渡す。
+      - name: 追従先を決める（普段は main・戻すときだけ known-good のタグ）
+        id: follow
+        run: |
+          ref=$(node scripts/follow-target.mjs --resolve)
+          if [ "$ref" != "main" ]; then
+            git fetch --no-tags --depth=1 origin "refs/tags/$ref:refs/tags/$ref"
+            git checkout --force "refs/tags/$ref"
+            echo "::warning::本番を $ref に固定しています（follow-target.json）。最新の main は出していません"
+          fi
+          echo "DEPLOY_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "deploy: $ref ($(git rev-parse HEAD))" | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
         with:
@@ -144,7 +159,8 @@ jobs:
         run: vercel pull --yes --environment=production
 
       - name: Build Project Artifacts
-        run: vercel build --prod
+        # version.json の commitSha は GITHUB_SHA を先に見る。固定中は出す版の sha にする。
+        run: GITHUB_SHA="$DEPLOY_SHA" vercel build --prod
 
       # 無いファイル（古いチャンク等）にトップの HTML が 200 で返る件（web-ios-android#369）の根治。
       # CLI は package.json の express を見て「全部を / へ」の道順を足すが、このリポに Express の関数は無い。
@@ -173,10 +189,9 @@ jobs:
           echo ""
 
       - name: Post-deploy verify
-        env:
-          EXPECTED_SHA: ${{ github.sha }}
         run: |
           set -e
+          EXPECTED_SHA="$DEPLOY_SHA"
           echo "Expected commitSha: $EXPECTED_SHA"
           sleep 5
           for i in $(seq 1 40); do

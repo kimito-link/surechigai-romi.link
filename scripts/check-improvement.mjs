@@ -122,10 +122,30 @@ if (SELFTEST) {
       poison: () => {}, restore: () => {},
       // ★規約④のC: 一度許した後にさらに悪化したら、比較対象は【許した値】ではなく【過去最良】。
       isRed: () => detectRegressions([
-        { version: 'a', metric: 'sf-lower', value: 100 },
-        { version: 'b', metric: 'sf-lower', value: 200, note: '機能を足したので許容' },
-        { version: 'c', metric: 'sf-lower', value: 300 }
-      ], T).some((r) => r.version === 'c' && r.best === 100)
+        { version: '9.0.0', metric: 'sf-lower', value: 100 },
+        { version: '9.0.1', metric: 'sf-lower', value: 200, accept: '機能を足したので許容' },
+        { version: '9.0.2', metric: 'sf-lower', value: 300 }
+      ], T).some((r) => r.version === '9.0.2' && r.best === 100)
+    },
+    {
+      name: '★説明(note)だけでは悪化を認めない(承認は accept 欄だけ)',
+      poison: () => {}, restore: () => {},
+      // 追憶のきらめきで、自動で付く note が悪化を素通しにしていた(2026-12-07)。
+      isRed: () => detectRegressions([
+        { version: '9.0.0', metric: 'sf-lower', value: 100 },
+        { version: '9.0.1', metric: 'sf-lower', value: 200, note: '自動で書いた説明' }
+      ], T).length === 1
+    },
+    {
+      name: '★時間など揺れる値(gate: report)は赤にしない',
+      poison: () => {}, restore: () => {},
+      isRed: () => {
+        const R = Object.freeze([Object.freeze({ id: 'sf-time', label: '時間', better: 'lower', unit: 'ms', gate: 'report' })]);
+        return detectRegressions([
+          { version: '9.0.0', metric: 'sf-time', value: 100 },
+          { version: '9.0.1', metric: 'sf-time', value: 900 }
+        ], R).length === 0 && formatImprovementLine({ metric: 'sf-time', before: 100, after: 900 }, R).includes('退化');
+      }
     }
   ]);
 

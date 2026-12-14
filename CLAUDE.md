@@ -84,7 +84,8 @@ X にシェアしたときのカードは、Web・iOS・Android すべてで次�
    - `ogp.createShareCard` が `/api/og` の地図を JPEG にして Blob に凍結する。チェックイン完了・マイページ表示で先回り（`hooks/use-prefetched-share-card.ts`、prefetch は地図を最後まで待つ）。
    - 凍結が間に合わなくても og:image は `/api/og` の地図URL（クライアントが X を開く前に温める）。静的画像や文字カードに落とさない。
 4. 回帰テスト: `__tests__/render-share-card-image.test.ts` / `__tests__/create-share-card.test.ts`。これを緩める変更は、りんくさんの明示の許可なしにしない。
-5. 本番の計器: `scripts/measure-ogp.mjs`（症状＝正解と違う・結果が出ない・開けない を数える）。main の本番照合後に `.github/workflows/known-good.yml` が測り、全部測れて 0 件の版にだけ動かないタグ `known-good/<版>` を付ける（条件は `scripts/known-good.mjs`）。戻すときは `git checkout known-good/<版>`。
+5. 本番の計器: `scripts/measure-ogp.mjs`（症状＝正解と違う・結果が出ない・開けない を数える）。main の本番照合後に `.github/workflows/known-good.yml` が測り、全部測れて 0 件の版にだけ動かないタグ `known-good/<版>` を付ける（条件は `scripts/known-good.mjs`）。版ごとの数は台帳1か所（`scripts/improvement-history.mjs`、版上げの PR で `node scripts/record-improvement.mjs --ogp <JSON>`）。悪化を認めるときは説明(note)ではなく承認欄(accept)に理由を書く。時間は5回測った揺れ幅より小さい差では原因を言わない（注意止まり）。
+   戻すときは `node scripts/follow-target.mjs --pin known-good/<版> --reason "<理由>"` を PR でマージ（`follow-target.json` を見て deploy-vercel.yml がそのタグを出す。普段はファイル無し＝main）。再開は `--resume`。原因のコミット探しは `.github/workflows/bisect.yml`（手動・試験で 0/1/125）。
 
 ---
 

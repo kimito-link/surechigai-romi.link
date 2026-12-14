@@ -49,6 +49,10 @@
  *   node scripts/record-improvement.mjs --auto --dry-run   書かずに見るだけ
  *   node scripts/record-improvement.mjs --metric bundle-kb --value 1360 --source "..."
  *   node scripts/record-improvement.mjs --selftest         ★毒→赤を確認
+ *   node scripts/record-improvement.mjs --ogp .artifacts/ogp.json   X 共有カードの症状と描く時間を書く(版上げの PR で)
+ *     … measure-ogp.mjs の結果。測れていない数は書かない。source に計器・回数・測ったコミットを入れる。
+ *   悪化を認めるとき: --accept "理由"(--metric と一緒に) / --accept-file <path>(`accept-<指標>: 理由` の行)
+ *     ★note は説明だけで、悪化を認めるのは accept 欄だけ(lib/improvement-ledger.mjs の ACCEPT_FIELD_FROM)。
  *
  * ■ 終了コード（3値規約）
  *   0 = 書いた / 1 = ★書けなかった(不正な入力など) / ★2 = 測れなかった
@@ -140,7 +144,8 @@ function alreadyRecorded(text, version, metric) {
 /** ★台帳の末尾 `]);` の直前に1件足す。 */
 function appendRecord(text, rec) {
   const esc = (s) => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-  const noteLine = rec.note ? ",\n    note: '" + esc(rec.note) + "'" : '';
+  const noteLine = (rec.note ? ",\n    note: '" + esc(rec.note) + "'" : '')
+    + (rec.accept ? ",\n    accept: '" + esc(rec.accept) + "'" : '');
   const block =
     '  Object.freeze({\n'
     + "    version: '" + esc(rec.version) + "', metric: '" + esc(rec.metric) + "', value: " + rec.value + ',\n'
@@ -197,6 +202,49 @@ function record(rec, { dryRun = false, file = HISTORY, metrics = [] } = {}) {
   return { verdict: 'wrote', detail: rec.version + ' の ' + spec.label + ' = ' + rec.value + spec.unit };
 }
 
+/** measure-ogp.mjs の欄 → 台帳の指標(追憶 record-improvement.mjs の FEEL_METRICS と同じ形)。 */
+const OGP_METRICS = Object.freeze({
+  wrongCards: 'ogp-wrong-cards',
+  noResult: 'ogp-no-result',
+  unopenable: 'ogp-unopenable',
+});
+
+/**
+ * measure-ogp.mjs が書いた JSON を、台帳に書く行にする。
+ * 測れなかった数(null)は行にしない。source に計器・回数・測ったコミットを入れ、違う条件の数と比べられないようにする。
+ * @param {any} ogp
+ * @returns {{metric:string, value:number, source:string}[]}
+ */
+export function ogpRows(ogp) {
+  if (!ogp || typeof ogp !== 'object' || !ogp.summary || ogp.unmeasuredReason) return [];
+  const cond = `${ogp.instrument || 'measure-ogp'}・${ogp.runs}回の中央値・${ogp.measuredSha || 'sha 不明'}`;
+  const rows = [];
+  for (const [key, metric] of Object.entries(OGP_METRICS)) {
+    const value = ogp.summary[key]?.value;
+    if (typeof value !== 'number' || !Number.isFinite(value)) continue;
+    rows.push({ metric, value, source: `[auto] ${cond}` });
+  }
+  const t = ogp.times?.renderMs;
+  if (t && Number.isFinite(t.value) && Number.isFinite(t.spread)) {
+    rows.push({ metric: 'ogp-render-ms', value: t.value, source: `[auto] ${cond}・揺れ幅 ${t.spread}ms` });
+  }
+  return rows;
+}
+
+/**
+ * `accept-<指標>: 理由` の行を集めたファイルを読む(追憶 readAccepts と同じ形)。
+ * @param {string|null} file @returns {Map<string, string>}
+ */
+export function readAccepts(file) {
+  const out = new Map();
+  if (!file || !existsSync(file)) return out;
+  for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const m = /^accept-([a-z0-9-]+)\s*:\s*(.+)$/.exec(line.trim());
+    if (m && m[2].trim()) out.set(m[1], m[2].trim());
+  }
+  return out;
+}
+
 /* ── --selftest: ★毒を食わせ、赤が出ることを確認する ─────────────── */
 if (has('--selftest')) {
   const tmp = join(HERE, '.record-selftest.tmp.mjs');
@@ -240,6 +288,21 @@ if (has('--selftest')) {
         && measureAuto({ kind: 'file-count', glob: '★無いディレクトリ/*.mjs' }) === null
     },
     {
+      name: '★測れていない共有カードの数は台帳に書かない',
+      poison: () => {}, restore: () => {},
+      isRed: () => ogpRows({ runs: 5, measuredSha: 'abc', summary: { wrongCards: { value: 0 }, noResult: { value: null } } }).length === 1
+        && ogpRows({ runs: 5, unmeasuredReason: '届かない', summary: { wrongCards: { value: 0 } } }).length === 0
+    },
+    {
+      name: '★承認の理由(accept)を台帳に書く',
+      poison: () => writeFileSync(tmp, seed),
+      restore: cleanup,
+      isRed: () => {
+        record({ version: '9.9.9', metric: 'sf-x', value: 1, source: 's', accept: '理由' }, { file: tmp, metrics: T });
+        return /accept: '理由'/.test(readFileSync(tmp, 'utf8'));
+      }
+    },
+    {
       name: '★語句の無い commit-body-matches は null(0にしない)',
       poison: () => {}, restore: () => {},
       isRed: () => measureAuto({ kind: 'commit-body-matches' }) === null
@@ -274,8 +337,21 @@ if (!version) {
 
 const dryRun = has('--dry-run');
 const results = [];
+const accepts = readAccepts(opt('--accept-file'));
 
-if (has('--auto')) {
+if (opt('--ogp')) {
+  // X 共有カードの症状: 版上げの PR で、本番を測った JSON から書く。読めない・測れていない数は書かない。
+  let ogp = null;
+  try { ogp = JSON.parse(readFileSync(opt('--ogp'), 'utf8')); } catch { /* 測れなかった=書かない */ }
+  const rows = ogpRows(ogp);
+  if (!rows.length) {
+    console.log('[record-improvement] 🟡 共有カードの数は測れていないので書きません(' + opt('--ogp') + ')');
+    process.exit(EXIT.INCONCLUSIVE);
+  }
+  for (const r of rows) {
+    results.push({ metric: r.metric, ...record({ version, ...r, note: opt('--note') || '', accept: accepts.get(r.metric) || '' }, { dryRun, metrics }) });
+  }
+} else if (has('--auto')) {
   const autos = metrics.filter((m) => m && m.auto);
   if (autos.length === 0) {
     console.log('[record-improvement] 🟡 自動で測れる指標が宣言されていません（★測れませんでした）');
@@ -306,7 +382,7 @@ if (has('--auto')) {
   results.push({
     metric,
     ...record(
-      { version, metric, value: Number.isFinite(value) ? value : null, source: source || '', note: opt('--note') || '' },
+      { version, metric, value: Number.isFinite(value) ? value : null, source: source || '', note: opt('--note') || '', accept: opt('--accept') || accepts.get(metric) || '' },
       { dryRun, metrics }
     )
   });

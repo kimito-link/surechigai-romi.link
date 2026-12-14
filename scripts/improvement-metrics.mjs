@@ -97,4 +97,26 @@ export const IMPROVEMENT_METRICS = Object.freeze([
       "（＝何も測っていないのに合格）。検査が壊れても緑になる状態を増やさない。",
     auto: { kind: 'command-number', cmd: ['node','scripts/qa/count-metric.mjs','selftest-missing'] },
   }),
+
+  /* ★2026-12-14: X 共有カードの症状(scripts/measure-ogp.mjs)。追憶のきらめきの体感の数と同じ形。
+     本番を測る数なので auto にしない。版上げの PR で record-improvement --ogp <JSON> が書く。
+     症状3つは 0 が正解で、過去最良(0)より増えたら赤。悪化を認めるときは accept 欄に理由を書く。 */
+  Object.freeze({
+    id: "ogp-wrong-cards", label: "X 共有カード: 正解と違うカード", better: "lower", unit: "件",
+    why: "地図カードが紺の文字カード・夜景に化ける退化が 10/24・12/01・12/10 と3回あった",
+  }),
+  Object.freeze({
+    id: "ogp-no-result", label: "X 共有カード: 結果が出ない", better: "lower", unit: "件",
+    why: "未キャッシュの描画が 2.7〜5.4 秒かかり、X が取りに来て切断(499)した(2026-12-10)",
+  }),
+  Object.freeze({
+    id: "ogp-unopenable", label: "X 共有カード: 開けない共有ページ", better: "lower", unit: "件",
+    why: "共有ページの og:image が既定画像や画像なしになると、X に何も出ない",
+  }),
+  /* 時間は揺れるので赤にしない(report)。同じ版を5回測った揺れ幅(spread)より小さい差では原因を言わない。 */
+  Object.freeze({
+    id: "ogp-render-ms", label: "X 共有カード: 地図カードを描く時間(5回の中央値)", better: "lower", unit: "ms",
+    gate: "report",
+    why: "X は HTML の約2〜3秒後に画像を取りに来る。遅いと画像なしになる(2026-12-10 実測)",
+  }),
 ]);
