@@ -1042,6 +1042,34 @@
       "scopePaths": [
         "__tests__/known-good-ogp.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-14T07:00:23.199Z",
+      "responsibility": "deploy-follow-target-rollback",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "scripts/lib/follow-target.mjs",
+        "scripts/follow-target.mjs"
+      ]
+    },
+    {
+      "at": "2026-12-14T07:00:23.227Z",
+      "responsibility": "bisect-judge-manual",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "scripts/bisect-judge.mjs"
+      ]
+    },
+    {
+      "at": "2026-12-14T07:00:23.256Z",
+      "responsibility": "follow-target-bisect-regression",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/follow-target-bisect.test.ts"
+      ]
     }
   ]
 }

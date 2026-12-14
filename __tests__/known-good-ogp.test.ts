@@ -3,7 +3,7 @@
  * 本番には行かない。判定の部分だけを固定する。
  */
 import { describe, expect, it } from "vitest";
-import { classifyPixels, medianOfRuns, judge, ogImageOf, renderUrl, httpWhy, WHY } from "../scripts/measure-ogp.mjs";
+import { classifyPixels, medianOfRuns, judge, ogImageOf, renderUrl, httpWhy, WHY, timeSummary, timeChange } from "../scripts/measure-ogp.mjs";
 import { knownGoodVerdict, knownGoodBody, versionName } from "../scripts/known-good.mjs";
 
 const SHA = "917fe01288dfddeb05fa746e41b9a749ae5bef1c";
@@ -66,7 +66,7 @@ describe("印と計測の補助", () => {
   });
   it("印の文に戻し方と数字が入る", () => {
     const body = knownGoodBody(measured(0), { version: "1.0.2-917fe01", sha: SHA });
-    expect(body).toContain("git checkout known-good/1.0.2-917fe01");
+    expect(body).toContain("node scripts/follow-target.mjs --pin known-good/1.0.2-917fe01");
     expect(body).toContain("| 正解と違うカード | 0件 | 0 / 0 / 0 |");
   });
   it("結果に書く理由は決まった文だけ（本番の応答をそのまま書かない）", () => {
@@ -85,5 +85,20 @@ describe("印と計測の補助", () => {
     expect(u.pathname).toBe("/api/og");
     expect(u.searchParams.get("_m")).toBe("abc-1");
     expect(u.searchParams.get("area")).toBe("諏訪市");
+  });
+});
+
+describe("時間は5回測って揺れ幅を出し、それより小さい差では原因を言わない（注意止まり）", () => {
+  it("中央値と揺れ幅(最大−最小)。1回でも測れない回があれば未測定", () => {
+    expect(timeSummary([1581, 1553, 1569, 1570, 1560])).toEqual({ value: 1569, spread: 28, runs: [1581, 1553, 1569, 1570, 1560] });
+    expect(timeSummary([1500, null, 1600]).value).toBeNull();
+    expect(timeSummary([]).value).toBeNull();
+  });
+  it("差が揺れ幅の内なら原因を言わない", () => {
+    expect(timeChange({ value: 1562, spread: 98 }, { value: 1569, spread: 28 })).toBe("within-noise");
+    expect(timeChange({ value: 1700, spread: 30 }, { value: 1569, spread: 28 })).toBe("slower");
+    expect(timeChange({ value: 1400, spread: 30 }, { value: 1569, spread: 28 })).toBe("faster");
+    expect(timeChange({ value: null, spread: null }, { value: 1569, spread: 28 })).toBe("unmeasured");
+    expect(timeChange({ value: 1500, spread: 10 }, null)).toBe("unmeasured");
   });
 });

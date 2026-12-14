@@ -53,7 +53,20 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # 時間を比べる相手。いちばん新しい良い版の計測 JSON(無ければ比べない)。
+      - name: 前の良い版の計測を取る
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p .artifacts
+          prev=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq '[.[] | select(.tag_name | startswith("known-good/"))][0].tag_name // empty' || true)
+          if [ -n "$prev" ]; then
+            gh release download "$prev" -R "$GITHUB_REPOSITORY" -p 'ogp-*.json' -O .artifacts/prev-ogp.json || true
+            echo "前の良い版: $prev"
+          fi
+
       # 0=症状 0 / 1=症状あり(赤) / 2=未測定(赤にはしないが印も付けない)
+      # 時間は5回測って揺れ幅を出す(注意止まり。揺れ幅より小さい差では原因を言わない)。
       - name: X 共有カードの症状を数える
         id: measure
         run: |
@@ -63,7 +76,9 @@ jobs:
             SHA=$(curl -fsS --max-time 15 "https://surechigai.kimito.link/version.json?t=$(date +%s)" | jq -r '.commitSha // empty' | grep -E '^[0-9a-f]{40}$' || true)
             echo "SHA=$SHA" >> "$GITHUB_ENV"
           fi
-          node scripts/measure-ogp.mjs --sha "$SHA" --runs 3 --out .artifacts/ogp.json
+          set -- --sha "$SHA" --runs 5 --out .artifacts/ogp.json
+          if [ -f .artifacts/prev-ogp.json ]; then set -- "$@" --prev .artifacts/prev-ogp.json; fi
+          node scripts/measure-ogp.mjs "$@"
           code=$?
           echo "code=$code" >> "$GITHUB_OUTPUT"
           if [ "$code" = "2" ]; then echo "::warning::未測定。印は付けない"; exit 0; fi

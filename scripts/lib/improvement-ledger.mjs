@@ -55,7 +55,38 @@
  * @property {'lower'|'higher'} better ★どちらが良いか。数字から推測しない
  * @property {string} unit 単位
  * @property {string} [why] なぜこの指標を見るのか(実損の記録)
+ * @property {'best'|'step'|'report'} [gate] 何と比べて赤にするか。既定は best(過去最良)。
+ *   step=1つ前の版より tolerance を超えて悪いと赤。report=台帳に残すだけで赤にしない(時間など揺れる値)。
+ *   (追憶のきらめき src/lib/improvementLedger.js と同じ形、2026-12-14 移植)
+ * @property {number} [tolerance] gate が step のときの許す幅(unit と同じ単位)
  */
+
+/**
+ * この版から、悪化を認めるには accept(理由)が要る。note は説明だけで、悪化を免除しない。
+ * それより前の版は note でも免除した当時の決まりのまま読む(過去の行は書き換えない)。
+ * 追憶のきらめきで、自動で付く note が悪化を素通しにしていた(2026-12-07)のと同じ穴を先に塞ぐ。
+ */
+export const ACCEPT_FIELD_FROM = '1.0.3';
+
+/** @param {string} v @returns {number[]|null} */
+function versionParts(v) {
+  const m = /^(\d+)\.(\d+)\.(\d+)/.exec(String(v || ''));
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+
+/** note でも免除できた頃の版か。版として読めないものは今の決まりで見る。 @param {string} version */
+function isLegacyVersion(version) {
+  const a = versionParts(version);
+  const b = versionParts(ACCEPT_FIELD_FROM);
+  if (!a || !b) return false;
+  for (let i = 0; i < 3; i += 1) if (a[i] !== b[i]) return a[i] < b[i];
+  return false;
+}
+
+/** @param {unknown} v */
+function hasText(v) {
+  return typeof v === 'string' && v.trim() !== '';
+}
 
 /**
  * ★あなたのアプリの指標テーブルの雛形。**空で始める**。
@@ -151,20 +182,23 @@ export function formatImprovementLine(input, metrics) {
  *     1 → 2 → 3 → 4   隣同士は毎回「+1」なので小さく見える
  *                     ★過去最良(1)と比べれば 4 は明確に退化
  *
- * ★note で「なぜ悪化してよいか」を書いた行は退化として数えない。
+ * ★悪化を認めた行は退化として数えない。認めるのは accept(理由)だけ。
+ *   note は説明で、ACCEPT_FIELD_FROM より前の版に限り当時の決まりどおり免除として読む。
  *   ★ただし過去最良は更新しない（悪い方を新しい基準にしない）＝ラチェットは緩まない。
- *   ★このキットで生き残った仕掛けは全部この形（ベースライン＋ラチェット）。
- *   ★数字を消させるのではなく【理由を書かせる】のが要。台帳に事実は残る。
+ *   ★数字を消させるのではなく【専用の承認欄に理由を書かせる】のが要。台帳に事実は残る。
+ * ★gate: report の指標は台帳に残すだけ(赤にしない)。step は1つ前の版と比べる。
  *
- * @param {ReadonlyArray<{version?:string, metric?:string, value?:unknown, note?:string}>|null|undefined} history
+ * @param {ReadonlyArray<{version?:string, metric?:string, value?:unknown, note?:string, accept?:string}>|null|undefined} history
  * @param {ReadonlyArray<MetricSpec>} metrics
- * @returns {{version:string, metric:string, label:string, value:number, best:number, bestVersion:string}[]}
+ * @returns {{version:string, metric:string, label:string, value:number, best:number, bestVersion:string, gate:string}[]}
  */
 export function detectRegressions(history, metrics) {
   if (!Array.isArray(history)) return [];
   /** @type {Map<string, {best:number, version:string}>} */
   const best = new Map();
-  /** @type {{version:string, metric:string, label:string, value:number, best:number, bestVersion:string}[]} */
+  /** @type {Map<string, {value:number, version:string}>} */
+  const last = new Map();
+  /** @type {{version:string, metric:string, label:string, value:number, best:number, bestVersion:string, gate:string}[]} */
   const out = [];
 
   for (const raw of history) {
@@ -172,15 +206,30 @@ export function detectRegressions(history, metrics) {
     const spec = specOf(metrics, String(row.metric || ''));
     const value = num(row.value);
     if (!spec || value === null) continue; // ★測れていない行は判定しない
+    const gate = spec.gate || 'best';
+    if (gate === 'report') continue;
     const version = String(row.version || '');
+    const lower = spec.better === 'lower';
+    const accepted = hasText(row.accept) || (isLegacyVersion(version) && hasText(row.note));
+
+    if (gate === 'step') {
+      const ref = last.get(spec.id);
+      if (ref) {
+        const worseBy = lower ? value - ref.value : ref.value - value;
+        if (worseBy > (spec.tolerance || 0) && !accepted) {
+          out.push({ version, metric: spec.id, label: spec.label, value, best: ref.value, bestVersion: ref.version, gate });
+        }
+      }
+      last.set(spec.id, { value, version });
+      continue;
+    }
+
     const prev = best.get(spec.id);
     if (!prev) { best.set(spec.id, { best: value, version }); continue; }
-
-    const accepted = typeof row.note === 'string' && row.note.trim() !== '';
-    const isBetter = spec.better === 'lower' ? value < prev.best : value > prev.best;
+    const isBetter = lower ? value < prev.best : value > prev.best;
     if (isBetter) { best.set(spec.id, { best: value, version }); continue; }
     if (value !== prev.best && !accepted) {
-      out.push({ version, metric: spec.id, label: spec.label, value, best: prev.best, bestVersion: prev.version });
+      out.push({ version, metric: spec.id, label: spec.label, value, best: prev.best, bestVersion: prev.version, gate });
     }
   }
   return out;
