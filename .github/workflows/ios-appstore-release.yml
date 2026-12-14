@@ -882,8 +882,22 @@ jobs:
           IOS_REVIEW_DEMO_USERNAME: ${{ secrets.IOS_REVIEW_DEMO_USERNAME }}
           IOS_REVIEW_DEMO_PASSWORD: ${{ secrets.IOS_REVIEW_DEMO_PASSWORD }}
         run: |
-          pnpm exec playwright install --with-deps chromium
-          node scripts/capture-appstore-screenshots.mjs
+          # ★2026-12-10: 仕上げ済みのスクショ（実機の画面＋見出し）がリポにあれば、Web の撮り直しをせずそれを上げる。
+          #   作り方: store-assets/appstore/raw/<番号>.png を置いて node scripts/store-art/render-store-art.mjs frames
+          #   無ければ従来どおり本番 Web を撮る（スクショ0枚で提出することは無い）。
+          CURATED=store-assets/appstore/screenshots
+          if ls "$CURATED"/iphone-67-*.png >/dev/null 2>&1 && ls "$CURATED"/iphone-65-*.png >/dev/null 2>&1; then
+            N67=$(ls "$CURATED"/iphone-67-*.png | wc -l); N65=$(ls "$CURATED"/iphone-65-*.png | wc -l)
+            if [ "$N67" -ne "$N65" ]; then
+              echo "::error::$CURATED の 6.7 と 6.5 の枚数が違います（${N67} / ${N65}）"; exit 1
+            fi
+            mkdir -p ios-screenshots
+            cp "$CURATED"/iphone-6[57]-*.png ios-screenshots/
+            echo "仕上げ済みスクショを使う: ${N67} 枚 x 2 サイズ"
+          else
+            pnpm exec playwright install --with-deps chromium
+            node scripts/capture-appstore-screenshots.mjs
+          fi
           ls -la ios-screenshots
 
       # Pre-submit gate: ログイン必須アプリは、デモアカウントが実際に
