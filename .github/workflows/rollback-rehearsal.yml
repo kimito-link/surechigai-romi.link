@@ -85,22 +85,25 @@ jobs:
         run: |
           vercel pull --yes --environment=preview
           GITHUB_SHA="$DEPLOY_SHA" vercel build
+          # 出す前に、組み上がった中身の version.json が固定先の版かを見る(出すのはこの中身そのもの)。
+          built=$(find .vercel/output/static -maxdepth 2 -name version.json | head -1)
+          got=$(jq -r '.commitSha // empty' "$built" 2>/dev/null || true)
+          echo "組み上がった version.json commitSha = ${got:-無い} / 固定先 = $DEPLOY_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$got" = "$DEPLOY_SHA"
           url=$(vercel deploy --prebuilt)
           echo "PREVIEW_URL=$url" >> "$GITHUB_ENV"
           echo "preview: $url" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # preview は保護されていることがあるので、まず素の curl、だめなら vercel curl(保護を越えて読める)で読む。
-      # どちらでも読めなければ「確かめられなかった」で止める(合格にしない)。
-      - name: preview の版が固定先と一致するか
+      # preview は Vercel の認証で守られている(2026-12-14 実測: 302 で sso へ)。外から中身は読めないので、
+      # Vercel がこのデプロイを「動いている(READY)」と言うかを見る。中身の版は上の段で照合済み。
+      - name: preview が動いているか
         run: |
-          got=""
+          state=""
           for i in $(seq 1 20); do
-            body=$(curl -fsS "$PREVIEW_URL/version.json" 2>/dev/null || vercel curl /version.json --deployment "$PREVIEW_URL" 2>/dev/null || true)
-            got=$(echo "$body" | jq -r '.commitSha // empty' 2>/dev/null || true)
-            if [ -n "$got" ]; then break; fi
+            state=$(vercel inspect "$PREVIEW_URL" 2>&1 | grep -iE '^\s*status' | head -1 | awk '{print $NF}' || true)
+            case "$state" in *Ready*|*READY*) break;; esac
             sleep 6
           done
-          echo "preview の version.json commitSha = ${got:-読めない} / 固定先 = $DEPLOY_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
-          if [ -z "$got" ]; then echo "::error::preview の version.json を読めず、確かめられなかった"; exit 1; fi
-          test "$got" = "$DEPLOY_SHA"
-          echo "✅ 戻す入口で $REHEARSE_REF の中身を出せた（preview）" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "preview の状態 = ${state:-読めない}" | tee -a "$GITHUB_STEP_SUMMARY"
+          case "$state" in *Ready*|*READY*) ;; *) echo "::error::preview が動いていることを確かめられなかった"; exit 1;; esac
+          echo "✅ 戻す入口で $REHEARSE_REF の中身を preview に出せた（本番には出していない）" | tee -a "$GITHUB_STEP_SUMMARY"
