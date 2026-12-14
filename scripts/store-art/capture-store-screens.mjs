@@ -79,7 +79,7 @@ async function getTicketFromClerk() {
       headers: h,
       body: JSON.stringify({ user_id: id, email_address: 'surechigai-app-review@kimito.link', verified: true, primary: true }),
     });
-    console.log(`審査用デモにメールアドレスをつけた: HTTP ${add.status}`);
+    console.log(`審査用デモにメールアドレスをつけた: HTTP ${add.status} ${(await add.text()).slice(0, 300)}`);
   }
   const t = await fetch('https://api.clerk.com/v1/sign_in_tokens', {
     method: 'POST',
