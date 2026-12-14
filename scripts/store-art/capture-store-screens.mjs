@@ -1,0 +1,134 @@
+#!/usr/bin/env node
+/**
+ * ストア用スクショの元画像を、本番 Web に「審査用デモアカウント」でログインして撮る。
+ * 2026-12-14 りんくさん「実機で撮るのはめんどう、ほかの方法ない？」への答え。
+ *
+ * ログインの流れ（ネイティブの「デモアカウントでログイン」と同じ）:
+ *   1. POST /api/auth/review-demo { loginId, password } → Clerk の ticket
+ *   2. ブラウザの window.Clerk で signIn.create({ strategy: "ticket" }) → setActive
+ *      （Web は satellite のことがあるので、だめなら primary のサインイン画面に __clerk_ticket で入る）
+ * ID とパスワードは GitHub の secrets（IOS_REVIEW_DEMO_USERNAME / IOS_REVIEW_DEMO_PASSWORD）から。
+ * ログに出さない。
+ *
+ * 出力: <OUT>/<名前>.png（430x932 の @3x = 1290x2796）。仕上げは render-store-art.mjs frames。
+ * 使い方: node scripts/store-art/capture-store-screens.mjs [OUT]
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+
+const BASE = process.env.SCREENSHOT_URL || 'https://surechigai.kimito.link';
+const OUT = process.argv[2] || 'store-art-out/raw';
+const USER = process.env.IOS_REVIEW_DEMO_USERNAME;
+const PASS = process.env.IOS_REVIEW_DEMO_PASSWORD;
+if (!USER || !PASS) {
+  console.error('IOS_REVIEW_DEMO_USERNAME / IOS_REVIEW_DEMO_PASSWORD がありません');
+  process.exit(1);
+}
+
+async function loadChromium() {
+  try {
+    return (await import('playwright')).chromium;
+  } catch {
+    try {
+      return (await import('@playwright/test')).chromium;
+    } catch {
+      return createRequire(import.meta.url)('playwright').chromium;
+    }
+  }
+}
+
+// 秋葉原駅（ヘッダの絵と同じ場所）。位置情報はこの座標で許可する。
+const GEO = { latitude: 35.69838, longitude: 139.77302, accuracy: 8 };
+
+const ROUTES = (process.env.STORE_SCREEN_ROUTES || '/,/checkin,/map,/zukan,/nearby,/mypage').split(',');
+
+const HIDE_CSS = `#guest-fixed-footer{display:none!important}
+*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;transition-duration:0s!important}`;
+
+async function getTicket() {
+  const r = await fetch(`${BASE}/api/auth/review-demo`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ loginId: USER, password: PASS }),
+  });
+  const j = await r.json().catch(() => null);
+  if (!j?.ok || !j.ticket) throw new Error(`review-demo login failed: HTTP ${r.status} ${j?.error ?? ''}`);
+  return j.ticket;
+}
+
+async function signIn(page) {
+  await page.goto(`${BASE}/sign-in`, { waitUntil: 'networkidle', timeout: 90_000 }).catch(() => {});
+  await page.waitForFunction(() => window.Clerk?.loaded, null, { timeout: 60_000 }).catch(() => {});
+  const info = await page.evaluate(() => ({
+    hasClerk: !!window.Clerk,
+    loaded: !!window.Clerk?.loaded,
+    isSatellite: !!window.Clerk?.isSatellite,
+    signInUrl: window.Clerk?.__unstable__environment?.displayConfig?.signInUrl ?? null,
+  }));
+  console.log('clerk:', JSON.stringify(info));
+
+  const ticket = await getTicket();
+  const direct = await page
+    .evaluate(async (t) => {
+      try {
+        const res = await window.Clerk.client.signIn.create({ strategy: 'ticket', ticket: t });
+        if (res.status !== 'complete') return `status=${res.status}`;
+        await window.Clerk.setActive({ session: res.createdSessionId });
+        return 'ok';
+      } catch (e) {
+        return `error: ${String(e?.message || e).slice(0, 200)}`;
+      }
+    }, ticket)
+    .catch((e) => `evaluate error: ${e.message}`);
+  console.log('ticket sign-in (direct):', direct);
+  if (direct === 'ok') return true;
+
+  // satellite のとき: primary のサインイン画面に ticket を渡して入り、こちらへ戻る。
+  if (info.signInUrl) {
+    const t2 = await getTicket();
+    const u = new URL(info.signInUrl);
+    u.searchParams.set('__clerk_ticket', t2);
+    u.searchParams.set('redirect_url', `${BASE}/mypage`);
+    await page.goto(u.toString(), { waitUntil: 'networkidle', timeout: 90_000 }).catch(() => {});
+    await page.waitForTimeout(8000);
+    console.log('after primary ticket url:', page.url().split('?')[0]);
+    return true;
+  }
+  return false;
+}
+
+const chromium = await loadChromium();
+fs.mkdirSync(OUT, { recursive: true });
+const browser = await chromium.launch();
+const ctx = await browser.newContext({
+  viewport: { width: 430, height: 932 },
+  deviceScaleFactor: 3,
+  isMobile: true,
+  hasTouch: true,
+  locale: 'ja-JP',
+  timezoneId: 'Asia/Tokyo',
+  geolocation: GEO,
+  permissions: ['geolocation'],
+  userAgent:
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+});
+await ctx.addInitScript(() => {
+  try {
+    for (const k of Object.keys(localStorage)) if (/onboarding/i.test(k)) localStorage.setItem(k, 'true');
+  } catch {}
+});
+const page = await ctx.newPage();
+const ok = await signIn(page);
+console.log('signed in attempt:', ok);
+
+for (const r of ROUTES) {
+  await page.goto(`${BASE}${r}`, { waitUntil: 'networkidle', timeout: 90_000 }).catch(() => console.log(`timeout ${r}`));
+  await page.addStyleTag({ content: HIDE_CSS }).catch(() => {});
+  await page.waitForTimeout(6000);
+  const name = r === '/' ? 'home' : r.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '');
+  await page.screenshot({ path: path.join(OUT, `${name}.png`) });
+  const signedIn = await page.evaluate(() => !!window.Clerk?.user).catch(() => false);
+  console.log(`shot ${r} → ${name}.png (Clerk.user=${signedIn})`);
+}
+await browser.close();
