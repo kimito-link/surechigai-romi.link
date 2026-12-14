@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DB_MIGRATIONS, FOLLOW_FILE, pinFollowTarget, pinVersion, readFollowTarget, resumeFollowTarget } from "../scripts/lib/follow-target.mjs";
+import { assertNotBelowFloor, DB_MIGRATIONS, FOLLOW_FILE, pinFollowTarget, pinVersion, readFollowTarget, resumeFollowTarget } from "../scripts/lib/follow-target.mjs";
 import { BAD, GOOD, SKIP, parse, verdictFromTest } from "../scripts/bisect-judge.mjs";
 
 const dirs: string[] = [];
@@ -30,6 +30,12 @@ describe("戻す入口: 追従先の設定は1か所、普段は main", () => {
     expect(readFollowTarget(d)).toEqual({ ref: "known-good/1.0.2-ee2e3e8", version: "1.0.2-ee2e3e8", reason: "地図カードが紺に戻ったので", at: "2026-12-14T00:00:00.000Z" });
     expect(resumeFollowTarget(d)).toEqual({ ref: "main" });
     expect(existsSync(join(d, FOLLOW_FILE))).toBe(false);
+  });
+  it("下限より前へは固定できない(下限が空なら止めない)", () => {
+    const ref = "known-good/1.0.2-ee2e3e8";
+    expect(() => assertNotBelowFloor("", ref, () => false)).not.toThrow();
+    expect(() => assertNotBelowFloor("known-good/1.0.3-aaaaaaa", ref, () => false)).toThrow(/より前へは戻せません/);
+    expect(() => assertNotBelowFloor("known-good/1.0.1-aaaaaaa", ref, () => true)).not.toThrow();
   });
   it("壊れた設定は main 扱いにせず止める(気づかず最新へ進めない)", () => {
     const d = tmp();

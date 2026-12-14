@@ -15,6 +15,15 @@ export const REVERT_FLOOR = '';
 /** DB のマイグレーションの数。follow-target のテストが drizzle/migrations と突き合わせる(増やしたら REVERT_FLOOR を見直す)。 */
 export const DB_MIGRATIONS = 10;
 
+/**
+ * 下限より前へ固定しようとしていないか。floor が空なら下限なし。
+ * @param {string} floor 下限(REVERT_FLOOR) @param {string} ref 固定先のタグ
+ * @param {(older: string, newer: string) => boolean} isAncestor older が newer の祖先(か同じ)か。git merge-base --is-ancestor を渡す
+ */
+export function assertNotBelowFloor(floor, ref, isAncestor) {
+  if (floor && !isAncestor(floor, ref)) throw new Error(`${floor} より前へは戻せません(DB の形が変わったため、古い版は今の DB を読めません)。`);
+}
+
 /** 固定先の書き方を確かめ、版を取り出す。known-good のタグ以外には固定できない。 */
 export function pinVersion(ref) {
   const m = PIN.exec(String(ref || ''));

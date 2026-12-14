@@ -5,7 +5,7 @@
  *  決める: node scripts/follow-target.mjs --resolve   (deploy-vercel.yml が使う。main か固定先のタグを1行で出す)
  *  固定・再開は follow-target.json を書き換えるだけ。PR でマージすると、本番がその版に入れ替わる。 */
 import { execFileSync } from 'node:child_process';
-import { readFollowTarget, pinFollowTarget, resumeFollowTarget, pinVersion, REVERT_FLOOR } from './lib/follow-target.mjs';
+import { readFollowTarget, pinFollowTarget, resumeFollowTarget, pinVersion, assertNotBelowFloor, REVERT_FLOOR } from './lib/follow-target.mjs';
 
 const args = process.argv.slice(2);
 const value = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
@@ -22,10 +22,9 @@ try {
     // タグが実在するか・下限より前でないかは git で確かめる(無いタグに固定するとデプロイが止まる)。
     try { git('rev-parse', '--verify', `refs/tags/${ref}^{commit}`); }
     catch { throw new Error(`タグ ${ref} がありません(git fetch --tags で取ってから)。`); }
-    if (REVERT_FLOOR) {
-      try { git('merge-base', '--is-ancestor', REVERT_FLOOR, `refs/tags/${ref}`); }
-      catch { throw new Error(`${REVERT_FLOOR} より前へは戻せません(DB の形が変わったため、古い版は今の DB を読めません)。`); }
-    }
+    assertNotBelowFloor(REVERT_FLOOR, ref, (older, newer) => {
+      try { git('merge-base', '--is-ancestor', older, `refs/tags/${newer}`); return true; } catch { return false; }
+    });
     console.log(JSON.stringify(pinFollowTarget('.', ref, value('--reason'))));
   } else {
     console.log(JSON.stringify(readFollowTarget()));
