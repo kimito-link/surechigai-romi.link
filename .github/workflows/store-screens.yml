@@ -46,8 +46,8 @@ jobs:
           STORE_SCREEN_ROUTES: ${{ inputs.routes }}
           # 見本ユーザー（りんくさんのサブアカウント）で撮る（2026-12-14 りんくさん承認）
           STORE_SCREEN_X_HANDLE: yukkurikonta
-          # 撮影用のチェックイン（神田明神・万世橋は 12-14 に済み。残りの秋葉原駅）。2026-12-14 りんくさん承認。1回撮ったら空に戻す
-          STORE_SCREEN_CHECKINS: "35.69838,139.77302"
+          # 撮影用のチェックインは 12-14 に済み（神田明神・万世橋・秋葉原駅）。また要るときだけ
+          # STORE_SCREEN_CHECKINS: "lat,lng;lat,lng" を足す（りんくさんの承認のうえで）
           NODE_PATH: /tmp/pw/node_modules
         run: |
           set -euo pipefail
