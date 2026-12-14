@@ -1,6 +1,6 @@
 /**
  * 戻す入口の予行演習(rollback-rehearsal.yml)が、本番のデプロイ(deploy-vercel.yml)と同じ「追従先を決める」段を使っているか。
- * 違う段で予行演習しても、本番で戻せる保証にならない。
+ * 違う段で予行演習しても、本番で戻せるかは分からない。
  */
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
