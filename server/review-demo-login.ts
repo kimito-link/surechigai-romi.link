@@ -184,21 +184,26 @@ async function findClerkDemoUserId(): Promise<string | null> {
   return typeof id === "string" ? id : null;
 }
 
+function reviewDemoClerkEmail(): string {
+  return process.env.REVIEW_DEMO_CLERK_EMAIL?.trim() || DEFAULT_REVIEW_DEMO_EMAIL;
+}
+
+/**
+ * ★2026-12-14: メールアドレスの無いユーザーで ticket を使うと、Clerk が
+ *   「The given token doesn't have an associated identification for the user who created it.」
+ *   で signIn を断る（本番の審査用デモで確認）。作るときは必ずメールアドレスをつける。
+ */
 async function createClerkDemoUser(): Promise<string | null> {
-  const base = {
-    external_id: REVIEW_DEMO_CLERK_EXTERNAL_ID,
-    first_name: REVIEW_DEMO_DISPLAY_NAME,
-    skip_password_requirement: true,
-  };
-  let res = await clerkFetch("/users", { method: "POST", body: JSON.stringify(base) });
-  if (res.status === 422) {
-    // インスタンスがメールアドレス必須のとき。kimito.link のドメインの送信先のない宛先で作る
-    const email = process.env.REVIEW_DEMO_CLERK_EMAIL?.trim() || DEFAULT_REVIEW_DEMO_EMAIL;
-    res = await clerkFetch("/users", {
-      method: "POST",
-      body: JSON.stringify({ ...base, email_address: [email], skip_password_checks: true }),
-    });
-  }
+  const res = await clerkFetch("/users", {
+    method: "POST",
+    body: JSON.stringify({
+      external_id: REVIEW_DEMO_CLERK_EXTERNAL_ID,
+      first_name: REVIEW_DEMO_DISPLAY_NAME,
+      email_address: [reviewDemoClerkEmail()],
+      skip_password_requirement: true,
+      skip_password_checks: true,
+    }),
+  });
   if (!res.ok) {
     console.error("[review-demo] clerk user create failed", res.status);
     return null;
@@ -207,10 +212,34 @@ async function createClerkDemoUser(): Promise<string | null> {
   return typeof json.id === "string" ? json.id : null;
 }
 
+/** 前に作ったメールアドレス無しのデモユーザーに、ticket で入れるようメールアドレスをつける */
+async function ensureClerkDemoIdentification(userId: string): Promise<void> {
+  const res = await clerkFetch(`/users/${encodeURIComponent(userId)}`, { method: "GET" });
+  if (!res.ok) return;
+  const user = (await res.json()) as { email_addresses?: unknown[]; username?: unknown };
+  const hasEmail = Array.isArray(user.email_addresses) && user.email_addresses.length > 0;
+  if (hasEmail || (typeof user.username === "string" && user.username)) return;
+  const add = await clerkFetch("/email_addresses", {
+    method: "POST",
+    body: JSON.stringify({
+      user_id: userId,
+      email_address: reviewDemoClerkEmail(),
+      verified: true,
+      primary: true,
+    }),
+  });
+  if (!add.ok) console.error("[review-demo] clerk email add failed", add.status);
+}
+
 async function ensureClerkDemoUserId(): Promise<string | null> {
   const override = process.env.REVIEW_DEMO_CLERK_USER_ID?.trim();
   if (override) return override;
-  return (await findClerkDemoUserId()) ?? (await createClerkDemoUser());
+  const found = await findClerkDemoUserId();
+  if (found) {
+    await ensureClerkDemoIdentification(found);
+    return found;
+  }
+  return createClerkDemoUser();
 }
 
 // ---------------------------------------------------------------------------
