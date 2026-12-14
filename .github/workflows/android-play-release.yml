@@ -298,6 +298,21 @@ jobs:
           ./gradlew --no-daemon bundleRelease
           ls -l app/build/outputs/bundle/release/
 
+      # ★R8（2026-12-14）: Play の基準（2027-02-15〜 最適化・縮小・難読化それぞれ 25% 以上）に向けて
+      #   R8 を有効にした。AAB に難読化の対応表（mapping）が入っていれば R8 が動いた証拠になり、
+      #   Play もそれを自動で使ってクラッシュを読める形に戻す。入っていなければ提出前に止める。
+      - name: Verify R8 ran (mapping is bundled in the AAB)
+        run: |
+          set -euo pipefail
+          AAB="android/app/build/outputs/bundle/release/app-release.aab"
+          # 一覧を先にファイルへ（grep -q の早期終了で unzip が SIGPIPE になり pipefail で誤判定するのを避ける）
+          unzip -Z1 "$AAB" > "$RUNNER_TEMP/aab-entries.txt"
+          if ! grep -qx 'BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map' "$RUNNER_TEMP/aab-entries.txt"; then
+            echo "::error::AAB に R8 の mapping が入っていない＝R8 が動いていない。Play の最適化基準を満たせないので止める。"
+            exit 1
+          fi
+          echo "OK: R8 mapping is bundled in $AAB"
+
       # ★2026-08-17: iOS 509 が「起動時エラー」で却下された真因（Clerk 公開鍵の
       #   未埋め込み）は Android のリリースにも同じ穴として存在していた。
       #   AAB の中の index.android.bundle を見て、鍵が入っているか確かめる。

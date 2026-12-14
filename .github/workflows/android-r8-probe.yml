@@ -1,0 +1,135 @@
+# R8（縮小・最適化・難読化）を入れたリリースビルドが、Android で起動して落ちないかを PR の段階で確かめる。
+#
+# なぜ要るか:
+#   Google Play は 2027-02-15 から、DEX が 10MB 以上のアプリに最適化・縮小・難読化それぞれ 25% 以上を求める。
+#   そのため R8 を有効にした（app.config.ts の expo-build-properties）。R8 は使っていないと判断したクラスを消し、
+#   名前を変える。リフレクションで呼ばれるクラスを消すと、ビルドは通っても**起動した瞬間に落ちる**。
+#   tsc / vitest / Web の検査では見つからず、気づくのは Play の審査かユーザーの手元になる。
+#
+# やること（署名・提出はしない。Play には何も送らない）:
+#   1. expo prebuild → assembleRelease（R8 あり・debug 署名・エミュレータ用に x86_64 だけ）
+#   2. R8 が本当に動いたか（mapping.txt があるか、最適化を止める設定が混ざっていないか）
+#   3. エミュレータに入れて起動し、40 秒後も落ちていないか（scripts/android-smoke-launch.sh）
+#
+# 確かめていないこと（緑でも、ここは見ていない）:
+#   - ログイン・通知・課金など、画面を操作して初めて通る経路
+#   - arm64 実機での動き
+name: android-r8-probe
+
+on:
+  pull_request:
+    paths:
+      - "app.config.ts"
+      - "app.config.json"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "modules/**"
+      - "scripts/android-smoke-launch.sh"
+      - ".github/workflows/android-r8-probe.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: android-r8-probe-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  release-build-launch:
+    name: Android release (R8) build + emulator launch
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      APP_ID: com.kimito.link.surechigai
+      # 起動直後に Clerk の公開鍵が無いと JS 側のエラー画面になり、R8 の問題と見分けにくい。
+      # リリースと同じ鍵を入れる（フォークからの PR では空になる。その場合も起動確認自体は行う）。
+      EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0"
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "20"
+
+      - uses: pnpm/action-setup@v6
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Write .env for Metro (EXPO_PUBLIC_*)
+        run: |
+          set -euo pipefail
+          if [ -n "${EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY:-}" ]; then
+            printf 'EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY=%s\n' "$EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY" > .env
+          else
+            echo "::warning::EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY が無い（フォークからの PR など）。起動確認は続ける。"
+          fi
+
+      - name: Generate native Android project (expo prebuild)
+        run: |
+          set -euo pipefail
+          rm -rf android
+          npx expo prebuild --platform android --no-install
+          # R8 の設定が生成物に入っていること（入っていなければここで止める。黙って通さない）
+          grep -q '^android.enableMinifyInReleaseBuilds=true' android/gradle.properties \
+            || { echo "::error::android/gradle.properties で R8（enableMinifyInReleaseBuilds）が有効になっていない"; exit 1; }
+          grep -q 'proguard-android-optimize.txt' android/app/build.gradle \
+            || { echo "::error::android/app/build.gradle が最適化ありの設定（proguard-android-optimize.txt）になっていない"; exit 1; }
+
+      - name: Build release APK with R8 (x86_64 only, debug-signed)
+        working-directory: android
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=x86_64
+          ls -l app/build/outputs/apk/release/
+
+      - name: Verify R8 actually ran (mapping + no -dontoptimize/-dontobfuscate)
+        run: |
+          set -euo pipefail
+          MAP=android/app/build/outputs/mapping/release/mapping.txt
+          CONF=android/app/build/outputs/mapping/release/configuration.txt
+          test -s "$MAP" || { echo "::error::mapping.txt が無い＝R8 が動いていない"; exit 1; }
+          if [ -f "$CONF" ] && grep -nE '^\s*-(dontoptimize|dontobfuscate|dontshrink)\b' "$CONF"; then
+            echo "::error::R8 の最適化・難読化・縮小を止める設定が混ざっている（上の行。どのライブラリ由来か configuration.txt で確認）"
+            exit 1
+          fi
+          echo "mapping.txt: $(wc -l < "$MAP") lines"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Launch on emulator and check it does not crash
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash scripts/android-smoke-launch.sh android/app/build/outputs/apk/release/app-release.apk "$APP_ID" 40
+
+      - name: Upload logcat / screenshot
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-r8-probe
+          path: |
+            android-smoke/
+            android/app/build/outputs/mapping/release/configuration.txt
+          if-no-files-found: ignore

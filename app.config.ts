@@ -1,6 +1,7 @@
 // Load environment variables with proper priority (system > .env)
 import "./scripts/load-env.js";
 import type { ExpoConfig } from "expo/config";
+import { withAppBuildGradle, type ConfigPlugin } from "expo/config-plugins";
 import appConfigJson from "./app.config.json" with { type: "json" };
 
 const bundleId = appConfigJson.identity.bundleId;
@@ -156,6 +157,22 @@ const config: ExpoConfig = {
       {
         android: {
           buildArchs: ["armeabi-v7a", "arm64-v8a"],
+          // ★R8（2026-12-14）。Google Play は 2027-02-15 から、DEX が 10MB 以上のアプリに
+          //   「最適化・縮小・難読化がそれぞれ 25% 以上」を求める。届かないと表示順位や公開に制限がかかる。
+          //   R8 無しの build 607 は難読化 1%・DEX 26.4MB だった（Play Console の App Bundle Explorer）。
+          //   - Expo 54 の雛形は proguard-android.txt（-dontoptimize 入り）なので、最適化の効く
+          //     proguard-android-optimize.txt への差し替えを下の withAndroidR8OptimizePreset が行う（できなければ prebuild を止める）。
+          //   - リソースの縮小（shrinkResources）は基準に関係しないので入れない（通知アイコン等を
+          //     名前で引くライブラリが壊れる危険だけが増える）。
+          //   - 難読化の対応表（mapping）は AAB に同梱され、Play が自動で使う。
+          //     android-play-release.yml が同梱を確かめてから提出する。
+          //   PR では android-r8-probe.yml がリリースビルドをエミュレータで起動して落ちないことを確かめる。
+          enableMinifyInReleaseBuilds: true,
+          // クラッシュの行番号を Play / Sentry で読めるように残す（名前の難読化はそのまま効く）
+          extraProguardRules: [
+            "-keepattributes SourceFile,LineNumberTable",
+            "-renamesourcefileattribute SourceFile",
+          ].join("\n"),
         },
       },
     ],
@@ -189,4 +206,31 @@ const config: ExpoConfig = {
   },
 };
 
-export default config;
+/**
+ * R8 を「最適化あり」で動かす（できなければ prebuild を止める）。
+ * 古い Expo の雛形は proguard-android.txt（中に -dontoptimize がある）を使うため、
+ * minify を有効にしても最適化率が 0% のままになる。Play の基準は最適化も 25% 以上。
+ * 雛形の書き方が変わって差し替えられなかったときは、黙って通さず prebuild を止める。
+ */
+const withAndroidR8OptimizePreset: ConfigPlugin = (cfg) =>
+  withAppBuildGradle(cfg, (mod) => {
+    const before = mod.modResults.contents;
+    const after = before.replace(
+      /getDefaultProguardFile\((["'])proguard-android\.txt\1\)/g,
+      'getDefaultProguardFile("proguard-android-optimize.txt")',
+    );
+    if (!after.includes("proguard-android-optimize.txt")) {
+      throw new Error(
+        "[R8] android/app/build.gradle に proguard-android-optimize.txt を設定できませんでした。雛形が変わっていないか確認してください。",
+      );
+    }
+    if (!/minifyEnabled\s+enableMinifyInReleaseBuilds/.test(after)) {
+      throw new Error(
+        "[R8] android/app/build.gradle の release に minifyEnabled enableMinifyInReleaseBuilds がありません。雛形が変わっていないか確認してください。",
+      );
+    }
+    mod.modResults.contents = after;
+    return mod;
+  });
+
+export default withAndroidR8OptimizePreset(config);
