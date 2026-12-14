@@ -1,0 +1,102 @@
+name: 良い版の印（X 共有カードの症状を数える）
+
+# main の本番デプロイが照合(deploy-verify)まで通ったら、本番の X 共有カードの症状を数え、
+# 全部測れて 0 件だった版にだけ、動かさないタグ known-good/<版> を付ける(条件の正本は scripts/known-good.mjs)。
+# 追憶のきらめき release-on-master.yml の「合格した版に印を付ける」と同じ形。
+# ・赤にするのは症状(正解と違う・結果が出ない・開けない)だけ。時間は記録するだけ。
+# ・測れなかったときは良い数を入れず「未測定」で終わる(印も付けない)。
+# ・Release は計測の JSON の置き場だけ(--latest=false)。
+on:
+  workflow_run:
+    workflows: [deploy-verify]
+    types: [completed]
+    branches: [main]
+  # 計器を変える PR では、今の本番を測って計器そのものが動くかだけ確かめる(印は付けない)。
+  pull_request:
+    paths:
+      - .github/workflows/known-good.yml
+      - scripts/measure-ogp.mjs
+      - scripts/known-good.mjs
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: 測る版のコミット（空なら今の main。本番がこの版でなければ未測定になる）
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: known-good
+  cancel-in-progress: false
+
+jobs:
+  measure:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # 測る版。PR では空にして、測る段で本番の version.json から決める。計器は常にこのワークフローの版のものを使う。
+      SHA: ${{ inputs.sha || github.event.workflow_run.head_sha || (github.event_name == 'workflow_dispatch' && github.sha) || '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 9.12.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # 0=症状 0 / 1=症状あり(赤) / 2=未測定(赤にはしないが印も付けない)
+      - name: X 共有カードの症状を数える
+        id: measure
+        run: |
+          set +e
+          # PR では今の本番の版を測る(版は version.json から取り、40桁の16進でなければ空=未測定)
+          if [ -z "$SHA" ]; then
+            SHA=$(curl -fsS --max-time 15 "https://surechigai.kimito.link/version.json?t=$(date +%s)" | jq -r '.commitSha // empty' | grep -E '^[0-9a-f]{40}$' || true)
+            echo "SHA=$SHA" >> "$GITHUB_ENV"
+          fi
+          node scripts/measure-ogp.mjs --sha "$SHA" --runs 3 --out .artifacts/ogp.json
+          code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" = "2" ]; then echo "::warning::未測定。印は付けない"; exit 0; fi
+          exit $code
+
+      - name: 計測の JSON を残す
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ogp-${{ env.SHA || github.run_id }}
+          path: .artifacts/ogp.json
+          if-no-files-found: ignore
+
+      - name: 印の判定だけ（PR では付けない）
+        if: github.event_name == 'pull_request' && steps.measure.outputs.code == '0'
+        run: |
+          node scripts/known-good.mjs --ogp .artifacts/ogp.json --version "$(node -p "require('./package.json').version")-${SHA:0:7}" --sha "$SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # 付けられなくても失敗にはしない(印が無い版=条件を確かめられなかった版)。
+      - name: 合格した版に印を付ける（known-good のタグと Release）
+        if: github.event_name != 'pull_request' && steps.measure.outputs.code == '0'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER="$(node -p "require('./package.json').version")-${SHA:0:7}"
+          tag="known-good/$VER"
+          node scripts/known-good.mjs --ogp .artifacts/ogp.json --version "$VER" --sha "$SHA" --body "$RUNNER_TEMP/known-good.md"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --silent 2>/dev/null; then
+            echo "::warning::$tag は既にある。印は動かさない"
+            exit 0
+          fi
+          cp .artifacts/ogp.json "$RUNNER_TEMP/ogp-$VER.json"
+          gh release create "$tag" "$RUNNER_TEMP/ogp-$VER.json" --target "$SHA" \
+            --title "良い版 $VER" --notes-file "$RUNNER_TEMP/known-good.md" --latest=false
+          echo "tagged $tag at $SHA" | tee -a "$GITHUB_STEP_SUMMARY"
