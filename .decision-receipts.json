@@ -1079,6 +1079,33 @@
       "scopePaths": [
         "__tests__/rollback-rehearsal-in-sync.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-14T11:51:21.152Z",
+      "responsibility": "古い紺の共有カードを地図で凍結し直す",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "lib/ogp/heal-share-card.ts"
+      ]
+    },
+    {
+      "at": "2026-12-14T11:51:21.179Z",
+      "responsibility": "凍結カードの画素の見分け(計器と同じ閾値)",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "lib/ogp/card-kind.ts"
+      ]
+    },
+    {
+      "at": "2026-12-14T11:51:21.205Z",
+      "responsibility": "凍結し直しのテスト",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/heal-share-card.test.ts"
+      ]
     }
   ]
 }

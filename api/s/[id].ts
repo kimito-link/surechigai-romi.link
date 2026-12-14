@@ -5,7 +5,16 @@
  */
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { getDb } from "../../server/db/connection.js";
-import { getShareCardById, getShareCardOwnerSlug } from "../../server/db/share-cards.js";
+import {
+  getShareCardById,
+  getShareCardFootprint,
+  getShareCardOwnerSlug,
+  updateShareCardImageUrl,
+} from "../../server/db/share-cards.js";
+import { cardKindOf } from "../../lib/ogp/card-kind.js";
+import { HEALED_VARIANT, healShareCard, shareCardImageUrlFor } from "../../lib/ogp/heal-share-card.js";
+import { fetchMapCardImage } from "../../lib/ogp/render-share-card-image.js";
+import { uploadShareCardImage } from "../../lib/ogp/upload-share-card-image.js";
 import {
   buildShareCardDescription,
   buildShareCardMetaHtml,
@@ -38,7 +47,9 @@ export async function resolveShareCardView(id: string): Promise<ShareCardMetaInp
       description: buildShareCardDescription(row.areaText),
       // 画像も自分のドメインから返す（Blob のドメインは Vercel のボット確認に掛かることがあり、
       // X が下書きで取りに来たときに画像が取れない恐れがある。2026-12-01）。
-      imageUrl: row.imageUrl.startsWith("https://") ? shareCardImageProxyUrl(row.id) : row.imageUrl,
+      imageUrl: row.imageUrl.startsWith("https://")
+        ? shareCardImageUrlFor(row.id, row.createdAt)
+        : row.imageUrl,
       pageUrl: `${APP_ORIGIN}/s/${row.id}`,
       fallbackImageUrl: staticShareImageUrl(place.prefecture),
     };
@@ -52,18 +63,23 @@ export function shareCardImageProxyUrl(id: string): string {
   return `${APP_ORIGIN}/api/s/${id}?img=1`;
 }
 
+/** 凍結し直すときに地図を待つ上限。X は画像を数秒で諦めるが、描けた地図は次の取得から凍結済みで速い。 */
+const HEAL_MAP_TIMEOUT_MS = 8_000;
+const FROZEN_CACHE = "public, max-age=31536000, s-maxage=31536000, immutable";
+
 async function serveCardImage(id: string, res: VercelResponse): Promise<void> {
-  let source: string | null = null;
+  let row: Awaited<ReturnType<typeof getShareCardById>> | null = null;
+  let db: Awaited<ReturnType<typeof getDb>> = null;
   if (/^[A-Za-z0-9]{1,16}$/.test(id) && !isStaticShareCardId(id)) {
     try {
-      const db = await getDb();
-      const row = db ? await getShareCardById(db, id) : null;
-      if (row?.imageUrl?.startsWith("https://")) source = row.imageUrl;
+      db = await getDb();
+      row = db ? await getShareCardById(db, id) : null;
     } catch {
-      source = null;
+      row = null;
     }
   }
-  if (source) {
+  const source = row?.imageUrl?.startsWith("https://") ? row.imageUrl : null;
+  if (row && source) {
     try {
       const upstream = await fetch(source, {
         headers: { Accept: "image/*", "User-Agent": "surechigai-share-card-proxy/1.0" },
@@ -72,9 +88,33 @@ async function serveCardImage(id: string, res: VercelResponse): Promise<void> {
       const type = upstream.headers.get("content-type") ?? "";
       if (upstream.ok && type.startsWith("image/")) {
         const body = Buffer.from(await upstream.arrayBuffer());
+        // 12-10 以前に紺（文字カード・夜景）で凍結されたカードは、地図で凍結し直す（2026-12-14）。
+        const card = row;
+        const conn = db;
+        const healed = await healShareCard(card, body, {
+          kindOf: cardKindOf,
+          footprint: async () => (conn ? getShareCardFootprint(conn, card) : null),
+          renderMap: (ogUrl) => fetchMapCardImage(ogUrl, fetch, HEAL_MAP_TIMEOUT_MS),
+          upload: (cardId, image) => uploadShareCardImage(cardId, image, HEALED_VARIANT),
+          saveImageUrl: async (cardId, url) => {
+            if (conn) await updateShareCardImageUrl(conn, cardId, url);
+          },
+        });
+        if (healed.action === "healed") {
+          res.setHeader("Content-Type", healed.image.contentType);
+          res.setHeader("Cache-Control", FROZEN_CACHE);
+          res.status(200).send(Buffer.from(healed.image.body));
+          return;
+        }
+        if (healed.action === "redirect") {
+          // 地図の描画が間に合わない。紺の画像は出さず、/api/og の地図そのものへ（次の取得でまた凍結を試す）
+          res.setHeader("Cache-Control", "public, max-age=60");
+          res.redirect(302, healed.ogUrl);
+          return;
+        }
         res.setHeader("Content-Type", type);
         // カードは凍結済み（同じ id の画像は変わらない）なので長くキャッシュしてよい。
-        res.setHeader("Cache-Control", "public, max-age=31536000, s-maxage=31536000, immutable");
+        res.setHeader("Cache-Control", FROZEN_CACHE);
         res.status(200).send(body);
         return;
       }
