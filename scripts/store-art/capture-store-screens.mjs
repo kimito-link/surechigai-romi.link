@@ -71,6 +71,16 @@ async function getTicketFromClerk() {
   const list = await u.json().catch(() => []);
   const id = Array.isArray(list) ? list[0]?.id : null;
   if (!id) throw new Error(`審査用デモの Clerk ユーザーが見つからない（HTTP ${u.status}）`);
+  // メールアドレスの無いユーザーの ticket は Clerk に断られる。サーバー（server/review-demo-login.ts の
+  // ensureClerkDemoIdentification、#235）と同じく、審査用デモにだけメールアドレスをつける。
+  if (!(list[0]?.email_addresses?.length > 0) && !list[0]?.username) {
+    const add = await fetch('https://api.clerk.com/v1/email_addresses', {
+      method: 'POST',
+      headers: h,
+      body: JSON.stringify({ user_id: id, email_address: 'surechigai-app-review@kimito.link', verified: true, primary: true }),
+    });
+    console.log(`審査用デモにメールアドレスをつけた: HTTP ${add.status}`);
+  }
   const t = await fetch('https://api.clerk.com/v1/sign_in_tokens', {
     method: 'POST',
     headers: h,
