@@ -161,7 +161,7 @@ const config: ExpoConfig = {
           //   「最適化・縮小・難読化がそれぞれ 25% 以上」を求める。届かないと表示順位や公開に制限がかかる。
           //   R8 無しの build 607 は難読化 1%・DEX 26.4MB だった（Play Console の App Bundle Explorer）。
           //   - Expo 54 の雛形は proguard-android.txt（-dontoptimize 入り）なので、最適化の効く
-          //     proguard-android-optimize.txt への差し替えを下の withAndroidR8OptimizePreset が保証する。
+          //     proguard-android-optimize.txt への差し替えを下の withAndroidR8OptimizePreset が行う（できなければ prebuild を止める）。
           //   - リソースの縮小（shrinkResources）は基準に関係しないので入れない（通知アイコン等を
           //     名前で引くライブラリが壊れる危険だけが増える）。
           //   - 難読化の対応表（mapping）は AAB に同梱され、Play が自動で使う。
@@ -207,7 +207,7 @@ const config: ExpoConfig = {
 };
 
 /**
- * R8 を「最適化あり」で動かすことを保証する。
+ * R8 を「最適化あり」で動かす（できなければ prebuild を止める）。
  * 古い Expo の雛形は proguard-android.txt（中に -dontoptimize がある）を使うため、
  * minify を有効にしても最適化率が 0% のままになる。Play の基準は最適化も 25% 以上。
  * 雛形の書き方が変わって差し替えられなかったときは、黙って通さず prebuild を止める。
