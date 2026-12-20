@@ -156,11 +156,6 @@ export const styles = StyleSheet.create({
     fontSize: 13,
     marginTop: 2,
   },
-  profileMetaText: {
-    color: color.textMuted,
-    fontSize: 11,
-    marginTop: 2,
-  },
   // Section
   section: {
     backgroundColor: color.surface,

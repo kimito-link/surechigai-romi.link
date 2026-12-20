@@ -33,6 +33,7 @@ import type { ShareTarget } from "@/lib/share";
 import { XSharePreview } from "@/components/share/x-share-preview";
 import type { ShareCardPreview } from "@/hooks/use-prefetched-share-card";
 import { color, palette } from "@/theme/tokens";
+import { FollowersChip } from "@/components/molecules/followers-chip";
 import { navigate } from "@/lib/navigation";
 import {
   TRAIL_VISIBILITY_VALUES,
@@ -192,9 +193,7 @@ export function MypageScreenView(props: MypageScreenViewProps) {
                 <Text style={styles.profileUsername} numberOfLines={1}>@{user.username}</Text>
               )}
               {typeof user.followersCount === "number" ? (
-                <Text style={styles.profileMetaText}>
-                  フォロワー {user.followersCount.toLocaleString("ja-JP")}
-                </Text>
+                <FollowersChip count={user.followersCount} style={{ marginTop: 4 }} />
               ) : null}
             </View>
           </View>
