@@ -29,6 +29,10 @@ import { PlaceNoteModal } from "@/components/map/place-note-modal";
 import { RiverCameraSheet } from "@/components/map/river-camera-sheet";
 import { useRiverCameras } from "@/hooks/use-river-cameras";
 import type { RiverCameraNear } from "@/lib/live-camera/river-camera";
+import { useRoadReports } from "@/hooks/use-road-reports";
+import { RoadReportCard } from "@/components/map/road-report-card";
+import { nearestRoadReport } from "@/components/map/road-report-pins";
+import type { RoadReportMarker } from "@/modules/encounter/core/road-report";
 import { openTwitterShare } from "@/lib/navigation/external-links";
 import { isStatCardInteractive } from "@/components/organisms/web-trail-map-stats";
 import type { LocationVisibility } from "@/modules/encounter/core/location-visibility";
@@ -173,6 +177,14 @@ export function WebTrailMap({
   const [selectedCamera, setSelectedCamera] = useState<RiverCameraNear | null>(null);
   // 地図の中心の近くの河川カメラ（国交省「川の防災情報」）。中心は地図と同じ決め方（フォーカス先→最新の足あと）
   const riverCameras = useRiverCameras(focusCenter ?? locations[0] ?? null);
+  // 直近3時間の道の状況（渋滞・通行止めなど、地図の中心から50km以内）。2026-12-20
+  const roadReports = useRoadReports(focusCenter ?? locations[0] ?? null);
+  const [selectedRoadReport, setSelectedRoadReport] = useState<RoadReportMarker | null>(null);
+  const openRoadReport = (report: RoadReportMarker) => {
+    setSelectedRoadReport(report);
+    setFocusCenter({ lat: report.lat, lng: report.lng });
+    setZoom((z) => Math.min(z, 14));
+  };
 
   useEffect(() => {
     if (locations.length === 0) return;
@@ -254,8 +266,18 @@ export function WebTrailMap({
           onPointPress={setSelectedPoint}
           cameras={riverCameras}
           onCameraPress={setSelectedCamera}
+          roadReports={roadReports}
+          onRoadReportPress={openRoadReport}
+          onRoadReportChipPress={() => {
+            const nearest = nearestRoadReport(roadReports, focusCenter ?? locations[0] ?? null);
+            if (nearest) openRoadReport(nearest);
+          }}
         />
       </TabQueryShell>
+
+      {selectedRoadReport ? (
+        <RoadReportCard report={selectedRoadReport} onClose={() => setSelectedRoadReport(null)} />
+      ) : null}
 
       <View style={styles.summaryRow}>
         <SummaryStatCard

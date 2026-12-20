@@ -21,6 +21,7 @@ import { settingsRouter } from "../../modules/encounter/api/settings.js";
 import { presenceRouter } from "../../modules/encounter/api/presence.js";
 import { visitRouter } from "../../modules/encounter/api/visit.js";
 import { dashboardRouter } from "../../modules/encounter/api/dashboard.js";
+import { roadReportRouter } from "../../modules/encounter/api/road-report.js";
 
 // event モジュールルーター（予定×ライブ表明。doin-challenge にも移植する共通機能）
 import { eventRouter } from "../../modules/event/api/event.js";
@@ -41,6 +42,7 @@ export const appRouter = router({
   presence: presenceRouter,
   visit: visitRouter,
   dashboard: dashboardRouter,
+  roadReport: roadReportRouter,
   event: eventRouter,
   eventParticipation: eventParticipationRouter,
 });
@@ -61,6 +63,7 @@ export {
   presenceRouter,
   visitRouter,
   dashboardRouter,
+  roadReportRouter,
   eventRouter,
   eventParticipationRouter,
 };

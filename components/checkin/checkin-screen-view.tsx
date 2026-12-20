@@ -32,6 +32,8 @@ import { CheckinPreviewCard } from "@/components/checkin/checkin-preview-card";
 import { CheckinSuccessPanel } from "@/components/checkin/checkin-success-panel";
 import { CheckinNearbyRide } from "@/components/checkin/checkin-nearby-ride";
 import { CheckinFoodShare } from "@/components/checkin/checkin-food-share";
+import { CheckinRoadShare } from "@/components/checkin/checkin-road-share";
+import type { RoadReportKind } from "@/modules/encounter/core/road-report";
 import { navigate } from "@/lib/navigation";
 import { PostLoginLocationIntro } from "@/features/onboarding/components/PostLoginLocationIntro";
 import type { AuthUser } from "@/lib/auth-context";
@@ -79,6 +81,10 @@ export type CheckinScreenViewProps = {
   handleShareLocation: () => void;
   /** 「ここでおいしいもの食べた」を X の下書きで開く（同じ地図カード・本文だけグルメ向け） */
   handleShareFood?: () => void;
+  /** 道の状況（渋滞・通行止めなど）を地図に3時間出し、X の下書きを開く */
+  handleShareRoad?: (kind: RoadReportKind) => void;
+  /** このチェックインで知らせた道の状況 */
+  reportedRoadKind?: RoadReportKind | null;
   /** 先回りで作った共有カード（シェア前プレビュー用） */
   sharePreview: ShareCardPreview;
   /** 共有カードの地名が返る前に本文へ出す地名（シェア時と同じ市区町村→都道府県の順） */
@@ -133,6 +139,8 @@ export function CheckinScreenView(props: CheckinScreenViewProps) {
     handleCheckin,
     handleShareLocation,
     handleShareFood,
+    handleShareRoad,
+    reportedRoadKind = null,
     sharePreview,
     shareAreaFallback,
     checkinMunicipality,
@@ -240,6 +248,15 @@ export function CheckinScreenView(props: CheckinScreenViewProps) {
                     />
                   ) : null
                 }
+              />
+            ) : null}
+
+            {(state === "success" || state === "zero") && handleShareRoad ? (
+              <CheckinRoadShare
+                placeLabel={placeLine}
+                onReport={handleShareRoad}
+                isSharing={isSharing}
+                reportedKind={reportedRoadKind}
               />
             ) : null}
 

@@ -33,3 +33,6 @@ export * from "./share-cards.js";
 
 // 課金ファネルの日次件数（個人IDなし）
 export * from "./funnel.js";
+
+// 道の状況（雪道の渋滞・通行止めなど）の報告
+export * from "./road-reports.js";

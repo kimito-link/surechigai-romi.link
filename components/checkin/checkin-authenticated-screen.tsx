@@ -63,6 +63,7 @@ import {
   type ShareTarget,
   type ShareKind,
 } from "@/lib/share";
+import type { RoadReportKind } from "@/modules/encounter/core/road-report";
 import { useToast } from "@/components/atoms/toast";
 import { resolveCheckinErrorMessage } from "@/components/checkin/resolve-checkin-error-message";
 import { isDesktopWeb } from "@/lib/get-current-location";
@@ -166,7 +167,7 @@ export default function CheckinAuthenticatedScreen() {
     isAuthenticated && (state === "success" || state === "zero"),
   );
   const [isSharing, setIsSharing] = useState(false);
-  const handleShareLocation = useCallback(async (target: ShareTarget = "x", kind: ShareKind = "here") => {
+  const handleShareLocation = useCallback(async (target: ShareTarget = "x", kind: ShareKind = "here", roadKind?: RoadReportKind) => {
     // 連打ガード: 前回のシェアが飛んでいる間に再タップされると、空タブが増える上に
     // 共有リンク発行が重なって 429 を誘発する（連続シェアで固まる報告の一因）。
     if (shareInFlightRef.current) return;
@@ -187,6 +188,7 @@ export default function CheckinAuthenticatedScreen() {
         popup: sharePopup,
         target,
         kind,
+        roadKind,
       });
       if (shared) trackFunnel("map_share", "checkin");
       if (!shared) {
@@ -205,6 +207,34 @@ export default function CheckinAuthenticatedScreen() {
       setIsSharing(false);
     }
   }, [takeShareCard, showError, checkinMunicipality, checkinPrefecture]);
+
+  // 道の状況（渋滞・通行止めなど）。地図への記録と X の下書きを同時に始める。
+  // ★X のポップアップはタップと同じ同期処理で開く必要があるので、記録の完了は待たない
+  //   （記録に失敗しても X には投稿できる。地図のピンが出ないだけ）。
+  const createRoadReport = trpc.roadReport.create.useMutation();
+  const [reportedRoadKind, setReportedRoadKind] = useState<RoadReportKind | null>(null);
+  useEffect(() => {
+    setReportedRoadKind(null);
+  }, [checkinLocationId]);
+  const handleShareRoad = useCallback(
+    (roadKind: RoadReportKind) => {
+      if (checkinLocationId != null) {
+        createRoadReport.mutate(
+          { locationId: checkinLocationId, kind: roadKind },
+          {
+            onSuccess: (res) => {
+              if (res.ok) {
+                setReportedRoadKind(roadKind);
+                void utils.roadReport.recent.invalidate();
+              }
+            },
+          },
+        );
+      }
+      void handleShareLocation("x", "road", roadKind);
+    },
+    [checkinLocationId, createRoadReport, handleShareLocation, utils],
+  );
 
   /**
    * Instagram 用にリンクをコピーする。
@@ -1028,6 +1058,8 @@ export default function CheckinAuthenticatedScreen() {
       handleCheckin={handleCheckin}
       handleShareLocation={handleShareLocation}
       handleShareFood={() => void handleShareLocation("x", "food")}
+      handleShareRoad={handleShareRoad}
+      reportedRoadKind={reportedRoadKind}
       sharePreview={sharePreview}
       shareAreaFallback={checkinMunicipality ?? checkinPrefecture ?? null}
       checkinMunicipality={checkinMunicipality}
