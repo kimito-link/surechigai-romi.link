@@ -28,11 +28,8 @@ The app is iPhone-only and runs in iPhone compatibility mode on iPad.
 ACCOUNT DELETION (5.1.1(v))
 In the app, no website needed: sign in > tap "マイページ" (My Page, last tab) > the "アカウント（Account）" box near the top > "アカウントを削除（Delete account）" > check "I understand this cannot be undone" > "削除する（Delete）". All data is deleted at once and the user is signed out.
 
-NEW IN THIS VERSION (all posting happens on X, not in the app)
-After a check-in, the check-in screen offers three new helpers. None of them adds an in-app posting, chat or messaging feature:
-- "ここでおいしいもの食べた？" (Did you eat something good here?): opens an X post draft with the usual map card link. The user writes the shop name on X.
-- "ほかにも近くを探す" (Find more nearby): opens Google Maps searches near the check-in place (charging, lockers, ATMs, parking and more). No data is stored.
-- "ご近所でやりとり" (Neighborhood give / look for / help): opens an X post draft with the hashtag #すれ違ひジモト, or an X search for nearby posts. The draft states that no money or rewards are exchanged and that we do not mediate. Users can report/block on X. The Terms of Use prohibit illegal or dangerous items and paid requests, and state that we do not mediate payments or hand-overs.
+NEW IN THIS VERSION (road conditions, posting happens on X)
+After a check-in, "道の状況をみんなに知らせる" (Tell everyone about the road) offers five fixed buttons: jam, closed, icy, stuck vehicle, moving. Tapping one opens an X post draft with the usual map card link and shows a pin at the check-in place on the "軌跡" map for 3 hours. There is no free text in the app and the pin shows no user name. The screen says not to operate the app while driving (only when stopped, or by a passenger). Blocked users' pins are hidden.
 
 MAPS
 Map tiles come from our own server and load worldwide. River camera images come from a Japanese government site that may block access from outside Japan; the app then links to the official page.
