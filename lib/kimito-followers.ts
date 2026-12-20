@@ -60,3 +60,31 @@ export function readKimitoFollowers(
 export function formatKimitoFollowers(count: number): string {
   return Math.floor(count).toLocaleString("ja-JP");
 }
+
+/** 数字の右に添える呼び名。「X のフォロワー」「ﾌｫﾛﾜｰ」など別の書き方にしない。 */
+export const KIMITO_FOLLOWERS_LABEL = "フォロワー";
+
+/**
+ * フォロワー数の札の形（2026-12-20 オーナー「ちゃんとこのようにデザイン統一して」）。
+ * 手本は本家の公開ページの札（components/public/ProfileValueStrip.tsx の SummaryChip）:
+ *   丸い札・細い枠・太字の数字 → その右に呼び名。アイコンは付けない。
+ * ここに置くのは形と、本家と同じ明るい地の色だけ。暗い地の上・各サービスの地の色に合わせる色は各リポ側で持つ。
+ * 数字（px）は React Native でも CSS でもそのまま使える値。
+ */
+export const KIMITO_FOLLOWERS_CHIP = {
+  borderRadius: 999,
+  borderWidth: 1,
+  paddingHorizontal: 12,
+  paddingVertical: 4,
+  gap: 4,
+  valueFontSize: 14,
+  valueFontWeight: "700",
+  labelFontSize: 12,
+  /** 本家と同じ明るい地のときの色（白地・slate の枠と文字）。 */
+  light: {
+    background: "#FFFFFF",
+    border: "#E2E8F0",
+    value: "#0F172A",
+    label: "#334155",
+  },
+} as const;

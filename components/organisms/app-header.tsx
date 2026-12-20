@@ -8,6 +8,7 @@
  */
 import { useState } from "react";
 import { color, palette, touchTarget, APP_HEADER_CHROME_HEIGHT, APP_HEADER_CHROME_HEIGHT_COMPACT, APP_HEADER_CHROME_HEIGHT_FULL, HEADER_FOCUSED_WIDE_BREAKPOINT } from "@/theme/tokens";
+import { FollowersChip } from "@/components/molecules/followers-chip";
 import { View, Text, Pressable, Platform, StyleSheet, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
 import MaterialIcons from "@/lib/icons/material-icons";
@@ -270,9 +271,7 @@ export function AppHeader({
                       {user.username ? `@${user.username}` : user.twitterId ? user.twitterId : "ログイン中"}
                     </Text>
                     {typeof user.followersCount === "number" && (
-                      <Text style={styles.accountFollowers} numberOfLines={1}>
-                        ﾌｫﾛﾜｰ {user.followersCount.toLocaleString("ja-JP")}
-                      </Text>
+                      <FollowersChip count={user.followersCount} compact />
                     )}
                   </View>
                 </View>
@@ -504,13 +503,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     lineHeight: 14,
     flexShrink: 1,
-  },
-  accountFollowers: {
-    color: palette.kimitoInkMuted,
-    fontSize: 11,
-    fontWeight: "700",
-    lineHeight: 14,
-    flexShrink: 0,
   },
   loginButton: {
     flexDirection: "row",
