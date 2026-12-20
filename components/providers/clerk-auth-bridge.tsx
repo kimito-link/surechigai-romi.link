@@ -35,6 +35,7 @@ import {
 //   require するので、ClerkProvider と同じ context を使う。
 import { useSignIn } from "@clerk/expo/legacy";
 import { openKimitoAuthSession } from "@/lib/auth/open-kimito-auth-session";
+import { readKimitoFollowers } from "@/lib/kimito-followers";
 import { parseTicketFromCallback } from "@/shared/kimito-native-auth";
 import {
   REVIEW_DEMO_LOGIN_PATH,
@@ -184,7 +185,11 @@ function buildUserFromClerk(clerkUser: any): Auth.User | null {
     unsafeMetadata.profileImage,
     storedUser?.profileImage,
   );
+  // ★フォロワー数の出どころは本家 kimito.link が共通アカウントに毎日残す値（followersBaseline）。
+  //   ここで X を読み直さない（lib/kimito-followers.ts。正本は本家 shared/kimito-hub/）。
+  //   以前は本家が書いていない名前（followersCount / followers）だけを読んでいた（本家の値がヘッダーとマイページに届かない）。
   const followersCount = firstNumber(
+    readKimitoFollowers(publicMetadata)?.count,
     publicMetadata.followersCount,
     publicMetadata.followers,
     unsafeMetadata.followersCount,
