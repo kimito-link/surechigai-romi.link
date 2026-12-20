@@ -114,7 +114,7 @@ export function CheckinRoadShare({
         accessibilityRole="link"
         testID={`${testID}-x-search`}
       >
-        <Text style={styles.ghostText}>X でみんなの道の状況を見る（#{ROAD_HASHTAG}）</Text>
+        <Text style={styles.ghostText}>X で #{ROAD_HASHTAG} を見る</Text>
       </Pressable>
 
       <View style={styles.links}>

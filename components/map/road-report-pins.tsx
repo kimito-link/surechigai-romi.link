@@ -167,7 +167,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "rgba(15, 23, 42, 0.72)",
+    // 川カメラの札と同じ濃い地（不透明度 72%）。8桁の16進で書く（RN・Web 両対応）
+    backgroundColor: "#0F172AB8",
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 4,
