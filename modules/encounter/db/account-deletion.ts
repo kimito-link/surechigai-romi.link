@@ -35,6 +35,7 @@ import {
   userTwitterTokens,
   premiumEntitlements,
   shareCards,
+  roadReports,
 } from "../../../drizzle/schema/index.js";
 
 type DB = PostgresJsDatabase<typeof schema>;
@@ -93,6 +94,12 @@ export async function deleteUserAccount(
   await db.delete(locations).where(eq(locations.userId, userId));
   // 公開した凍結カード（粗い地名と画像URL）。番地は入れていないが所有者に紐づくので消す
   await db.delete(shareCards).where(eq(shareCards.userId, userId));
+  // 道の状況の報告（正確な座標つき）。★表がまだ本番に無い間も退会を止めないよう、失敗は握りつぶす
+  try {
+    await db.delete(roadReports).where(eq(roadReports.userId, userId));
+  } catch (err) {
+    console.warn("[account-deletion] road_reports delete skipped:", err);
+  }
 
   // 集まり（主催した集まりと、参加表明）
   await db.delete(eventParticipations).where(eq(eventParticipations.userId, userId));

@@ -13,7 +13,8 @@ const PIN = /^known-good\/(\d+\.\d+\.\d+-[0-9a-f]{7})$/;
  *  その変更が入った最初の良い版をここに書く。古いコードは新しい形の DB を読めないので、それより前へは固定させない。'' = 下限なし。 */
 export const REVERT_FLOOR = '';
 /** DB のマイグレーションの数。follow-target のテストが drizzle/migrations と突き合わせる(増やしたら REVERT_FLOOR を見直す)。 */
-export const DB_MIGRATIONS = 10;
+// 0010_road_reports(2026-12-20)は表の追加だけ。古い版は road_reports を読まないだけなので REVERT_FLOOR は空のまま。
+export const DB_MIGRATIONS = 11;
 
 /**
  * 下限より前へ固定しようとしていないか。floor が空なら下限なし。

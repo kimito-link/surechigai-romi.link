@@ -8,6 +8,7 @@ import { setStringAsync } from "expo-clipboard";
 import { APP_ORIGIN } from "@/lib/site-urls";
 import { renderShareWaitingScreen } from "@/lib/share-waiting-screen";
 import { detectMobileOs } from "@/lib/in-app-browser";
+import { buildRoadShareText, type RoadReportKind } from "@/modules/encounter/core/road-report";
 
 const APP_HASHTAG = "#君斗りんくのすれ違ひ通信";
 
@@ -371,10 +372,20 @@ export type ShareTarget = "x" | "threads";
 export async function shareMyLocation(
   shareUrl: string,
   areaLabel?: string,
-  options?: { popup?: PreparedSharePopup | null; target?: ShareTarget; kind?: ShareKind },
+  options?: {
+    popup?: PreparedSharePopup | null;
+    target?: ShareTarget;
+    kind?: ShareKind;
+    /** kind="road" のときの道の状況（渋滞・通行止めなど） */
+    roadKind?: RoadReportKind;
+  },
 ): Promise<boolean> {
   const { text, hashtags } =
-    options?.kind === "food" ? buildFoodShareText(areaLabel) : buildMyLocationShareText(areaLabel);
+    options?.kind === "food"
+      ? buildFoodShareText(areaLabel)
+      : options?.kind === "road"
+        ? buildRoadShareText(options.roadKind ?? "jam", areaLabel)
+        : buildMyLocationShareText(areaLabel);
   const share = options?.target === "threads" ? shareToThreads : shareToTwitter;
   return share(text, shareUrl, hashtags, { popup: options?.popup });
 }
@@ -394,8 +405,12 @@ export function buildMyLocationShareText(areaLabel?: string): {
   };
 }
 
-/** 共有の種類。"here"=いつもの「〇〇にいるよ」、"food"=「〇〇でおいしいもの食べたよ」 */
-export type ShareKind = "here" | "food";
+/**
+ * 共有の種類。"here"=いつもの「〇〇にいるよ」、"food"=「〇〇でおいしいもの食べたよ」、
+ * "road"=「〇〇で渋滞してるよ」など道の状況（modules/encounter/core/road-report.ts）。
+ * ★どれもリンクは同じ /s/<id>（地図カード。CLAUDE.md 0.7）。変わるのは本文だけ。
+ */
+export type ShareKind = "here" | "food" | "road";
 
 /** グルメ共有のハッシュタグ（X で「すれ違ひグルメ」を検索すると、みんなのお店が見られる） */
 export const FOOD_HASHTAG = "すれ違ひグルメ";

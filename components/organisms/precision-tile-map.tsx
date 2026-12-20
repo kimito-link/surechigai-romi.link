@@ -37,6 +37,13 @@ import {
   type MapRect,
 } from "@/components/map/river-camera-pins";
 import { RIVER_MAP_ATTRIBUTION_SHORT, type RiverCameraNear } from "@/lib/live-camera/river-camera";
+import {
+  RoadReportPins,
+  RoadReportCountChip,
+  roadReportChipLabel,
+  visibleRoadReports,
+} from "@/components/map/road-report-pins";
+import type { RoadReportMarker } from "@/modules/encounter/core/road-report";
 import { tileUrl, TILE_ATTRIBUTION } from "@/lib/map/tile-url";
 
 export {
@@ -160,6 +167,12 @@ export function formatCoordinate(point: Pick<TrailPoint, "lat" | "lng">): string
     cameras?: readonly RiverCameraNear[];
     /** カメラのピンを押したとき */
     onCameraPress?: (camera: RiverCameraNear) => void;
+    /** 直近3時間の道の状況（渋滞・通行止めなど）。渡すとピンと「道の状況 N件」を出す */
+    roadReports?: readonly RoadReportMarker[];
+    /** 道の状況のピンを押したとき */
+    onRoadReportPress?: (report: RoadReportMarker) => void;
+    /** 「道の状況 N件」の札を押したとき（いちばん近い報告へ寄せる等は呼び出し側） */
+    onRoadReportChipPress?: () => void;
   }
 
 // ---------------------------------------------------------------------------
@@ -185,6 +198,9 @@ const MAX_ZOOM = 19;
     onZoomChange,
     cameras,
     onCameraPress,
+    roadReports,
+    onRoadReportPress,
+    onRoadReportChipPress,
   }: PrecisionTileMapProps) {
   const { width: windowWidth } = useWindowDimensions();
   const mapWidth = propWidth ?? Math.max(320, Math.min(windowWidth - 32, 980));
@@ -357,6 +373,16 @@ const MAX_ZOOM = 19;
         />
       ) : null}
 
+      {roadReports && roadReports.length > 0 ? (
+        <RoadReportPins
+          reports={roadReports}
+          project={(p) => projectPoint(p, topLeft, zoom)}
+          width={mapWidth}
+          height={mapHeight}
+          onPress={onRoadReportPress}
+        />
+      ) : null}
+
       {visiblePoints
         .filter(({ index }) => index !== 0)
         .map(({ point, pixel, index }) =>
@@ -507,6 +533,17 @@ const MAX_ZOOM = 19;
           cameras={cameras}
           visibleCount={visibleRiverCameras(cameras, (p) => projectPoint(p, topLeft, zoom), mapWidth, mapHeight).length}
           onPress={onCameraPress}
+        />
+      ) : null}
+
+      {roadReports && roadReports.length > 0 ? (
+        <RoadReportCountChip
+          label={roadReportChipLabel(
+            roadReports.length,
+            visibleRoadReports(roadReports, (p) => projectPoint(p, topLeft, zoom), mapWidth, mapHeight).length,
+          )}
+          top={cameras && cameras.length > 0 ? 88 : 56}
+          onPress={onRoadReportChipPress}
         />
       ) : null}
 

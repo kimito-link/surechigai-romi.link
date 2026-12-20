@@ -1106,6 +1106,78 @@
       "scopePaths": [
         "__tests__/heal-share-card.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-20T13:21:15.679Z",
+      "responsibility": "道の状況(渋滞・通行止め)の種類・文言・3時間窓・距離の共通定義",
+      "decision": "KEEP_SEPARATE",
+      "canonicalSource": "modules/encounter/core/geo.ts",
+      "scopePaths": [
+        "modules/encounter/core/road-report.ts"
+      ]
+    },
+    {
+      "at": "2026-12-20T13:21:15.703Z",
+      "responsibility": "道の状況の報告と直近3時間の取得(tRPC)",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "modules/encounter/api/road-report.ts"
+      ]
+    },
+    {
+      "at": "2026-12-20T13:21:15.727Z",
+      "responsibility": "road_reports 表の定義",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "drizzle/schema/road-reports.ts"
+      ]
+    },
+    {
+      "at": "2026-12-20T13:21:15.751Z",
+      "responsibility": "チェックイン完了後の道の状況を知らせる欄(グルメ欄と同じ作り)",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "components/checkin/checkin-road-share.tsx"
+      ]
+    },
+    {
+      "at": "2026-12-20T13:21:15.776Z",
+      "responsibility": "地図の道の状況ピンと件数の札(川カメラのピンと同じ作り)",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "components/map/road-report-pins.tsx"
+      ]
+    },
+    {
+      "at": "2026-12-20T13:21:15.800Z",
+      "responsibility": "道の状況1件のカード",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "components/map/road-report-card.tsx"
+      ]
+    },
+    {
+      "at": "2026-12-20T13:21:15.825Z",
+      "responsibility": "地図の中心付近の道の状況を取るフック",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "hooks/use-road-reports.ts"
+      ]
+    },
+    {
+      "at": "2026-12-20T13:21:15.849Z",
+      "responsibility": "道の状況のテスト",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/road-report.test.ts"
+      ]
     }
   ]
 }
