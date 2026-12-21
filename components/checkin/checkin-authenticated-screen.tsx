@@ -28,6 +28,7 @@ import {
 import { LIVE_PRESENCE_MANUAL_CHECKIN } from "@/lib/live-presence-manual";
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { useFocusEffect } from "@react-navigation/native";
+import { router, useLocalSearchParams } from "expo-router";
 import {
   useSharedValue,
   useAnimatedStyle,
@@ -752,6 +753,19 @@ export default function CheckinAuthenticatedScreen() {
 
     await performLocateAndCheckin();
   }, [state, confirmAdjustedCheckin, performLocateAndCheckin, setTrailVisibilityMutation]);
+
+  // 他のタブの浮きボタン（components/tabs/checkin-fab.tsx）から来たら、そのまま測位を始める。
+  // `start` は押すたびに変わる値なので、同じ値を2回処理しない。確認待ち(adjust)や測位中は
+  // 勝手に保存しない（画面を見せるだけ）。
+  const { start: startParam } = useLocalSearchParams<{ start?: string }>();
+  const handledStartRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!startParam || handledStartRef.current === startParam) return;
+    handledStartRef.current = startParam;
+    router.setParams({ start: undefined } as never);
+    if (state === "loading" || state === "adjust") return;
+    void handleCheckin();
+  }, [startParam, state, handleCheckin]);
 
   /** 保存前プレビューで「もう一度測る」: adjust のまま再測位する（idle を経由しない） */
   const handleRetryLocation = useCallback(() => {

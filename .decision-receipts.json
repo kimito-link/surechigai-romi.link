@@ -1178,6 +1178,15 @@
       "scopePaths": [
         "__tests__/road-report.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-21T08:27:57.603Z",
+      "responsibility": "checkin-shortcut-on-every-tab",
+      "decision": "REUSE",
+      "canonicalSource": "components/molecules/checkin-cta-button.tsx",
+      "scopePaths": [
+        "components/tabs/checkin-fab.tsx"
+      ]
     }
   ]
 }

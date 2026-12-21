@@ -1,5 +1,6 @@
 import { Pressable, Text, StyleSheet, Platform } from "react-native";
 import MaterialIcons from "@/lib/icons/material-icons";
+import { router } from "expo-router";
 import { navigate } from "@/lib/navigation";
 import * as Haptics from "expo-haptics";
 import { color, palette } from "@/theme/tokens";
@@ -8,16 +9,31 @@ type Props = {
   label?: string;
   compact?: boolean;
   style?: object;
+  /**
+   * true なら現在地タブに移ったあと、そのまま測位を始める（押した1回でチェックインまで進む）。
+   * 受け側は checkin-authenticated-screen.tsx の `start` パラメータ処理。
+   */
+  autoStart?: boolean;
+  testID?: string;
 };
 
 export function CheckinCtaButton({
   label = "現在地を記録する",
   compact = false,
   style,
+  autoStart = false,
+  testID,
 }: Props) {
   const handlePress = () => {
     if (Platform.OS !== "web") {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    }
+    if (autoStart) {
+      router.navigate({
+        pathname: "/(tabs)/checkin",
+        params: { start: String(Date.now()) },
+      } as never);
+      return;
     }
     navigate.toCheckinTab();
   };
@@ -27,6 +43,7 @@ export function CheckinCtaButton({
       onPress={handlePress}
       accessibilityRole="button"
       accessibilityLabel="チェックイン — 現在地を記録する"
+      testID={testID}
       style={({ pressed }) => [
         styles.button,
         compact && styles.buttonCompact,

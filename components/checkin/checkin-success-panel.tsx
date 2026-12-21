@@ -28,6 +28,9 @@ type CheckinSuccessPanelProps = {
   newEncounterCount: number;
   userImageUrl?: string;
   onViewMap: () => void;
+  /** 地図の上に出す「もう一度チェックイン」（2026-12-21 りんくさん: 上の方にも欲しい） */
+  onRecheck?: () => void;
+  recheckDisabled?: boolean;
   /** 共有先を渡す。既定は X（省略時の互換のため）。 */
   onShare: (target?: ShareTarget) => void;
   /** Instagram 用にリンクをコピー（未指定なら導線を出さない） */
@@ -48,6 +51,8 @@ export function CheckinSuccessPanel({
   newEncounterCount,
   userImageUrl,
   onViewMap,
+  onRecheck,
+  recheckDisabled = false,
   onShare,
   onCopyInstagram,
   isSharing,
@@ -80,6 +85,24 @@ export function CheckinSuccessPanel({
           <Text style={styles.bannerText}>足あとを残しました</Text>
         </View>
       </View>
+
+      {onRecheck ? (
+        <Pressable
+          onPress={onRecheck}
+          disabled={recheckDisabled}
+          style={({ pressed }) => [
+            styles.recheckTop,
+            recheckDisabled && { opacity: 0.55 },
+            pressed && !recheckDisabled && { opacity: 0.85 },
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel="もう一度チェックイン"
+          testID="checkin-recheck-top-button"
+        >
+          <MaterialIcons name="refresh" size={18} color={color.textWhite} />
+          <Text style={styles.recheckTopText}>もう一度チェックイン</Text>
+        </Pressable>
+      ) : null}
 
       <Animated.View style={[styles.mapWrap, focusStyle]}>
         <MapErrorBoundary mapType="heatmap" height={mapHeight}>
@@ -215,6 +238,22 @@ const styles = StyleSheet.create({
   banner: {
     alignItems: "center",
     paddingVertical: spacing.xs,
+  },
+  recheckTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    minHeight: 44,
+    paddingVertical: 10,
+    borderRadius: borderRadius.md,
+    // 浮きボタン・CheckinCtaButton と同じ橙。紺の「地図で見る」と見分けがつくように
+    backgroundColor: palette.kimitoOrange,
+  },
+  recheckTopText: {
+    color: color.textWhite,
+    fontSize: 15,
+    fontWeight: "800",
   },
   bannerPill: {
     flexDirection: "row",
