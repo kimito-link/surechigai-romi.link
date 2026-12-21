@@ -27,7 +27,7 @@ import {
 } from "@/lib/footprint-map-consent";
 import { LIVE_PRESENCE_MANUAL_CHECKIN } from "@/lib/live-presence-manual";
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
-import { useFocusEffect } from "@react-navigation/native";
+import { useFocusEffect } from "expo-router/react-navigation";
 import {
   useSharedValue,
   useAnimatedStyle,

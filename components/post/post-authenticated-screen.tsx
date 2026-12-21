@@ -12,7 +12,8 @@
  * (refactor-instructions.md Phase 7 Debt #11)。
  */
 
-import { View, Text, Pressable, Platform, useWindowDimensions, InteractionManager } from "react-native";
+import { View, Text, Pressable, Platform, useWindowDimensions } from "react-native";
+import { scheduleAfterIdle } from "@/lib/schedule-after-idle";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import * as Haptics from "expo-haptics";
@@ -87,12 +88,14 @@ export function PostAuthenticatedScreen() {
 
   // 初期ピークを分散するため、レーダーステージ（地図+マーカー）のマウントを
   // 他の操作が落ち着くまで1tick遅らせる（docs/auth-home-oom-diagnosis-v2.md Phase 0-2）。
+  // ★2026-12-21（Expo SDK 58 / React Native 0.88）: InteractionManager は React Native 本体から消えた
+  //   （Web の react-native-web には残る）。そのまま呼ぶとネイティブだけログイン後のホームで例外になる。
+  //   RN が推す requestIdleCallback（無ければ setTimeout）で同じく「落ち着いてから」にする。
   useEffect(() => {
     if (liteMode) return;
-    const task = InteractionManager.runAfterInteractions(() => {
+    return scheduleAfterIdle(() => {
       setRadarStageReady(true);
     });
-    return () => task.cancel();
   }, [liteMode]);
 
   const { data: encounters, refetch, isFetching, isLoading: isLoadingEncounters } = trpc.encounter.list.useQuery(

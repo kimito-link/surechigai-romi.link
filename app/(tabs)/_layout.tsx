@@ -1,12 +1,12 @@
 /**
  * タブレイアウト — 認証済みのみ Tutorial + presence runners（ゲスト bundle から分離）
  */
-import { Tabs } from "expo-router";
+import { Tabs } from "expo-router/js-tabs";
 import { color } from "@/theme/tokens";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HapticTab } from "@/components/atoms/haptic-tab";
 import { IconSymbol } from "@/components/atoms/icon-symbol";
-import { Platform, useWindowDimensions, View } from "react-native";
+import { Platform, useWindowDimensions, View, type ColorValue } from "react-native";
 import { useColors } from "@/hooks/use-colors";
 import { PostTabIcon } from "@/components/post/post-tab-icon";
 import { TAB_BAR_BODY_HEIGHT } from "@/hooks/use-tab-bar-inset";
@@ -106,7 +106,7 @@ function TabNav() {
           options={{
             title: "ポスト",
             tabBarAccessibilityLabel: "ポスト — 封筒とレーダー",
-            tabBarIcon: ({ color: iconColor }) => <PostTabIcon color={iconColor} />,
+            tabBarIcon: ({ color: iconColor }) => <PostTabIcon color={tabIconColor(iconColor)} />,
           }}
         />
         <Tabs.Screen
@@ -116,7 +116,7 @@ function TabNav() {
             title: "みんな",
             tabBarAccessibilityLabel: "みんなの居場所 — 近い順に地図で見る",
             tabBarIcon: ({ color: iconColor }) => (
-              <IconSymbol size={26} name="person.2.fill" color={iconColor} />
+              <IconSymbol size={26} name="person.2.fill" color={tabIconColor(iconColor)} />
             ),
           }}
         />
@@ -126,7 +126,7 @@ function TabNav() {
             lazy: true,
             title: "現在地",
             tabBarAccessibilityLabel: "現在地 — 今いる場所を記録する",
-            tabBarIcon: ({ color: iconColor }) => <CheckinTabIcon color={iconColor} />,
+            tabBarIcon: ({ color: iconColor }) => <CheckinTabIcon color={tabIconColor(iconColor)} />,
           }}
         />
         <Tabs.Screen
@@ -136,7 +136,7 @@ function TabNav() {
             title: "さがす",
             tabBarAccessibilityLabel: "さがす — 属性と都道府県で人を見つける",
             tabBarIcon: ({ color: iconColor }) => (
-              <IconSymbol size={26} name="globe.asia.australia.fill" color={iconColor} />
+              <IconSymbol size={26} name="globe.asia.australia.fill" color={tabIconColor(iconColor)} />
             ),
           }}
         />
@@ -147,7 +147,7 @@ function TabNav() {
             title: "軌跡",
             tabBarAccessibilityLabel: "軌跡 — 足あとの地図",
             tabBarIcon: ({ color: iconColor }) => (
-              <IconSymbol size={26} name="map.fill" color={iconColor} />
+              <IconSymbol size={26} name="map.fill" color={tabIconColor(iconColor)} />
             ),
           }}
         />
@@ -158,13 +158,21 @@ function TabNav() {
             title: "マイページ",
             tabBarAccessibilityLabel: "マイページ — 設定とアカウント",
             tabBarIcon: ({ color: iconColor }) => (
-              <IconSymbol size={26} name="person.crop.circle.fill" color={iconColor} />
+              <IconSymbol size={26} name="person.crop.circle.fill" color={tabIconColor(iconColor)} />
             ),
           }}
         />
       </Tabs>
     </View>
   );
+}
+
+/**
+ * js-tabs の tabBarIcon に来る color は、React Native 0.88 の型では ColorValue（null も含む）。
+ * 実際に来るのは上の tabBarActiveTintColor / tabBarInactiveTintColor（文字列）なので、そのまま渡す。
+ */
+function tabIconColor(c: ColorValue): string {
+  return typeof c === "string" ? c : color.textMuted;
 }
 
 export default function TabLayout() {

@@ -1178,6 +1178,42 @@
       "scopePaths": [
         "__tests__/road-report.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-21T01:24:00.441Z",
+      "responsibility": "React Native 0.88 で消えた StyleSheet.absoluteFillObject の代わり（親いっぱいに重ねる配置）。動員ちゃれんじ #147 の lib/absolute-fill.ts と同じ中身だが、リポ間で import できないためこのリポに置く",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "lib/absolute-fill.ts"
+      ]
+    },
+    {
+      "at": "2026-12-21T01:24:00.478Z",
+      "responsibility": "Expo SDK 58 の書き出し HTML が黙って崩れないこと（+html.tsx の headNodes/bodyNodes・ページ名と canonical を焼く）の回帰テスト",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/html-root-server-document.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-21T01:24:00.511Z",
+      "responsibility": "React Native 0.88 で消えた API（absoluteFillObject・InteractionManager）の再混入を止める回帰テスト",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/no-absolute-fill-object.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-21T01:24:00.545Z",
+      "responsibility": "画面遷移の部品（テーマ・フォーカス・タブ）を expo-router から読むことを固定する回帰テスト（@react-navigation/* の別 context で黙ってテーマが外れるのを止める）",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/navigation-from-expo-router.test.ts"
+      ]
     }
   ]
 }

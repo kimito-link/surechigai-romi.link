@@ -12,6 +12,7 @@ import {
   ScrollView,
   Keyboard,
   type TextInputProps,
+  type TextInputInstance,
   type ViewStyle,
   type TextStyle,
 } from "react-native";
@@ -103,7 +104,7 @@ const sizeStyles = {
  *   placeholder="キーワードを入力"
  * />
  */
-export const Input = forwardRef<TextInput, InputProps>(({
+export const Input = forwardRef<TextInputInstance, InputProps>(({
   label,
   error,
   hint,

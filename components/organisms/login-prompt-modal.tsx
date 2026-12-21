@@ -14,6 +14,7 @@ import Animated, {
 import { useEffect } from "react";
 import { LinearGradient } from "expo-linear-gradient";
 import { navigate } from "@/lib/navigation";
+import { ABSOLUTE_FILL } from "@/lib/absolute-fill";
 
 // キャラクター画像
 const characterImage = require("@/assets/images/characters/link/link-yukkuri-smile-mouth-open.png");
@@ -204,10 +205,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   gradient: {
-    ...StyleSheet.absoluteFillObject,
+    ...ABSOLUTE_FILL,
   },
   sparkleContainer: {
-    ...StyleSheet.absoluteFillObject,
+    ...ABSOLUTE_FILL,
   },
   sparkle: {
     position: "absolute",

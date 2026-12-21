@@ -61,6 +61,9 @@ export async function prepareLocalNotifications(): Promise<boolean> {
     if (Platform.OS === "android") {
       await Notifications.setNotificationChannelAsync(UPDATE_CHANNEL_ID, {
         name: "更新と新しい内容",
+        // expo-notifications 58 の書き出し（export var X = /*#__PURE__*/ function…）を eslint-plugin-import が読めず誤検知する。
+        // 実体は build/NotificationChannelManager.types.js が export し、index.js が export * で出している（2026-12-21 確認）。
+        // eslint-disable-next-line import/namespace
         importance: Notifications.AndroidImportance.DEFAULT,
         sound: "default",
       });

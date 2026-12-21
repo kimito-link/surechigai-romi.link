@@ -195,7 +195,8 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v6
         with:
-          node-version: "20"
+          # ★2026-12-21: Expo SDK 58 の対応は Node 22.13 以上（expo の package.json の engines）。このリポの engines と同じ 24 にする
+          node-version: "24"
 
       # Playwright + pnpm only needed for the capture-play-screenshots
       # step further down. The earlier Play scripts (publish, fill-listing,

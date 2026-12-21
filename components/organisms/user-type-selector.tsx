@@ -13,6 +13,7 @@ import Animated, {
 import { Image } from "expo-image";
 import * as Haptics from "expo-haptics";
 import type { UserType } from "@/lib/tutorial-context";
+import { ABSOLUTE_FILL } from "@/lib/absolute-fill";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -209,7 +210,7 @@ export function UserTypeSelector({ visible, onSelect, onSkip }: UserTypeSelector
 
 const styles = StyleSheet.create({
   container: {
-    ...StyleSheet.absoluteFillObject,
+    ...ABSOLUTE_FILL,
     zIndex: 9998,
   },
   overlay: {

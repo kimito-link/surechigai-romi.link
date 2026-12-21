@@ -3,8 +3,8 @@
  * キャラクター詳細を表示するモーダル
  */
 
-import { View, Text, ScrollView, ImageSourcePropType } from "react-native";
-import { Image } from "expo-image";
+import { View, Text, ScrollView } from "react-native";
+import { Image, type ImageProps } from "expo-image";
 import { Modal } from "./modal";
 import { Button } from "./button";
 import { color } from "@/theme/tokens";
@@ -18,7 +18,8 @@ export interface CharacterInfo {
   /** キャラクターの性別 */
   gender?: "male" | "female";
   /** キャラクター画像 */
-  image: ImageSourcePropType;
+  /** expo-image の source（RN 0.88 の厳密な型で ImageSourcePropType とは別物になった。2026-12-21 Expo 58） */
+  image: ImageProps["source"];
   /** キャラクターの説明 */
   description: string;
   /** キャラクターの特徴・性格 */

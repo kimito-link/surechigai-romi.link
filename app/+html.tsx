@@ -1,5 +1,5 @@
-import { ScrollViewStyleReset } from "expo-router/html";
-import { PWA_APP_NAME } from "@/components/brand/web-document-head";
+import { ScrollViewStyleReset, useServerDocumentContext } from "expo-router/html";
+import { PWA_APP_NAME, webDocumentHeadElements } from "@/components/brand/web-document-head";
 import { APP_ORIGIN, MARKETING_URL } from "@/lib/site-urls";
 import { palette } from "@/theme/tokens/palette";
 import { BOOT } from "@/theme/tokens/boot";
@@ -20,16 +20,27 @@ import type { PropsWithChildren } from "react";
 // 決まり: kimito-link/web-ios-android docs/ai-rules/15_APP_LINK_FROM_WEB.md
 const SMART_BANNER_APP_ID = appConfig.stores.iosPublished ? appConfig.stores.ascAppId : null;
 
-export default function Root({ children }: PropsWithChildren) {
+// expo-router 58 の書き出しは、Root に今のページの pathname を渡す（@expo/router-server の renderStreamingContent）。
+export default function Root({ children, pathname }: PropsWithChildren<{ pathname?: string }>) {
   const enableSpeedInsights = process.env.NODE_ENV === "production";
+  // ★2026-12-21（Expo SDK 58 へ更新）: expo-router 58 からは、書き出しが作る CSS・JS・メタ情報を
+  //   ここで自分で差し込む（headNodes / bodyNodes）。差し込まないと型もビルドも通るのに、HTML に
+  //   global.css（NativeWind）の <link> も JS の <script> も入らない（Expo 54 と同じ書き出しを見比べて実測:
+  //   index.html の stylesheet 0 件・script 1 件だけ）。動員ちゃれんじ #147 と同じ直し方。
+  //   __tests__/html-root-server-document.test.ts が外れないように止める。
+  const { htmlAttributes, bodyAttributes, headNodes, bodyNodes } = useServerDocumentContext();
 
   return (
-    <html lang="ja" style={{ backgroundColor: BOOT.background }}>
+    <html {...htmlAttributes} lang="ja" style={{ backgroundColor: BOOT.background }}>
       <head>
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta name="color-scheme" content="light" />
         <meta name="viewport" content={ROOT_VIEWPORT_CONTENT} />
+        {/* ページ名・canonical・og:url・manifest・アイコン（今のパスから。WebDocumentHead と同じ元）。 */}
+        {/* ★2026-12-21（Expo SDK 58）: 画面の <Head> が書き出した HTML に入らなくなったので、ここで焼く。 */}
+        {/* data-rh="true" 付きなので、ブラウザでは Helmet が置き換える（Expo 54 の書き出しと同じ形）。 */}
+        {webDocumentHeadElements(pathname, { staticExport: true })}
         {/* 既定のタイトル・説明（改ざん検知対策: 正規の内容を明示。各画面で上書き可） */}
         <title>{PWA_APP_NAME}</title>
         <meta
@@ -343,8 +354,9 @@ export default function Root({ children }: PropsWithChildren) {
             __html: `(function(){try{var h=false;var re=/(?:^|;\\s*)__client_uat[^=]*=([^;]*)/g;var m;while((m=re.exec(document.cookie))){if(m[1]&&m[1]!=="0"){h=true;break}}var ls=window.localStorage;if(!h&&ls&&ls.getItem("manus-runtime-user-info")){h=true}else if(!h&&ls){var ig=${JSON.stringify(NON_SESSION_CLERK_STORAGE_KEYS)};for(var i=0;i<ls.length;i++){var k=ls.key(i);if(k&&k.toLowerCase().indexOf("clerk")!==-1&&ig.indexOf(k)===-1){h=true;break}}}if(!h&&document.cookie&&document.cookie.indexOf("__session=")!==-1){h=true}var pwa=false;try{pwa=(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||window.navigator.standalone===true}catch(e2){}if(h||pwa){document.documentElement.setAttribute("data-auth-boot","1")}window.setTimeout(function(){document.documentElement.removeAttribute("data-auth-boot");document.documentElement.removeAttribute("data-boot-leave")},6000)}catch(e){}})();`,
           }}
         />
+        {headNodes}
       </head>
-      <body>
+      <body {...bodyAttributes}>
         {/* 起動画面の実DOM。擬似要素は iOS の PWA で描かれないので、本物の要素で描く。
             <html data-auth-boot> があるときだけ見える。children より前。 */}
         <div id="romi-boot-veil">
@@ -352,6 +364,7 @@ export default function Root({ children }: PropsWithChildren) {
           <p className="romi-boot-sr">{BOOT.tagline}</p>
         </div>
         {children}
+        {bodyNodes}
         {enableSpeedInsights && (
           <script
             dangerouslySetInnerHTML={{

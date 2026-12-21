@@ -15,7 +15,7 @@ import React, {
   useEffect,
   useState,
 } from "react";
-import { Text, TextInput, StyleSheet, Platform } from "react-native";
+import { Text, TextInput, StyleSheet, Platform, type StyleProp, type TextStyle } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const STORAGE_KEY = "romi.textScale.v1";
@@ -53,7 +53,7 @@ function patchTextScaling() {
         style?: unknown;
       }> | null;
       if (currentScale === 1 || !element) return element;
-      const flat = (StyleSheet.flatten(element.props.style) ?? {}) as {
+      const flat = (StyleSheet.flatten(element.props.style as StyleProp<TextStyle>) ?? {}) as {
         fontSize?: number;
         lineHeight?: number;
       };

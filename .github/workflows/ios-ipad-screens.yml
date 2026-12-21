@@ -32,14 +32,33 @@ jobs:
       - name: Select Xcode (iOS 26 SDK or later)
         run: |
           set -euo pipefail
+          # ★2026-12-21: Expo SDK 58 に上げたので Xcode 26 固定を外し、入っている 26 以上の中で一番新しいものを選ぶ
+          #   （ios-appstore-release.yml と同じ選び方。ベータ版の Xcode は選ばない）。
           chosen=""
-          for app in /Applications/Xcode_26*.app; do  # ★27 以上は選ばない（Expo 54 は UIScene 非対応で起動即クラッシュ。build 570 却下）
+          chosen_v=""
+          for app in $(ls -1d /Applications/Xcode*.app 2>/dev/null | sort -V); do
             [ -d "$app" ] || continue
-            chosen="$app"
+            case "$app" in *[Bb]eta*) echo "skip (beta): $app"; continue ;; esac
+            v="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist" 2>/dev/null || echo 0)"
+            major="${v%%.*}"
+            if [ -n "$major" ] && [ "$major" -ge 26 ] 2>/dev/null; then
+              if [ -z "$chosen" ] || [ "$(printf '%s\n%s\n' "$chosen_v" "$v" | sort -V | tail -1)" = "$v" ]; then
+                chosen="$app"
+                chosen_v="$v"
+              fi
+            fi
           done
           [ -n "$chosen" ] || { echo "::error::No Xcode 26+"; exit 1; }
           sudo xcode-select -s "$chosen/Contents/Developer"
           xcodebuild -version
+          # iOS 27 SDK なら Expo 58 以上（UIScene 対応）でないと起動直後に落ちる（build 570 却下）
+          sdk="$(xcrun --sdk iphoneos --show-sdk-version)"
+          expo_major="$(grep -E '^\s*"expo":' package.json | head -1 | sed -E 's/[^0-9]*([0-9]+).*/\1/')"
+          echo "iphoneos SDK: $sdk / expo (package.json) major: ${expo_major:-unknown}"
+          if [ "${sdk%%.*}" -ge 27 ] 2>/dev/null && ! [ "${expo_major:-0}" -ge 58 ] 2>/dev/null; then
+            echo "::error::iphoneos SDK $sdk には Expo 58 以上が要る（package.json の expo は ${expo_major:-不明}）"
+            exit 1
+          fi
 
       - uses: actions/setup-node@v6
         with:
@@ -59,8 +78,13 @@ jobs:
 
       - name: expo prebuild (iOS)
         run: |
+          set -euo pipefail
           rm -rf ios
           npx expo prebuild --platform ios --no-install
+          # iOS 27 SDK は UIScene ライフサイクル必須。Expo 58 の prebuild が作る SceneDelegate と
+          # Info.plist の UIApplicationSceneManifest が無いと、ビルドは通っても起動直後に落ちる（Expo 54 で起きた形・build 570）
+          test -f ios/app/SceneDelegate.swift || { echo "::error::ios/app/SceneDelegate.swift が無い（UIScene 未対応）"; exit 1; }
+          grep -q "UIApplicationSceneManifest" ios/app/Info.plist || { echo "::error::ios/app/Info.plist に UIApplicationSceneManifest が無い（UIScene 未対応）"; exit 1; }
 
       - name: Patch Podfile (use_modular_headers!)
         run: node scripts/patch-ios-podfile-modular-headers.mjs
