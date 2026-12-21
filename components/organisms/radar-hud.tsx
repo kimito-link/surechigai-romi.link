@@ -14,6 +14,7 @@ import MaterialIcons from "@/lib/icons/material-icons";
 import { loginCtaNote } from "@/lib/native-app-shell";
 import { color, palette } from "@/theme/tokens";
 import { useLoginGuide } from "@/hooks/use-login-guide";
+import { ABSOLUTE_FILL } from "@/lib/absolute-fill";
 
 // ヒーローの信号色は kimito.link 親ブランドのアクセント（オレンジ）に統一。
 //   ティール/グリーンは使わず、ヘッダーの「現在地」オレンジと揃える。
@@ -325,7 +326,7 @@ const styles = StyleSheet.create({
   },
   catchMainGlow: {
     // 背面の脈打つ光。文字本体は透明にして“影だけ”を強く広げる。
-    ...StyleSheet.absoluteFillObject,
+    ...ABSOLUTE_FILL,
     color: "transparent",
     textShadowColor: "rgba(130,190,255,0.95)",
     textShadowRadius: 30,

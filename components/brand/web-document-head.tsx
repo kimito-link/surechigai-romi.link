@@ -1,6 +1,7 @@
 /**
  * Web タブタイトル / ファビコン — ゆっくりりんく（pnpm brand:icons）
  */
+import type { ReactElement } from "react";
 import Head from "expo-router/head";
 import { usePathname } from "expo-router";
 import { Platform } from "react-native";
@@ -21,26 +22,45 @@ const TAB_ICON = `/favicon-48.png?v=${FAVICON_VERSION}`;
 const APPLE_TOUCH_ICON = `/pwa-icon-180.png?v=${FAVICON_VERSION}`;
 const MANIFEST_HREF = `/manifest.json?v=${FAVICON_VERSION}`;
 
+/**
+ * そのパスの <head> に出すページ名・代表URL・アイコン（Web だけ）。
+ *
+ * ★2026-12-21（Expo SDK 58 へ更新）: expo-router 58 から、画面の <Head>（react-helmet-async）は
+ *   書き出した HTML に入らなくなった（JS が動いた後だけ付く）。Expo 54 では書き出し時に
+ *   data-rh="true" 付きで HTML に焼かれていたので、JS を読まない検索や X のカード取得も
+ *   ページ名・canonical・og:url・manifest を HTML から読めていた（main と書き出しを見比べて実測）。
+ *   同じ中身を、WebDocumentHead（ブラウザ）と app/+html.tsx（書き出し時。route の pathname を受け取る）の
+ *   両方がここから作る。書き出し時は data-rh="true" を付けるので、ブラウザでは Helmet が
+ *   自分の物として置き換える（Expo 54 と同じ形。二重にならない）。
+ *   __tests__/html-root-server-document.test.ts が配線を止める。
+ */
+export function webDocumentHeadElements(
+  pathname: string | null | undefined,
+  options: { staticExport?: boolean } = {},
+): ReactElement[] {
+  const canonical = canonicalUrlFor(pathname);
+  const pageTitle = PAGE_TITLES[canonical ? canonical.slice(APP_ORIGIN.length) || "/" : ""] ?? PWA_APP_NAME;
+  const rh = options.staticExport ? { "data-rh": "true" } : {};
+
+  const tags: (ReactElement | null)[] = [
+    <title key="title" {...rh}>{pageTitle}</title>,
+    canonical ? <link key="canonical" rel="canonical" href={canonical} {...rh} /> : null,
+    canonical ? <meta key="og:url" property="og:url" content={canonical} {...rh} /> : null,
+    <meta key="application-name" name="application-name" content={PWA_APP_NAME} {...rh} />,
+    <meta key="apple-mobile-web-app-title" name="apple-mobile-web-app-title" content={PWA_APP_NAME} {...rh} />,
+    <meta key="apple-mobile-web-app-capable" name="apple-mobile-web-app-capable" content="yes" {...rh} />,
+    <meta key="apple-mobile-web-app-status-bar-style" name="apple-mobile-web-app-status-bar-style" content="default" {...rh} />,
+    <link key="manifest" rel="manifest" href={MANIFEST_HREF} {...rh} />,
+    <link key="icon" rel="icon" href={TAB_ICON} type="image/png" sizes="48x48" {...rh} />,
+    <link key="shortcut-icon" rel="shortcut icon" href={TAB_ICON} type="image/png" {...rh} />,
+    <link key="apple-touch-icon" rel="apple-touch-icon" sizes="180x180" href={APPLE_TOUCH_ICON} {...rh} />,
+  ];
+  return tags.filter((t): t is ReactElement => t !== null);
+}
+
 export function WebDocumentHead() {
   const pathname = usePathname();
   if (Platform.OS !== "web") return null;
 
-  const canonical = canonicalUrlFor(pathname);
-  const pageTitle = PAGE_TITLES[canonical ? canonical.slice(APP_ORIGIN.length) || "/" : ""] ?? PWA_APP_NAME;
-
-  return (
-    <Head>
-      <title>{pageTitle}</title>
-      {canonical ? <link rel="canonical" href={canonical} /> : null}
-      {canonical ? <meta property="og:url" content={canonical} /> : null}
-      <meta name="application-name" content={PWA_APP_NAME} />
-      <meta name="apple-mobile-web-app-title" content={PWA_APP_NAME} />
-      <meta name="apple-mobile-web-app-capable" content="yes" />
-      <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-      <link rel="manifest" href={MANIFEST_HREF} />
-      <link rel="icon" href={TAB_ICON} type="image/png" sizes="48x48" />
-      <link rel="shortcut icon" href={TAB_ICON} type="image/png" />
-      <link rel="apple-touch-icon" sizes="180x180" href={APPLE_TOUCH_ICON} />
-    </Head>
-  );
+  return <Head>{webDocumentHeadElements(pathname)}</Head>;
 }

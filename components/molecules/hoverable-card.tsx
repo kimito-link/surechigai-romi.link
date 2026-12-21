@@ -133,7 +133,7 @@ export function HoverableChallengeCard({
 }: Omit<HoverableCardProps, "hoverScale" | "pressScale" | "hoverLift">) {
   return (
     <HoverableCard
-      style={StyleSheet.flatten([styles.challengeCard, style])}
+      style={StyleSheet.flatten([styles.challengeCard, style]) ?? undefined}
       hoverScale={1.015}
       pressScale={0.98}
       hoverLift={3}

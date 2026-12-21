@@ -59,6 +59,18 @@ on:
         description: "★検査を飛ばす理由（skip_checks=true のとき必須）"
         type: string
         default: ""
+      ios_runner:
+        description: >-
+          ビルドする機械。空ならリポジトリ変数 IOS_RUNNER、それも無ければ macos-latest。
+          Xcode 27 / iOS 27 SDK で作るなら xcode-27 のような Xcode 27 入りの機械（2027年4月から必須）。
+        type: string
+        default: ""
+      submit_for_review:
+        description: >-
+          false にすると TestFlight へ上げるだけで止める（審査には出さない）。
+          Expo 58 / Xcode 27 の版を iPhone で先に確かめるとき用。
+        type: boolean
+        default: true
   push:
     branches:
       - main
@@ -195,7 +207,9 @@ jobs:
   submit-ios-build:
     # ★検査が緑になるまで提出しない（これが無いと 529 と同じことが起きる）
     needs: checks
-    runs-on: macos-latest
+    # ★2026-12-21: 2027年4月から iOS 27 SDK（Xcode 27）必須。入力 ios_runner → リポジトリ変数 IOS_RUNNER →
+    #   macos-latest の順で選ぶ（push では入力が空なので、変数が無ければ今までどおり macos-latest）。
+    runs-on: ${{ inputs.ios_runner || vars.IOS_RUNNER || 'macos-latest' }}
     timeout-minutes: 90
     env:
       # ↓↓ app.config.json の値で置換 ↓↓
@@ -231,37 +245,44 @@ jobs:
           echo "--- installed Xcode versions ---"
           ls -1d /Applications/Xcode*.app 2>/dev/null || true
 
+          # ★2026-12-21: Expo SDK 58 に上げたので、PR #187 の Xcode 26 固定を外し、入っている 26 以上の中で一番新しいものを選ぶ。
+          #   iOS 27 SDK で起動直後に落ちる問題（build 570 却下）は、Expo 58 の prebuild が作る SceneDelegate（UIScene）で解消する。
+          #   ベータ版の Xcode（名前に beta）は選ばない。App Store Connect がベータ SDK のビルドを受け取らないため。
           chosen=""
-          for app in /Applications/Xcode_26*.app; do  # ★27 以上は選ばない（Expo 54 は UIScene 非対応で起動即クラッシュ。build 570 却下）
+          chosen_v=""
+          for app in $(ls -1d /Applications/Xcode*.app 2>/dev/null | sort -V); do
             [ -d "$app" ] || continue
-            chosen="$app"
-          done
-          if [ -z "$chosen" ]; then
-            for app in $(ls -1d /Applications/Xcode*.app 2>/dev/null | sort -V); do
-              v="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist" 2>/dev/null || echo 0)"
-              major="${v%%.*}"
-              if [ -n "$major" ] && [ "$major" -eq 26 ] 2>/dev/null; then
+            case "$app" in *[Bb]eta*) echo "skip (beta): $app"; continue ;; esac
+            v="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist" 2>/dev/null || echo 0)"
+            major="${v%%.*}"
+            if [ -n "$major" ] && [ "$major" -ge 26 ] 2>/dev/null; then
+              # 版の大きい方を残す（名前の並びではなく Info.plist の版で比べる。Xcode.app は名前に版が無い）
+              if [ -z "$chosen" ] || [ "$(printf '%s\n%s\n' "$chosen_v" "$v" | sort -V | tail -1)" = "$v" ]; then
                 chosen="$app"
+                chosen_v="$v"
               fi
-            done
-          fi
+            fi
+          done
           if [ -z "$chosen" ]; then
             echo "::error::No Xcode 26+ found on this runner."
             ls -1d /Applications/Xcode*.app 2>/dev/null
             exit 1
           fi
-          echo "Selecting $chosen"
+          echo "Selecting $chosen ($chosen_v)"
           sudo xcode-select -s "$chosen/Contents/Developer"
           xcodebuild -version
           sdk="$(xcrun --sdk iphoneos --show-sdk-version)"
           echo "iphoneos SDK: $sdk"
-          # ★2026-12-06: build 570 が「起動直後にクラッシュ」で却下された。PR #127 で Xcode 27 /
-          #   iOS 27 SDK にしたが、iOS 27 SDK は UIScene ライフサイクル必須で、Expo SDK 54 / RN 0.81 の
-          #   アプリは起動直後に SIGTRAP（_UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption）。
-          #   Expo SDK 57+（シーン対応）に上げるまで、iOS 27 SDK では提出しない。
+          # ★iOS 27 SDK は UIScene ライフサイクル必須。Expo SDK 54 のまま iOS 27 SDK で作ると起動直後に落ちる
+          #   （build 570 が App Review で却下）。Expo を下げる・戻す変更が入っても同じ事故へ戻らないよう、
+          #   「SDK 27 以上なら package.json の expo が 58 以上」を確かめて止める（node が無くても読める grep で）。
+          expo_major="$(grep -E '^\s*"expo":' package.json | head -1 | sed -E 's/[^0-9]*([0-9]+).*/\1/')"
+          echo "expo (package.json) major: ${expo_major:-unknown}"
           if [ "${sdk%%.*}" -ge 27 ] 2>/dev/null; then
-            echo "::error::iphoneos SDK $sdk は Expo 54 では起動クラッシュする。Expo 57+ に上げるまで Xcode 26 でビルドすること。"
-            exit 1
+            if ! [ "${expo_major:-0}" -ge 58 ] 2>/dev/null; then
+              echo "::error::iphoneos SDK $sdk には Expo 58 以上が要る（package.json の expo は ${expo_major:-不明}）。Expo を上げるか Xcode 26 でビルドすること。"
+              exit 1
+            fi
           fi
 
       - name: Validate required secrets
@@ -354,8 +375,11 @@ jobs:
           # 値は出さない。長さだけで到達を確認する。
           echo "wrote .env (key length=${#EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY})"
 
-      - name: Install Expo prebuild toolchain
-        run: pnpm add --save-dev @expo/cli@latest
+      # ★2026-12-21: 以前はここで `pnpm add --save-dev @expo/cli@latest` を入れていた。
+      #   latest は Expo の次の版（例: 59）が出た日から、アプリの Expo（58）と合わない prebuild の雛形を作る。
+      #   @expo/cli は expo の依存として lockfile どおりに入るので、それをそのまま使う（動員ちゃれんじ #147 と同じ）。
+      - name: Show Expo CLI version (bundled with expo, from lockfile)
+        run: npx expo --version
 
       - name: Generate native iOS project (expo prebuild)
         run: |
@@ -368,6 +392,11 @@ jobs:
 
           test -f ios/Podfile || { echo "::error::ios/Podfile が生成されていない"; exit 1; }
           test -d ios/app.xcodeproj || { echo "::error::ios/app.xcodeproj が生成されていない"; exit 1; }
+          # ★iOS 27 SDK は UIScene ライフサイクル必須。Expo 58 の prebuild が作る SceneDelegate と
+          #   Info.plist の UIApplicationSceneManifest が無いと、提出まで進んでも起動直後に落ちる（Expo 54 で起きた形・build 570）。
+          #   2026-12-21 にクラウドの PC で prebuild して、この2つの場所にできることを確かめた。
+          test -f ios/app/SceneDelegate.swift || { echo "::error::ios/app/SceneDelegate.swift が無い（UIScene 未対応。iOS 27 SDK で起動直後に落ちる）"; exit 1; }
+          grep -q "UIApplicationSceneManifest" ios/app/Info.plist || { echo "::error::ios/app/Info.plist に UIApplicationSceneManifest が無い（UIScene 未対応）"; exit 1; }
 
           # AppCheckCore(Swift) が GoogleUtilities / RecaptchaInterop に依存しており、
           # それらが modulemap を出さないため static library として統合できず pod install が落ちる。
@@ -419,8 +448,8 @@ jobs:
       # patch-ios-launch-dark.mjs は Capacitor の storyboard 前提なので使わない。
 
       # deployment target の強制は削除した（2026-08-07・prebuild 移行）。
-      # prebuild は IPHONEOS_DEPLOYMENT_TARGET = 15.1 で生成し、これは
-      # React Native 0.81.5 の pod が要求する下限を満たしている。
+      # prebuild は IPHONEOS_DEPLOYMENT_TARGET を Expo の要件どおりに生成する
+      # （Expo 54 は 15.1、2026-12-21 に Expo 58 へ上げてからは 16.4）。
       # Capacitor 時代のステップはこれを 15.0 に書き戻していたため、
       # 「ReactAppDependencyProvider ... required a higher minimum deployment target」で
       # pod install が落ちた（run 31141398469 で実測）。
@@ -470,7 +499,7 @@ jobs:
           set -euo pipefail
           # prebuild は必ず ios/Podfile を作る（use_modular_headers! は
           # 前段の patch-ios-podfile-modular-headers.mjs で挿入済み）。
-          # deployment target は prebuild が設定した値（15.1）をそのまま使う。
+          # deployment target は prebuild が設定した値（Expo 58 は 16.4）をそのまま使う。
           # 15.0 に書き戻すと React Native 0.81.5 の pod が要求する下限を割り
           # 「ReactAppDependencyProvider ... required a higher minimum deployment target」で
           # 落ちる（run 31141398469 で実測）。
@@ -847,6 +876,17 @@ jobs:
               -v informational
           fi
 
+      - name: Stop here when only uploading to TestFlight
+        if: ${{ success() && format('{0}', inputs.submit_for_review) == 'false' }}
+        run: |
+          echo "::notice title=審査には出していません::submit_for_review=false。TestFlight へ上げるだけで止めます（build $IOS_BUILD_NUMBER）。"
+          {
+            echo "### iOS: TestFlight へ上げました。審査には出していません（build $IOS_BUILD_NUMBER）"
+            echo ""
+            echo "- リリースノートの作り直し・スクショ・デモアカウントの確認・contentRightsDeclaration・審査への提出は飛ばしました"
+            echo "- Xcode: $(xcodebuild -version | head -1) / iphoneos SDK: $(xcrun --sdk iphoneos --show-sdk-version)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v7
         with:
@@ -858,7 +898,8 @@ jobs:
       # commit messages since the last v* tag. iOS uses this as
       # whatsNew on subsequent releases (initial release skips whatsNew).
       - name: Regenerate ja release notes from commit messages
-        if: ${{ success() }}
+        # submit_for_review=false（TestFlight だけ）のときは審査に関わる手順を飛ばす。push では入力が空なので今までどおり
+        if: ${{ success() && format('{0}', inputs.submit_for_review) != 'false' }}
         run: |
           git fetch --tags --depth=0 origin || git fetch --tags --depth=100 origin || true
           node scripts/generate-release-notes.mjs --write || true
@@ -871,7 +912,8 @@ jobs:
       # resolution and stash to ios-screenshots/. appstore-submit.mjs picks
       # them up and uploads via the ASC presigned-URL flow.
       - name: Capture App Store screenshot from prod URL (authenticated as reviewer)
-        if: ${{ success() }}
+        # submit_for_review=false（TestFlight だけ）のときは審査に関わる手順を飛ばす。push では入力が空なので今までどおり
+        if: ${{ success() && format('{0}', inputs.submit_for_review) != 'false' }}
         env:
           # ↓ "https://" + identity.productionDomain で置換
           SCREENSHOT_URL: https://surechigai.kimito.link
@@ -909,7 +951,8 @@ jobs:
       # 見えるため、審査用デモアカウントを配らない。よってこのゲートは対象外。
       # デモアカウントを使う構成に変えたときだけ、スクリプトを実装して有効になる。
       - name: Verify reviewer demo account can sign in (pre-submit gate)
-        if: ${{ success() }}
+        # submit_for_review=false（TestFlight だけ）のときは審査に関わる手順を飛ばす。push では入力が空なので今までどおり
+        if: ${{ success() && format('{0}', inputs.submit_for_review) != 'false' }}
         env:
           CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
           IOS_REVIEW_DEMO_USERNAME: ${{ secrets.IOS_REVIEW_DEMO_USERNAME }}
@@ -930,7 +973,8 @@ jobs:
       # (ENTITY_ERROR.ATTRIBUTE.REQUIRED) で 409 になり提出できない（2026-08-01 実測）。
       # 冪等なので毎回流してよい。
       - name: Set contentRightsDeclaration (required for first submission)
-        if: ${{ success() }}
+        # submit_for_review=false（TestFlight だけ）のときは審査に関わる手順を飛ばす。push では入力が空なので今までどおり
+        if: ${{ success() && format('{0}', inputs.submit_for_review) != 'false' }}
         env:
           APPSTORE_CONNECT_KEY_ID: ${{ env.ASC_KEY_ID }}
           APPSTORE_CONNECT_ISSUER_ID: ${{ env.ASC_ISSUER_ID }}
@@ -939,7 +983,8 @@ jobs:
         run: node scripts/asc-set-content-rights.mjs
 
       - name: Submit App Store version for review
-        if: ${{ success() }}
+        # submit_for_review=false（TestFlight だけ）のときは審査に関わる手順を飛ばす。push では入力が空なので今までどおり
+        if: ${{ success() && format('{0}', inputs.submit_for_review) != 'false' }}
         env:
           APPSTORE_CONNECT_KEY_ID: ${{ env.ASC_KEY_ID }}
           APPSTORE_CONNECT_ISSUER_ID: ${{ env.ASC_ISSUER_ID }}
