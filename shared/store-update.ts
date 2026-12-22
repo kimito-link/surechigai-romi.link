@@ -1,0 +1,144 @@
+/**
+ * 「ストアに新しい版が出たら、古い版のアプリに更新を促す」の判定。副作用なし。
+ *
+ * ★基準は「ストアで実際に入手できる版」だけ（2026-12-22 りんくさん依頼）。
+ *   - iOS: iTunes lookup API。審査中・審査通過待ちの版は載らず、公開された版だけが返る。
+ *   - Android: Play の作品ページに埋め込まれた版。審査中の版は載らない。
+ *   よって審査員が新しい版を触っている間（ストアはまだ旧版）は案内が出ない。
+ *
+ * ★取れないときは出さない。ストアの形式が変わって版が読めなくなっても、
+ *   誤って「更新して」と言い続けるより、黙るほうが害が小さい。
+ */
+
+export type StorePlatform = "ios" | "android";
+
+/** ストアに出ている最新版（取れなければ null） */
+export type StoreLatest = {
+  ios: string | null;
+  android: string | null;
+};
+
+/**
+ * これより古い版は「あとで」を出さずに更新を求める。普段は null（任意の更新）。
+ * サーバーの仕様を古い版が壊す変更を出すときだけ、その直前の版を入れる。
+ */
+export const MINIMUM_SUPPORTED_VERSION: StoreLatest = {
+  ios: null,
+  android: null,
+};
+
+/** 「あとで」を押した版は、この間は出し直さない */
+export const UPDATE_SNOOZE_MS = 3 * 24 * 60 * 60 * 1000;
+
+export const STORE_UPDATE_DISMISSED_KEY = "store_update_dismissed";
+
+export const STORE_LATEST_URL = "https://surechigai.kimito.link/api/app-latest";
+
+const VERSION_RE = /^\d+(?:\.\d+){0,3}$/;
+
+export function normalizeVersion(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return VERSION_RE.test(trimmed) ? trimmed : null;
+}
+
+/** a が b より新しければ正、同じなら 0、古ければ負 */
+export function compareVersions(a: string, b: string): number {
+  const pa = a.split(".").map((n) => Number.parseInt(n, 10));
+  const pb = b.split(".").map((n) => Number.parseInt(n, 10));
+  const len = Math.max(pa.length, pb.length);
+  for (let i = 0; i < len; i += 1) {
+    const diff = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
+/** iTunes lookup の応答から版を読む（結果が無い＝未公開なら null） */
+export function parseItunesLookupVersion(payload: unknown): string | null {
+  if (!payload || typeof payload !== "object") return null;
+  const results = (payload as { results?: unknown }).results;
+  if (!Array.isArray(results) || results.length === 0) return null;
+  return normalizeVersion((results[0] as { version?: unknown })?.version);
+}
+
+/**
+ * Play の作品ページ HTML から版を読む。
+ * 「この版について」の値は `[[["1.0.3"]]` の形で埋め込まれている（2026-12-22 確認）。
+ */
+export function parsePlayPageVersion(html: string): string | null {
+  const match = html.match(/\[\[\["(\d+(?:\.\d+){1,3})"\]\]/);
+  return match ? normalizeVersion(match[1]) : null;
+}
+
+export function readStoreLatest(payload: unknown): StoreLatest | null {
+  if (!payload || typeof payload !== "object") return null;
+  const body = payload as { ok?: unknown; ios?: unknown; android?: unknown };
+  if (body.ok !== true) return null;
+  return { ios: normalizeVersion(body.ios), android: normalizeVersion(body.android) };
+}
+
+export type Dismissed = { version: string; at: number } | null;
+
+export function readDismissed(raw: string | null): Dismissed {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as { version?: unknown; at?: unknown };
+    const version = normalizeVersion(parsed.version);
+    if (!version || typeof parsed.at !== "number") return null;
+    return { version, at: parsed.at };
+  } catch {
+    return null;
+  }
+}
+
+export type StoreUpdateDecision =
+  | { show: false }
+  | { show: true; latest: string; force: boolean };
+
+export function decideStoreUpdate(input: {
+  current: string | null | undefined;
+  latest: string | null | undefined;
+  minimum: string | null | undefined;
+  dismissed: Dismissed;
+  now: number;
+}): StoreUpdateDecision {
+  const current = normalizeVersion(input.current);
+  const latest = normalizeVersion(input.latest);
+  if (!current || !latest) return { show: false };
+  if (compareVersions(latest, current) <= 0) return { show: false };
+
+  const minimum = normalizeVersion(input.minimum);
+  const force = Boolean(minimum && compareVersions(current, minimum) < 0);
+  if (force) return { show: true, latest, force: true };
+
+  const snoozed =
+    input.dismissed &&
+    input.dismissed.version === latest &&
+    input.now - input.dismissed.at < UPDATE_SNOOZE_MS;
+  if (snoozed) return { show: false };
+  return { show: true, latest, force: false };
+}
+
+export function storeUpdateCopy(
+  platform: StorePlatform,
+  latest: string,
+  force: boolean,
+): { title: string; body: string; update: string; later: string } {
+  const store = platform === "ios" ? "App Store" : "Google Play";
+  return {
+    title: "新しい版が出ています",
+    body: force
+      ? `いまの版はもう使えません。${store} で ${latest} に更新してください。`
+      : `すれ違ひ通信 ${latest} が ${store} に出ました。更新すると新しい機能が使えます。`,
+    update: "更新する",
+    later: "あとで",
+  };
+}
+
+/** ストアアプリを直接開く URL（開けなければ https の作品ページへ） */
+export function storeAppUrl(platform: StorePlatform, ids: { ascAppId: string; playPackageName: string }): string {
+  return platform === "ios"
+    ? `itms-apps://apps.apple.com/app/id${ids.ascAppId}`
+    : `market://details?id=${ids.playPackageName}`;
+}

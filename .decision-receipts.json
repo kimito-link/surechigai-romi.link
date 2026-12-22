@@ -1187,6 +1187,34 @@
       "scopePaths": [
         "components/tabs/checkin-fab.tsx"
       ]
+    },
+    {
+      "at": "2026-12-22T03:04:29.262Z",
+      "responsibility": "ストア版で古いアプリに更新を促す判定（既存の update-notice は Web 配信差分用で別責務）",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "shared/store-update.ts",
+        "__tests__/store-update.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-22T03:04:29.300Z",
+      "responsibility": "ストアの作品ページURLは store-links を再利用",
+      "decision": "REUSE",
+      "canonicalSource": "lib/store-links.ts",
+      "scopePaths": [
+        "lib/notifications/native-store-update.ts"
+      ]
+    },
+    {
+      "at": "2026-12-22T03:04:29.337Z",
+      "responsibility": "ストア公開版を返す API（判定は shared/store-update を再利用）",
+      "decision": "REUSE",
+      "canonicalSource": "shared/store-update.ts",
+      "scopePaths": [
+        "api/app-latest.ts"
+      ]
     }
   ]
 }
