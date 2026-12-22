@@ -248,6 +248,16 @@ export const navigate = {
       (Object.keys(params).length > 0 ? { pathname: STATIC_ROUTES.REVIEW, params } : STATIC_ROUTES.REVIEW) as never,
     );
   },
+
+  /** 道の状況（直近3時間）の公開ページ（app/road.tsx） */
+  toRoad: (from?: string) => {
+    router.push((from ? { pathname: "/road", params: { from } } : "/road") as never);
+  },
+
+  /** イベント当日の「会場のいま」（app/events.tsx） */
+  toEvents: (from?: string) => {
+    router.push((from ? { pathname: "/events", params: { from } } : "/events") as never);
+  },
   
   // 設定関連
   toSettings: () => {

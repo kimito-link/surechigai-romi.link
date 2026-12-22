@@ -5,7 +5,7 @@
  * ★Anti-Slop（DESIGN.md）: 絵文字を使わずアイコン。枠線1本・角丸8px以下。
  */
 import { Pressable, Text, View, StyleSheet } from "react-native";
-import { router, type Href } from "expo-router";
+import { navigate } from "@/lib/navigation/app-routes";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { color, borderRadius, contentMaxWidth } from "@/theme/tokens";
 
@@ -15,10 +15,10 @@ export function HomeRoadEntry() {
   return (
       <Pressable
         accessibilityRole="link"
-        onPress={() => router.push(HOME_ROAD_HREF as Href)}
+        onPress={() => navigate.toRoad("home")}
         accessibilityLabel="道の状況を地図で見る"
         testID="home-road-entry"
-        // ★Link asChild だと Web で <a> になり横並び・枠が崩れたので、Pressable＋router.push にする
+        // ★Link asChild だと Web で <a> になり横並び・枠が崩れたので、Pressable＋navigate.toRoad にする
         style={styles.entry}
       >
         <View style={styles.icon}>

@@ -4,7 +4,7 @@
  * 押すと「会場のいま」（app/events.tsx）へ。
  */
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { router } from "expo-router";
+import { navigate } from "@/lib/navigation/app-routes";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { trpc } from "@/lib/trpc";
 import { useTrpcReady } from "@/lib/trpc-ready-context";
@@ -25,7 +25,7 @@ function LiveEventBannerLive() {
 
   return (
     <Pressable
-      onPress={() => router.push("/events?from=event_banner" as never)}
+      onPress={() => navigate.toEvents("event_banner")}
       accessibilityRole="link"
       accessibilityLabel={`ライブ中の集まり「${first.title}」の会場のいまを見る`}
       style={({ pressed }) => [styles.bar, pressed && { opacity: 0.85 }]}
