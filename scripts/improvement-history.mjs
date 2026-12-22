@@ -121,5 +121,33 @@ export const IMPROVEMENT_HISTORY = Object.freeze([
   Object.freeze({
     version: '1.0.3', metric: 'ogp-render-ms', value: 1553,
     source: '[auto] measure-ogp・5回の中央値・46f5b415fd0c75e5c530361c0c5c61e115e707ea・揺れ幅 151ms'
+  }),
+  Object.freeze({
+    version: '1.0.4', metric: 'tests-passed', value: 1381,
+    source: '[auto] node scripts/qa/count-metric.mjs tests-passed'
+  }),
+  Object.freeze({
+    version: '1.0.4', metric: 'gates', value: 18,
+    source: '[auto] node scripts/qa/count-metric.mjs gates'
+  }),
+  Object.freeze({
+    version: '1.0.4', metric: 'selftest-missing', value: 7,
+    source: '[auto] node scripts/qa/count-metric.mjs selftest-missing'
+  }),
+  Object.freeze({
+    version: '1.0.4', metric: 'ogp-wrong-cards', value: 0,
+    source: '[auto] measure-ogp・5回の中央値・407c386909fc3352963c1a67b88606e38bf0b3f9'
+  }),
+  Object.freeze({
+    version: '1.0.4', metric: 'ogp-no-result', value: 0,
+    source: '[auto] measure-ogp・5回の中央値・407c386909fc3352963c1a67b88606e38bf0b3f9'
+  }),
+  Object.freeze({
+    version: '1.0.4', metric: 'ogp-unopenable', value: 0,
+    source: '[auto] measure-ogp・5回の中央値・407c386909fc3352963c1a67b88606e38bf0b3f9'
+  }),
+  Object.freeze({
+    version: '1.0.4', metric: 'ogp-render-ms', value: 1599,
+    source: '[auto] measure-ogp・5回の中央値・407c386909fc3352963c1a67b88606e38bf0b3f9・揺れ幅 281ms'
   })
 ]);
