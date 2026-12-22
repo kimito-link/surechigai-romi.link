@@ -34,6 +34,8 @@ export const FUNNEL_STEPS = [
   // イベント当日の「会場のいま」画面（app/events.tsx）を開いた／「いまここにいる」を押して参加した（2026-12-22）
   "events_view",
   "event_join",
+  // ホームの「推しの足あとを探す」で検索を実行した（components/post/oshi-search-entry.tsx、2026-12-22）
+  "creator_search",
 ] as const;
 
 export const FUNNEL_ENTRIES = [
@@ -52,7 +54,7 @@ export const FUNNEL_ENTRIES = [
   "from_story",
   // X 等のシェアカード /s/<id> を人が開いた（middleware.ts が share_view に付け、/u/<slug>?from=share でログイン完了まで運ぶ）
   "from_share",
-  // road_view をどの入口から開いたか（ホームの欄・メニュー）
+  // ホーム・メニューに置いた入口（road_view・creator_search で共用）
   "home",
   "menu",
   // 年末（12/1〜1/15）だけ出す「〇〇年の足あと」の入口。どこから /review に来たかを分ける（2026-12-22）

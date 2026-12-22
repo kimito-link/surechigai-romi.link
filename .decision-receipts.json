@@ -1299,6 +1299,15 @@
       "scopePaths": [
         "scripts/create-event.mjs"
       ]
+    },
+    {
+      "at": "2026-12-22T07:27:58.473Z",
+      "responsibility": "home-oshi-creator-search-entry",
+      "decision": "REUSE",
+      "canonicalSource": "modules/encounter/core/creator-search.ts",
+      "scopePaths": [
+        "components/post/oshi-search-entry.tsx"
+      ]
     }
   ]
 }

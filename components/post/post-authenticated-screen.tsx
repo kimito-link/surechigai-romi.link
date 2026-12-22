@@ -31,6 +31,7 @@ import { navigate } from "@/lib/navigation";
 import { useTabScrollToTop } from "@/hooks/use-tab-scroll-to-top";
 import { useScreenFocused } from "@/hooks/use-screen-focused";
 import { PostScreenView } from "@/components/post/post-screen-view";
+import { OshiSearchEntry } from "@/components/post/oshi-search-entry";
 import { styles } from "@/components/post/post-screen-styles";
 import { color } from "@/theme/tokens";
 import { runAfterModalDismiss } from "@/lib/after-modal-dismiss";
@@ -287,7 +288,7 @@ export function PostAuthenticatedScreen() {
       isPausing={isPausing}
       pausedUntilLabel={pausedUntilLabel}
       unopened={unopened}
-      emptyState={emptyState}
+      emptyState={<><OshiSearchEntry />{emptyState}</>}
       signalGrid={signalGrid}
       openModalVisible={openModalVisible}
       openItem={openItem}

@@ -28,6 +28,7 @@ import { AppDownloadCta } from "@/components/molecules/app-download-cta";
 import { SIGN_IN_AUTO_X_HREF } from "@/lib/clerk-route";
 import { RadarGuestPreview } from "@/components/organisms/one-tap-guest-previews";
 import { useLoginGuide } from "@/hooks/use-login-guide";
+import { OshiSearchEntry } from "@/components/post/oshi-search-entry";
 import { color, palette, touchTarget } from "@/theme/tokens";
 import {
   GuestHomeShellHeader,
@@ -597,6 +598,7 @@ export function PostGuestScreen() {
               </View>
               {xSuperpowerMiniStrip}
               {ctaSection}
+              <OshiSearchEntry />
               {benefitCards}
               {appDownloadNode}
             </View>
@@ -619,6 +621,7 @@ export function PostGuestScreen() {
               <RadarGuestPreview />
             </View>
             {ctaSection}
+            <OshiSearchEntry />
             {benefitCards}
             {appDownloadNode}
           </View>
