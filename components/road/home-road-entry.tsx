@@ -5,7 +5,7 @@
  * ★Anti-Slop（DESIGN.md）: 絵文字を使わずアイコン。枠線1本・角丸8px以下。
  */
 import { Pressable, Text, View, StyleSheet } from "react-native";
-import { Link, type Href } from "expo-router";
+import { router, type Href } from "expo-router";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { color, borderRadius, contentMaxWidth } from "@/theme/tokens";
 
@@ -13,12 +13,13 @@ export const HOME_ROAD_HREF = "/road?from=home";
 
 export function HomeRoadEntry() {
   return (
-    <Link href={HOME_ROAD_HREF as Href} asChild>
       <Pressable
         accessibilityRole="link"
+        onPress={() => router.push(HOME_ROAD_HREF as Href)}
         accessibilityLabel="道の状況を地図で見る"
         testID="home-road-entry"
-        style={({ pressed }) => [styles.entry, pressed && { opacity: 0.85 }]}
+        // ★Link asChild だと Web で <a> になり横並び・枠が崩れたので、Pressable＋router.push にする
+        style={styles.entry}
       >
         <View style={styles.icon}>
           <MaterialIcons name="traffic" size={18} color={color.textOnAccent} />
@@ -29,7 +30,6 @@ export function HomeRoadEntry() {
         </View>
         <MaterialIcons name="chevron-right" size={22} color={color.accentOrangeText} />
       </Pressable>
-    </Link>
   );
 }
 
