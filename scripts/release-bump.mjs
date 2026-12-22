@@ -164,13 +164,22 @@ if (fs.existsSync(APP_LATEST)) {
 // release-notes/CURRENT-ja.txt の箇条書き（・）の最初の1文、無ければ最初の行。絵文字は外す。
 // 使うのは lib/app-update/store-update.ts（本番の Web から public/app-update.json を読む）。
 const APP_UPDATE = path.join(REPO, 'public', 'app-update.json');
-if (fs.existsSync(APP_UPDATE) && fs.existsSync(NOTES)) {
-  const lines = fs.readFileSync(NOTES, 'utf8').replace(/\r\n/g, '\n').split('\n').map((l) => l.trim()).filter(Boolean);
+const readIfAny = (file) => {
+  try {
+    return fs.readFileSync(file, 'utf8');
+  } catch {
+    return null;
+  }
+};
+const appUpdateRaw = readIfAny(APP_UPDATE);
+const notesRaw = readIfAny(NOTES);
+if (appUpdateRaw !== null && notesRaw !== null) {
+  const lines = notesRaw.replace(/\r\n/g, '\n').split('\n').map((l) => l.trim()).filter(Boolean);
   const pick = lines.find((l) => /^[・\-*]/.test(l)) || lines[0];
   const line = pick && pick.replace(/^[・\-*\s]+/, '').replace(/\p{Extended_Pictographic}|\uFE0F/gu, '').trim();
   if (line) {
     const note = line.split('。')[0].slice(0, 60) + '。';
-    const conf = JSON.parse(fs.readFileSync(APP_UPDATE, 'utf8'));
+    const conf = JSON.parse(appUpdateRaw);
     conf.releases = [{ version: toVersion, note }, ...(conf.releases || []).filter((r) => r.version !== toVersion)].slice(0, 10);
     fs.writeFileSync(APP_UPDATE, JSON.stringify(conf, null, 2) + '\n');
     console.log(`  public/app-update.json に更新案内の一言を追加: ${note}`);
