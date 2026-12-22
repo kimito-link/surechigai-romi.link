@@ -233,6 +233,8 @@ export function CheckinScreenView(props: CheckinScreenViewProps) {
                       : undefined,
                   )
                 }
+                onRecheck={handleCheckin}
+                recheckDisabled={isPausing}
                 onShare={handleShareLocation}
                 onCopyInstagram={handleCopyInstagramLink}
                 isSharing={isSharing}
