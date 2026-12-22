@@ -5,13 +5,15 @@
  * 見た目は OS 標準のダイアログ（Alert）。「何が良くなったか」の一言を添える。
  * 「更新する」:
  *   - iOS: App Store アプリの作品ページを開く
- *   - Android: Google Play のアプリ内更新（expo-in-app-updates）。使えないとき（Play が無い・
- *     Play 側でまだ配信されていない等）は Play の作品ページを開く
- * expo-in-app-updates は Android だけ autolink する（package.json の expo.autolinking.ios.exclude）。
- * iOS で読み込むとネイティブ部品が無くて落ちるので、Android の分岐の中でだけ import する。
+ *   - Android: Google Play のアプリ内更新（modules/play-in-app-update、即時更新）。使えないとき
+ *     （Play が無い・Play 側でまだ配信されていない等）は Play の作品ページを開く
+ * ★外部ライブラリ expo-in-app-updates は Kotlin の新しい書き方で Expo 54 のビルドが通らなかった
+ *   （2026-12-22 android-r8-probe）。必要なのは即時更新を始めるだけなので、Android 専用の小さな
+ *   ローカルモジュールにした。iOS にはネイティブ部品を足さない（requireOptionalNativeModule で null）。
  * 「あとで」は同じ版について3日間出さない。MINIMUM_SUPPORTED_VERSION より古い版は「あとで」を出さない。
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { requireOptionalNativeModule } from "expo";
 import Constants from "expo-constants";
 import { Alert, Linking, Platform } from "react-native";
 import appConfig from "@/app.config.json";
@@ -58,14 +60,15 @@ async function fetchLatest(platform: StorePlatform): Promise<Latest> {
   }
 }
 
-/** Android: Play のアプリ内更新を始める。始められなければ false */
+/** modules/play-in-app-update（Android だけのネイティブ部品）。iOS・Web では null */
+type PlayInAppUpdate = { startImmediateUpdate(): Promise<boolean> };
+
+/** Android: Play のアプリ内更新（即時更新）を始める。始められなければ false */
 async function startPlayInAppUpdate(): Promise<boolean> {
   try {
-    const InAppUpdates = await import("expo-in-app-updates");
-    const info = await InAppUpdates.checkForUpdate();
-    if (!info.updateAvailable) return false;
-    // 「更新する」を押した人には、その場で入れ替える即時更新（Play の全画面）を優先する
-    return await InAppUpdates.startUpdate(info.immediateAllowed !== false);
+    const native = requireOptionalNativeModule<PlayInAppUpdate>("PlayInAppUpdate");
+    if (!native) return false;
+    return (await native.startImmediateUpdate()) === true;
   } catch {
     return false;
   }

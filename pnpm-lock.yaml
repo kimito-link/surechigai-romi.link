@@ -137,9 +137,6 @@ importers:
       expo-image:
         specifier: ~3.0.11
         version: 3.0.11(expo@54.0.36)(react-native-web@0.21.2(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-native@0.81.5(@babel/core@7.28.5)(@types/react@19.1.17)(bufferutil@4.2.0)(react@19.1.0)(utf-8-validate@6.1.0))(react@19.1.0)
-      expo-in-app-updates:
-        specifier: 0.10.0
-        version: 0.10.0(expo@54.0.36)
       expo-keep-awake:
         specifier: ~15.0.8
         version: 15.0.8(expo@54.0.36)(react@19.1.0)
@@ -5431,12 +5428,6 @@ packages:
       react-native-web:
         optional: true
 
-  expo-in-app-updates@0.10.0:
-    resolution: {integrity: sha512-waESLC6jvW8ROYy4dXMwkW9fILA+GW7h6UH4FIUOSVUFG2P+BgvksDBA8EAZTf309O7D8JqwrLF4y6YzJMphfg==}
-    deprecated: This version is deprecated. Please upgrade to ^0.12.0 or later version instead.
-    peerDependencies:
-      expo: '*'
-
   expo-keep-awake@15.0.8:
     resolution: {integrity: sha512-YK9M1VrnoH1vLJiQzChZgzDvVimVoriibiDIFLbQMpjYBnvyfUeHJcin/Gx1a+XgupNXy92EQJLgI/9ZuXajYQ==}
     peerDependencies:
@@ -5687,7 +5678,6 @@ packages:
 
   fontfaceobserver@2.3.0:
     resolution: {integrity: sha512-6FPvD/IVyT4ZlNe7Wcn5Fb/4ChigpucKYSvD6a+0iMoLn2inpo711eyIcKjmDtE5XNcgAkSH9uN/nfAeZzHEfg==}
-    deprecated: No longer maintained. All modern browsers support the CSS Font Loading API (document.fonts and FontFace); use that instead.
 
   for-each@0.3.5:
     resolution: {integrity: sha512-dKx12eRCVIzqCxFGplyFKJMPvLEWgmNtUrpTiJIR5u97zEhRG8ySrtboPHZXx7daLxQVrl643cTzbab2tkQjxg==}
@@ -14107,10 +14097,6 @@ snapshots:
       react-native: 0.81.5(@babel/core@7.28.5)(@types/react@19.1.17)(bufferutil@4.2.0)(react@19.1.0)(utf-8-validate@6.1.0)
     optionalDependencies:
       react-native-web: 0.21.2(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
-
-  expo-in-app-updates@0.10.0(expo@54.0.36):
-    dependencies:
-      expo: 54.0.36(@babel/core@7.28.5)(@expo/dom-webview@57.0.1)(@expo/metro-runtime@6.1.2)(bufferutil@4.2.0)(expo-router@6.0.24)(react-native@0.81.5(@babel/core@7.28.5)(@types/react@19.1.17)(bufferutil@4.2.0)(react@19.1.0)(utf-8-validate@6.1.0))(react@19.1.0)(utf-8-validate@6.1.0)
 
   expo-keep-awake@15.0.8(expo@54.0.36)(react@19.1.0):
     dependencies:

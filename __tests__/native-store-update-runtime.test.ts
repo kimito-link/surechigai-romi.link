@@ -46,14 +46,16 @@ vi.mock("@react-native-async-storage/async-storage", () => ({
     },
   },
 }));
-vi.mock("expo-in-app-updates", () => ({
-  checkForUpdate: async () => {
-    if (state.inApp.throws) throw new Error("ERR_CHECK_FOR_UPDATE");
-    return { updateAvailable: state.inApp.available, immediateAllowed: true, flexibleAllowed: true };
-  },
-  startUpdate: async (immediate: boolean) => {
-    state.inApp.started.push(immediate);
-    return true;
+vi.mock("expo", () => ({
+  requireOptionalNativeModule: (name: string) => {
+    if (name !== "PlayInAppUpdate" || state.os !== "android") return null;
+    return {
+      startImmediateUpdate: async () => {
+        if (state.inApp.throws) throw new Error("play unavailable");
+        state.inApp.started.push(true);
+        return state.inApp.available;
+      },
+    };
   },
 }));
 
@@ -143,12 +145,33 @@ describe("Android は Google Play のアプリ内更新", () => {
     expect(state.opened).toEqual([]);
   });
 
-  it("アプリ内更新が使えないときは Play のページを開く", async () => {
+  it("アプリ内更新が使えない（例外・始められない）ときは Play のページを開く", async () => {
     state.os = "android";
     state.inApp.throws = true;
     serve(STORE);
     await run();
     state.alerts[0].buttons[1].onPress?.();
     await vi.waitFor(() => expect(state.opened).toEqual(["market://details?id=com.kimito.link.surechigai"]));
+
+    vi.resetModules();
+    state.alerts.length = 0;
+    state.opened.length = 0;
+    state.storage.clear();
+    state.inApp = { available: false, started: [], throws: false };
+    await run();
+    state.alerts[0].buttons[1].onPress?.();
+    await vi.waitFor(() => expect(state.opened).toEqual(["market://details?id=com.kimito.link.surechigai"]));
+  });
+
+  it("Android のネイティブ部品は Android だけ（iOS に足さない）", async () => {
+    const fs = await import("node:fs");
+    const config = JSON.parse(fs.readFileSync("modules/play-in-app-update/expo-module.config.json", "utf8"));
+    expect(config.platforms).toEqual(["android"]);
+    const kt = fs.readFileSync(
+      "modules/play-in-app-update/android/src/main/java/expo/modules/playinappupdate/PlayInAppUpdateModule.kt",
+      "utf8",
+    );
+    expect(kt).toContain('Name("PlayInAppUpdate")');
+    expect(kt).toContain("AppUpdateType.IMMEDIATE");
   });
 });

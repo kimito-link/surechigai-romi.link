@@ -1224,6 +1224,16 @@
       "scopePaths": [
         "__tests__/native-store-update-runtime.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-22T03:43:50.854Z",
+      "responsibility": "Play のアプリ内更新(即時)を始める Android 専用ローカルモジュール(expo-in-app-updates は Expo 54 で Kotlin がビルド不可)",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "modules/play-in-app-update/android/src/main/java/expo/modules/playinappupdate/PlayInAppUpdateModule.kt",
+        "modules/play-in-app-update/expo-module.config.json"
+      ]
     }
   ]
 }
