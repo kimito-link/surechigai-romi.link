@@ -8,7 +8,11 @@
  * ★失敗は 200 + 版 null。クライアントは null なら何も出さない。
  * ★未解決 Promise を残さない（Vercel Functions は応答が詰まる）。
  */
-import { parseItunesLookupVersion, parsePlayPageVersion } from "../shared/store-update.js";
+import {
+  parseItunesLookupVersion,
+  parsePlayPageVersion,
+  releaseNoteHeadline,
+} from "../shared/store-update.js";
 
 export const config = { runtime: "edge" };
 
@@ -17,16 +21,22 @@ const FETCH_TIMEOUT_MS = 6_000;
 /** ストアの公開は日に1回あるかどうか。1時間で十分新しく、ストアへの負荷も小さい */
 const CACHE_CONTROL = "public, s-maxage=3600, stale-while-revalidate=86400";
 
-async function fetchIosVersion(): Promise<string | null> {
+type IosLatest = { version: string | null; notes: string | null };
+
+async function fetchIos(): Promise<IosLatest> {
   try {
     const res = await fetch(
       `https://itunes.apple.com/lookup?bundleId=${BUNDLE_ID}&country=jp`,
       { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) },
     );
-    if (!res.ok) return null;
-    return parseItunesLookupVersion(await res.json());
+    if (!res.ok) return { version: null, notes: null };
+    const body = (await res.json()) as { results?: Array<{ releaseNotes?: unknown }> };
+    return {
+      version: parseItunesLookupVersion(body),
+      notes: releaseNoteHeadline(body.results?.[0]?.releaseNotes),
+    };
   } catch {
-    return null;
+    return { version: null, notes: null };
   }
 }
 
@@ -47,9 +57,16 @@ async function fetchAndroidVersion(): Promise<string | null> {
 }
 
 export default async function handler(): Promise<Response> {
-  const [ios, android] = await Promise.all([fetchIosVersion(), fetchAndroidVersion()]);
+  const [iosLatest, android] = await Promise.all([fetchIos(), fetchAndroidVersion()]);
+  const ios = iosLatest.version;
+  // リリースノートは iOS と Play で共通（release-notes/CURRENT-ja.txt）。
+  // Play の作品ページからは読みにくいので、同じ版のときだけ iOS の一言を使う。
+  const notes = {
+    ios: iosLatest.notes,
+    android: android !== null && android === ios ? iosLatest.notes : null,
+  };
   const complete = ios !== null && android !== null;
-  return new Response(JSON.stringify({ ok: true, ios, android }), {
+  return new Response(JSON.stringify({ ok: true, ios, android, notes }), {
     status: 200,
     headers: {
       "Content-Type": "application/json; charset=utf-8",

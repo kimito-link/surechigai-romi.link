@@ -18,6 +18,11 @@ export type StoreLatest = {
   android: string | null;
 };
 
+/** API の応答。notes は「何が良くなったか」の一言（取れなければ null） */
+export type StoreLatestPayload = StoreLatest & {
+  notes: { ios: string | null; android: string | null };
+};
+
 /**
  * これより古い版は「あとで」を出さずに更新を求める。普段は null（任意の更新）。
  * サーバーの仕様を古い版が壊す変更を出すときだけ、その直前の版を入れる。
@@ -71,11 +76,48 @@ export function parsePlayPageVersion(html: string): string | null {
   return match ? normalizeVersion(match[1]) : null;
 }
 
-export function readStoreLatest(payload: unknown): StoreLatest | null {
+const NOTE_MAX = 40;
+const NOTE_SKIP = /^(こまかな|細かな|その他の?)(直し|修正|改善)/;
+
+/**
+ * リリースノート（release-notes/CURRENT-ja.txt と同じ形）から「何が良くなったか」の一言を取る。
+ * 「・見出し」の行のうち、こまかな直し以外の最初の1つ。見出しが無ければ最初の行。
+ */
+export function releaseNoteHeadline(notes: unknown): string | null {
+  if (typeof notes !== "string") return null;
+  const lines = notes
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^[\s\u3000]+|[\s\u3000]+$/g, ""))
+    .filter((line) => line.length > 0);
+  const headlines = lines
+    .filter((line) => /^[・•\-*]/.test(line))
+    .map((line) => line.replace(/^[・•\-*]\s*/, ""))
+    .filter((line) => line.length > 0 && !NOTE_SKIP.test(line));
+  const picked = headlines[0] ?? lines[0];
+  if (!picked) return null;
+  return picked.length > NOTE_MAX ? `${picked.slice(0, NOTE_MAX - 1)}…` : picked;
+}
+
+function readNote(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > NOTE_MAX || /[<>]/.test(trimmed)) return null;
+  return trimmed;
+}
+
+export function readStoreLatest(payload: unknown): StoreLatestPayload | null {
   if (!payload || typeof payload !== "object") return null;
-  const body = payload as { ok?: unknown; ios?: unknown; android?: unknown };
+  const body = payload as { ok?: unknown; ios?: unknown; android?: unknown; notes?: unknown };
   if (body.ok !== true) return null;
-  return { ios: normalizeVersion(body.ios), android: normalizeVersion(body.android) };
+  const notes = (body.notes && typeof body.notes === "object" ? body.notes : {}) as {
+    ios?: unknown;
+    android?: unknown;
+  };
+  return {
+    ios: normalizeVersion(body.ios),
+    android: normalizeVersion(body.android),
+    notes: { ios: readNote(notes.ios), android: readNote(notes.android) },
+  };
 }
 
 export type Dismissed = { version: string; at: number } | null;
@@ -124,13 +166,15 @@ export function storeUpdateCopy(
   platform: StorePlatform,
   latest: string,
   force: boolean,
+  note: string | null = null,
 ): { title: string; body: string; update: string; later: string } {
   const store = platform === "ios" ? "App Store" : "Google Play";
+  const improved = note ? `良くなったこと: ${note}` : "新しい機能や直しが入っています。";
   return {
     title: "新しい版が出ています",
     body: force
-      ? `いまの版はもう使えません。${store} で ${latest} に更新してください。`
-      : `すれ違ひ通信 ${latest} が ${store} に出ました。更新すると新しい機能が使えます。`,
+      ? `いまの版はもう使えません。${store} で ${latest} に更新してください。\n${improved}`
+      : `すれ違ひ通信 ${latest} が ${store} に出ました。\n${improved}`,
     update: "更新する",
     later: "あとで",
   };

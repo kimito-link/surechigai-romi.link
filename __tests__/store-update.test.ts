@@ -14,6 +14,7 @@ import {
   parsePlayPageVersion,
   readDismissed,
   readStoreLatest,
+  releaseNoteHeadline,
   storeAppUrl,
   storeUpdateCopy,
 } from "@/shared/store-update";
@@ -46,9 +47,26 @@ describe("ストアの版を読む", () => {
   });
 
   it("API 応答の形が崩れていたら null", () => {
-    expect(readStoreLatest({ ok: true, ios: "1.0.4", android: null })).toEqual({ ios: "1.0.4", android: null });
+    expect(readStoreLatest({ ok: true, ios: "1.0.4", android: null, notes: { ios: "地図が速い" } })).toEqual({
+      ios: "1.0.4",
+      android: null,
+      notes: { ios: "地図が速い", android: null },
+    });
     expect(readStoreLatest({ ok: false })).toBeNull();
-    expect(readStoreLatest({ ok: true, ios: "<script>", android: 3 })).toEqual({ ios: null, android: null });
+    expect(readStoreLatest({ ok: true, ios: "<script>", android: 3, notes: { ios: "<b>x</b>" } })).toEqual({
+      ios: null,
+      android: null,
+      notes: { ios: null, android: null },
+    });
+  });
+
+  it("リリースノートから「何が良くなったか」の一言を取る（こまかな直しは飛ばす）", () => {
+    const notes = "・こまかな直し\n　表示を直しました。\n\n・どの画面からでもチェックイン\n　右下にボタンを置きました。";
+    expect(releaseNoteHeadline(notes)).toBe("どの画面からでもチェックイン");
+    expect(releaseNoteHeadline("バグを直しました。")).toBe("バグを直しました。");
+    expect(releaseNoteHeadline("")).toBeNull();
+    expect(releaseNoteHeadline(undefined)).toBeNull();
+    expect(releaseNoteHeadline(`・${"あ".repeat(60)}`)?.length).toBe(40);
   });
 });
 
@@ -87,11 +105,13 @@ describe("案内を出すか", () => {
 });
 
 describe("文言と開く先", () => {
-  it("ストア名と版を出す。旧仮名「すれ違ひ」", () => {
-    const ios = storeUpdateCopy("ios", "1.0.4", false);
+  it("ストア名と版と「何が良くなったか」を出す。旧仮名「すれ違ひ」", () => {
+    const ios = storeUpdateCopy("ios", "1.0.4", false, "どの画面からでもチェックイン");
     expect(ios.body).toContain("App Store");
     expect(ios.body).toContain("1.0.4");
     expect(ios.body).toContain("すれ違ひ通信");
+    expect(ios.body).toContain("良くなったこと: どの画面からでもチェックイン");
+    expect(storeUpdateCopy("ios", "1.0.4", false).body).toContain("新しい機能や直しが入っています");
     expect(storeUpdateCopy("android", "1.0.4", false).body).toContain("Google Play");
   });
 

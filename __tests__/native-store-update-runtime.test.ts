@@ -1,0 +1,154 @@
+/**
+ * 共通ルール8「リリース前に、古い版で案内が出ること・最新版で出ないことを確かめる」を、
+ * 起動時に実際に走る checkNativeStoreUpdate を動かして確かめる（ネイティブ部品はモック）。
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const state = vi.hoisted(() => ({
+  os: "ios" as "ios" | "android",
+  version: "1.0.3",
+  storage: new Map<string, string>(),
+  alerts: [] as Array<{ title: string; body: string; buttons: Array<{ text: string; onPress?: () => void }> }>,
+  opened: [] as string[],
+  inApp: { available: true, started: [] as boolean[], throws: false },
+}));
+
+vi.mock("react-native", () => ({
+  Platform: {
+    get OS() {
+      return state.os;
+    },
+    select: (o: Record<string, unknown>) => o[state.os] ?? o.default,
+  },
+  Alert: {
+    alert: (title: string, body: string, buttons: Array<{ text: string; onPress?: () => void }>) => {
+      state.alerts.push({ title, body, buttons });
+    },
+  },
+  Linking: {
+    openURL: async (url: string) => {
+      state.opened.push(url);
+    },
+  },
+}));
+vi.mock("expo-constants", () => ({
+  default: {
+    get expoConfig() {
+      return { version: state.version };
+    },
+  },
+}));
+vi.mock("@react-native-async-storage/async-storage", () => ({
+  default: {
+    getItem: async (k: string) => state.storage.get(k) ?? null,
+    setItem: async (k: string, v: string) => {
+      state.storage.set(k, v);
+    },
+  },
+}));
+vi.mock("expo-in-app-updates", () => ({
+  checkForUpdate: async () => {
+    if (state.inApp.throws) throw new Error("ERR_CHECK_FOR_UPDATE");
+    return { updateAvailable: state.inApp.available, immediateAllowed: true, flexibleAllowed: true };
+  },
+  startUpdate: async (immediate: boolean) => {
+    state.inApp.started.push(immediate);
+    return true;
+  },
+}));
+
+function serve(body: unknown, ok = true) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => ({ ok, json: async () => body })),
+  );
+}
+
+const STORE = { ok: true, ios: "1.0.4", android: "1.0.4", notes: { ios: "どの画面からでもチェックイン", android: "どの画面からでもチェックイン" } };
+
+async function run() {
+  const mod = await import("@/lib/notifications/native-store-update");
+  const p = mod.checkNativeStoreUpdate();
+  await vi.advanceTimersByTimeAsync(5_000);
+  await p;
+}
+
+beforeEach(() => {
+  vi.resetModules();
+  vi.useFakeTimers();
+  state.os = "ios";
+  state.version = "1.0.3";
+  state.storage.clear();
+  state.alerts.length = 0;
+  state.opened.length = 0;
+  state.inApp = { available: true, started: [], throws: false };
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe("古い版では案内が出て、最新版では出ない", () => {
+  it("iOS 1.0.3 でストアが 1.0.4 → 一言つきの案内。「更新する」で App Store アプリを開く", async () => {
+    serve(STORE);
+    await run();
+    expect(state.alerts).toHaveLength(1);
+    const a = state.alerts[0];
+    expect(a.title).toBe("新しい版が出ています");
+    expect(a.body).toContain("1.0.4");
+    expect(a.body).toContain("良くなったこと: どの画面からでもチェックイン");
+    expect(a.buttons.map((b) => b.text)).toEqual(["あとで", "更新する"]);
+    a.buttons[1].onPress?.();
+    await vi.waitFor(() => expect(state.opened).toEqual(["itms-apps://apps.apple.com/app/id6796909175"]));
+  });
+
+  it("最新版（1.0.4）や審査中の新しい版（1.0.5）では出ない", async () => {
+    serve(STORE);
+    state.version = "1.0.4";
+    await run();
+    vi.resetModules();
+    state.version = "1.0.5";
+    await run();
+    expect(state.alerts).toHaveLength(0);
+  });
+
+  it("版の確認に失敗しても何も出さず、落ちない", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); }));
+    await run();
+    vi.resetModules();
+    serve({ ok: false });
+    await run();
+    expect(state.alerts).toHaveLength(0);
+  });
+
+  it("「あとで」を押すと、同じ版では次の起動でも出ない", async () => {
+    serve(STORE);
+    await run();
+    state.alerts[0].buttons[0].onPress?.();
+    await vi.advanceTimersByTimeAsync(0);
+    vi.resetModules();
+    await run();
+    expect(state.alerts).toHaveLength(1);
+  });
+});
+
+describe("Android は Google Play のアプリ内更新", () => {
+  it("「更新する」で Play のアプリ内更新（即時）を始める", async () => {
+    state.os = "android";
+    serve(STORE);
+    await run();
+    expect(state.alerts[0].body).toContain("Google Play");
+    state.alerts[0].buttons[1].onPress?.();
+    await vi.waitFor(() => expect(state.inApp.started).toEqual([true]));
+    expect(state.opened).toEqual([]);
+  });
+
+  it("アプリ内更新が使えないときは Play のページを開く", async () => {
+    state.os = "android";
+    state.inApp.throws = true;
+    serve(STORE);
+    await run();
+    state.alerts[0].buttons[1].onPress?.();
+    await vi.waitFor(() => expect(state.opened).toEqual(["market://details?id=com.kimito.link.surechigai"]));
+  });
+});

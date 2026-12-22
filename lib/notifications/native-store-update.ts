@@ -2,7 +2,13 @@
  * iOS / Android: ストアに新しい版が出ていたら、起動時・前面に戻ったときに更新を促す。
  *
  * 判定は shared/store-update.ts（ストアで入手できる版だけが基準。審査中の版では出ない）。
- * 見た目は OS 標準のダイアログ（Alert）。「更新する」でストアアプリの作品ページを開く。
+ * 見た目は OS 標準のダイアログ（Alert）。「何が良くなったか」の一言を添える。
+ * 「更新する」:
+ *   - iOS: App Store アプリの作品ページを開く
+ *   - Android: Google Play のアプリ内更新（expo-in-app-updates）。使えないとき（Play が無い・
+ *     Play 側でまだ配信されていない等）は Play の作品ページを開く
+ * expo-in-app-updates は Android だけ autolink する（package.json の expo.autolinking.ios.exclude）。
+ * iOS で読み込むとネイティブ部品が無くて落ちるので、Android の分岐の中でだけ import する。
  * 「あとで」は同じ版について3日間出さない。MINIMUM_SUPPORTED_VERSION より古い版は「あとで」を出さない。
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -37,18 +43,36 @@ function currentPlatform(): StorePlatform | null {
   return null;
 }
 
-async function fetchLatest(platform: StorePlatform): Promise<string | null> {
+type Latest = { version: string | null; note: string | null };
+
+async function fetchLatest(platform: StorePlatform): Promise<Latest> {
   try {
     const res = await fetch(STORE_LATEST_URL, { cache: "no-store" });
-    if (!res.ok) return null;
+    if (!res.ok) return { version: null, note: null };
     const latest = readStoreLatest(await res.json());
-    return latest ? latest[platform] : null;
+    return latest
+      ? { version: latest[platform], note: latest.notes[platform] }
+      : { version: null, note: null };
   } catch {
-    return null;
+    return { version: null, note: null };
+  }
+}
+
+/** Android: Play のアプリ内更新を始める。始められなければ false */
+async function startPlayInAppUpdate(): Promise<boolean> {
+  try {
+    const InAppUpdates = await import("expo-in-app-updates");
+    const info = await InAppUpdates.checkForUpdate();
+    if (!info.updateAvailable) return false;
+    // 「更新する」を押した人には、その場で入れ替える即時更新（Play の全画面）を優先する
+    return await InAppUpdates.startUpdate(info.immediateAllowed !== false);
+  } catch {
+    return false;
   }
 }
 
 async function openStore(platform: StorePlatform): Promise<void> {
+  if (platform === "android" && (await startPlayInAppUpdate())) return;
   const app = storeAppUrl(platform, {
     ascAppId: appConfig.stores.ascAppId,
     playPackageName: appConfig.stores.playPackageName,
@@ -76,7 +100,7 @@ export async function checkNativeStoreUpdate(): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, START_DELAY_MS - (now - startedAt)));
   }
 
-  const [latest, dismissedRaw] = await Promise.all([
+  const [{ version: latest, note }, dismissedRaw] = await Promise.all([
     fetchLatest(platform),
     AsyncStorage.getItem(STORE_UPDATE_DISMISSED_KEY).catch(() => null),
   ]);
@@ -90,7 +114,7 @@ export async function checkNativeStoreUpdate(): Promise<void> {
   });
   if (!decision.show || showing) return;
 
-  const copy = storeUpdateCopy(platform, decision.latest, decision.force);
+  const copy = storeUpdateCopy(platform, decision.latest, decision.force, note);
   showing = true;
   const done = () => {
     showing = false;

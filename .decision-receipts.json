@@ -1215,6 +1215,15 @@
       "scopePaths": [
         "api/app-latest.ts"
       ]
+    },
+    {
+      "at": "2026-12-22T03:34:30.045Z",
+      "responsibility": "古い版で出る・最新版で出ないの実行確認(共通ルール8)",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/native-store-update-runtime.test.ts"
+      ]
     }
   ]
 }
