@@ -1,0 +1,77 @@
+/**
+ * api/app-latest.ts
+ *
+ * App Store / Google Play で「いま入手できる」最新版を返す。
+ * 古い版のアプリが起動時にこれを見て、更新を促す（lib/notifications/native-store-update.ts）。
+ *
+ * ★審査中の版は返さない。iTunes lookup も Play の作品ページも、公開済みの版しか載らない。
+ * ★失敗は 200 + 版 null。クライアントは null なら何も出さない。
+ * ★未解決 Promise を残さない（Vercel Functions は応答が詰まる）。
+ */
+import {
+  parseItunesLookupVersion,
+  parsePlayPageVersion,
+  releaseNoteHeadline,
+} from "../shared/store-update.js";
+
+export const config = { runtime: "edge" };
+
+const BUNDLE_ID = "com.kimito.link.surechigai";
+const FETCH_TIMEOUT_MS = 6_000;
+/** ストアの公開は日に1回あるかどうか。1時間で十分新しく、ストアへの負荷も小さい */
+const CACHE_CONTROL = "public, s-maxage=3600, stale-while-revalidate=86400";
+
+type IosLatest = { version: string | null; notes: string | null };
+
+async function fetchIos(): Promise<IosLatest> {
+  try {
+    const res = await fetch(
+      `https://itunes.apple.com/lookup?bundleId=${BUNDLE_ID}&country=jp`,
+      { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) },
+    );
+    if (!res.ok) return { version: null, notes: null };
+    const body = (await res.json()) as { results?: Array<{ releaseNotes?: unknown }> };
+    return {
+      version: parseItunesLookupVersion(body),
+      notes: releaseNoteHeadline(body.results?.[0]?.releaseNotes),
+    };
+  } catch {
+    return { version: null, notes: null };
+  }
+}
+
+async function fetchAndroidVersion(): Promise<string | null> {
+  try {
+    const res = await fetch(
+      `https://play.google.com/store/apps/details?id=${BUNDLE_ID}&hl=ja&gl=JP`,
+      {
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+        headers: { "User-Agent": "Mozilla/5.0", "Accept-Language": "ja" },
+      },
+    );
+    if (!res.ok) return null;
+    return parsePlayPageVersion(await res.text());
+  } catch {
+    return null;
+  }
+}
+
+export default async function handler(): Promise<Response> {
+  const [iosLatest, android] = await Promise.all([fetchIos(), fetchAndroidVersion()]);
+  const ios = iosLatest.version;
+  // リリースノートは iOS と Play で共通（release-notes/CURRENT-ja.txt）。
+  // Play の作品ページからは読みにくいので、同じ版のときだけ iOS の一言を使う。
+  const notes = {
+    ios: iosLatest.notes,
+    android: android !== null && android === ios ? iosLatest.notes : null,
+  };
+  const complete = ios !== null && android !== null;
+  return new Response(JSON.stringify({ ok: true, ios, android, notes }), {
+    status: 200,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      // 片方でも取れなかった応答は長く持たせない（次で回復させる）
+      "Cache-Control": complete ? CACHE_CONTROL : "public, s-maxage=300",
+    },
+  });
+}
