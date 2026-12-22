@@ -1187,6 +1187,18 @@
       "scopePaths": [
         "components/tabs/checkin-fab.tsx"
       ]
+    },
+    {
+      "at": "2026-12-22T04:02:50.482Z",
+      "responsibility": "app-store-update-prompt",
+      "decision": "KEEP_SEPARATE",
+      "canonicalSource": null,
+      "scopePaths": [
+        "lib/app-update/store-update.ts",
+        "components/providers/store-update-prompt.tsx",
+        "public/app-update.json",
+        "__tests__/store-update.test.ts"
+      ]
     }
   ]
 }

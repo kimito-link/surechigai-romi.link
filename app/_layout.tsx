@@ -47,6 +47,7 @@ import { WebDocumentHead } from "@/components/brand/web-document-head";
 import { navigateReplace } from "@/lib/navigation";
 import { AutoAdvanceToX } from "@/components/auth/auto-advance-to-x";
 import { UpdateNotificationHost } from "@/components/providers/update-notification-host";
+import { StoreUpdateBanner } from "@/components/providers/store-update-prompt";
 
 /**
  * ★重要: ClerkRootProvider は lazy() ではなく手動 import で読み込む。
@@ -418,6 +419,8 @@ export default function RootLayout() {
         ) : (
           <AppShell liteBoundary={useGuestWebShell}>{appContent}</AppShell>
         )}
+        {/* アプリが古い版のとき、下にストアでの更新の案内を出す（Web では何もしない）。 */}
+        {Platform.OS === "web" ? null : <StoreUpdateBanner />}
       </SafeAreaProvider>
     </ThemeProvider>
   );
