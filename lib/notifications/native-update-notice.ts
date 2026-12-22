@@ -1,41 +1,17 @@
 /**
- * iOS / Android で、更新または新しい内容が届いたらローカル通知を出す。
+ * iOS / Android: 起動時・前面に戻ったときに、通知の登録とストア更新の案内を行う。
  *
- * expo-updates はこのアプリの依存に入っていない。ここで require すると
- * Metro が解決に失敗するので、配信中の version.json の commitSha 差分で
- * 「新しい内容」を通知する。許可・チャネル・トークン登録は lib/push-notifications.ts。
+ * ★2026-12-22: 以前は配信中の version.json の commitSha が変わるたびに
+ *   「新しい内容が届きました」をローカル通知していた。だがネイティブはバンドル JS を
+ *   動かしており、Web の配信が変わっても手元のアプリは変わらない（嘘の通知になる）。
+ *   ネイティブの「更新」はストアの新しい版だけなので、ストアの版を基準に案内する
+ *   （lib/notifications/native-store-update.ts）。Web は従来どおり web-update-notice。
+ *
+ * expo-updates はこのアプリの依存に入っていない（入れると Metro が解決に失敗する）。
  */
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Platform } from "react-native";
-import { scheduleLocalNotification, registerForPushNotifications } from "@/lib/push-notifications";
-import {
-  UPDATE_NOTICE_EXPO_KEY,
-  UPDATE_NOTICE_SHA_KEY,
-  decideUpdateNotice,
-  readCommitSha,
-  updateCheckUrl,
-  updateNoticeCopy,
-  type ExpoUpdateState,
-} from "@/shared/update-notice";
-
-/**
- * expo-updates は依存に入っていない。未導入のバイナリで require すると
- * Metro が解決に失敗する。判定側は "available" を受けられるので、
- * 依存を足したあとにここへ checkForUpdateAsync の結果を渡せば足りる。
- */
-async function readExpoUpdateState(): Promise<ExpoUpdateState> {
-  return "unsupported";
-}
-
-async function readRemoteSha(): Promise<string | null> {
-  try {
-    const res = await fetch(updateCheckUrl(null), { cache: "no-store" });
-    if (!res.ok) return null;
-    return readCommitSha(await res.json());
-  } catch {
-    return null;
-  }
-}
+import { registerForPushNotifications } from "@/lib/push-notifications";
+import { checkNativeStoreUpdate } from "@/lib/notifications/native-store-update";
 
 let inFlight: Promise<void> | null = null;
 
@@ -49,29 +25,6 @@ export function checkNativeUpdateNotice(): Promise<void> {
 }
 
 async function run(): Promise<void> {
-  await registerForPushNotifications();
-
-  const [previousSha, expoFlag, expo, remoteSha] = await Promise.all([
-    AsyncStorage.getItem(UPDATE_NOTICE_SHA_KEY),
-    AsyncStorage.getItem(UPDATE_NOTICE_EXPO_KEY),
-    readExpoUpdateState(),
-    readRemoteSha(),
-  ]);
-
-  const decision = decideUpdateNotice({
-    expo,
-    expoAlreadyNotified: expoFlag === "1",
-    previousSha,
-    embeddedSha: process.env.EXPO_PUBLIC_GIT_SHA ?? process.env.EXPO_PUBLIC_BUILD_SHA ?? null,
-    remoteSha,
-  });
-
-  if (decision.nextSha && decision.nextSha !== previousSha) {
-    await AsyncStorage.setItem(UPDATE_NOTICE_SHA_KEY, decision.nextSha);
-  }
-  await AsyncStorage.setItem(UPDATE_NOTICE_EXPO_KEY, decision.nextExpoNotified ? "1" : "0");
-
-  if (!decision.notify || !decision.reason) return;
-  const copy = updateNoticeCopy(decision.reason);
-  await scheduleLocalNotification(copy.title, copy.body, { kind: decision.reason });
+  await registerForPushNotifications().catch(() => null);
+  await checkNativeStoreUpdate();
 }

@@ -1,0 +1,6 @@
+{
+  "name": "play-in-app-update",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Google Play のアプリ内更新（即時更新）を始めるだけの Android 専用 Expo モジュール"
+}

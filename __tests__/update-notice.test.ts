@@ -151,8 +151,9 @@ describe("更新通知の判定", () => {
     expect(push).not.toContain("channelId: UPDATE_CHANNEL_ID }");
     expect(push).toContain("resolveExpoProjectId");
     expect(native).toContain("registerForPushNotifications");
-    expect(native).toContain("scheduleLocalNotification");
-    expect(native).toContain('return "unsupported"');
+    // ネイティブの「更新」はストアの版だけ。Web の配信差分では通知しない（2026-12-22）
+    expect(native).toContain("checkNativeStoreUpdate");
+    expect(native).not.toContain("scheduleLocalNotification");
     expect(native).not.toContain("expo-updates");
     expect(read("package.json")).not.toContain("expo-updates");
     expect(host).toContain("checkNativeUpdateNotice");
