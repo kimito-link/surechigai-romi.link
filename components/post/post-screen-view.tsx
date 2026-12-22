@@ -37,6 +37,7 @@ import { HomeRoadEntry } from "@/components/road/home-road-entry";
 import { navigate } from "@/lib/navigation/app-routes";
 import { styles } from "@/components/post/post-screen-styles";
 import type { useMySignal } from "@/hooks/use-my-signal";
+import { LiveEventBanner } from "@/components/events/live-event-banner";
 
 const JapanRadarMap = lazy(() =>
   import("@/components/organisms/japan-radar-map").then((m) => ({ default: m.JapanRadarMap })),
@@ -261,6 +262,7 @@ export function PostScreenView(props: PostScreenViewProps) {
         </View>
         {isAuthenticated ? (
           <ScrollView style={styles.desktopRightPane} showsVerticalScrollIndicator={false}>
+            <LiveEventBanner />
             {nearbyEntry}
             <HomeRoadEntry />
             {mySignal ? (
@@ -288,6 +290,7 @@ export function PostScreenView(props: PostScreenViewProps) {
         contentContainerStyle={[styles.mobileScrollContent, { paddingBottom: tabInset }]}
         showsVerticalScrollIndicator={false}
       >
+        <LiveEventBanner />
         {isAuthenticated && mySignal ? (
           <HomeStatusLine
             checkedInToday={mySignal.checkedInToday}

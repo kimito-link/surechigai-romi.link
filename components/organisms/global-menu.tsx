@@ -39,6 +39,7 @@ const PRIMARY_ITEMS = [
   { icon: "groups", label: "みんなの居場所", path: "/(tabs)/nearby" },
   { icon: "groups", label: "訪問申告", path: "/visit" },
   { icon: "traffic", label: "道の状況（直近3時間）", path: "/road?from=menu" },
+  { icon: "event", label: "会場のいま", path: "/events?from=event_menu" },
 ] as const;
 
 export function GlobalMenu({ isVisible, onClose }: GlobalMenuProps) {

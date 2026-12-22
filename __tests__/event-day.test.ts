@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildEventReportMailto,
+  canJoinNow,
+  extractVenueCoordinates,
+  formatEventWhenJst,
+  mergeLiveAndUpcoming,
+} from "../modules/event/core/event-day";
+import { FUNNEL_ENTRIES, FUNNEL_STEPS, normalizeFunnelEvent } from "../modules/encounter/core/funnel";
+
+describe("extractVenueCoordinates", () => {
+  it("「座標:」の行から正確な座標を丸めずに取る", () => {
+    expect(extractVenueCoordinates("コミックマーケット109\n座標: 35.6298, 139.7942")).toEqual({
+      lat: 35.6298,
+      lng: 139.7942,
+    });
+    expect(extractVenueCoordinates("会場の座標：35.629812,139.794211")).toEqual({ lat: 35.629812, lng: 139.794211 });
+  });
+
+  it("Google マップの URL から取る", () => {
+    expect(
+      extractVenueCoordinates("地図 https://www.google.com/maps/place/x/@35.6298,139.7942,17z"),
+    ).toEqual({ lat: 35.6298, lng: 139.7942 });
+  });
+
+  it("本文の数字の組を座標と誤読しない・空は null", () => {
+    expect(extractVenueCoordinates("東1, 2ホール 12, 3 番")).toBeNull();
+    expect(extractVenueCoordinates(null)).toBeNull();
+    expect(extractVenueCoordinates("座標: どこか")).toBeNull();
+  });
+});
+
+describe("formatEventWhenJst", () => {
+  it("複数日は日本時間の日付と曜日で出す", () => {
+    expect(formatEventWhenJst("2026-12-29T01:00:00Z", "2026-12-31T07:00:00Z")).toBe(
+      "12/29(火) 10:00〜12/31(木) 16:00",
+    );
+  });
+  it("同日は終了時刻だけ・終了なしは〜で終える", () => {
+    expect(formatEventWhenJst("2026-12-29T01:00:00Z", "2026-12-29T07:00:00Z")).toBe("12/29(火) 10:00〜16:00");
+    expect(formatEventWhenJst("2026-12-29T01:00:00Z", null)).toBe("12/29(火) 10:00〜");
+  });
+});
+
+describe("canJoinNow / mergeLiveAndUpcoming / 通報", () => {
+  it("ライブ中だけ「いまここにいる」を押せる", () => {
+    expect(canJoinNow({ status: "live" })).toBe(true);
+    expect(canJoinNow({ status: "upcoming" })).toBe(false);
+    expect(canJoinNow({ status: "ended" })).toBe(false);
+  });
+  it("ライブ中が先・重複は落とす", () => {
+    expect(mergeLiveAndUpcoming([{ id: 2 }], [{ id: 1 }, { id: 2 }, { id: 3 }]).map((e) => e.id)).toEqual([2, 1, 3]);
+  });
+  it("通報は運営宛メールで、件名に集まりの id が入る", () => {
+    const url = buildEventReportMailto("support@example.com", { id: 42, title: "C109" });
+    expect(url.startsWith("mailto:support@example.com?subject=")).toBe(true);
+    expect(decodeURIComponent(url)).toContain("集まりの通報 #42");
+  });
+});
+
+describe("funnel: 会場のいま", () => {
+  it("events_view / event_join と入口が許可されている", () => {
+    expect(FUNNEL_STEPS).toContain("events_view");
+    expect(FUNNEL_STEPS).toContain("event_join");
+    expect(normalizeFunnelEvent({ step: "events_view", entry: "event_menu" })).toEqual({
+      step: "events_view",
+      entry: "event_menu",
+    });
+    expect(normalizeFunnelEvent({ step: "events_view", entry: "event_banner" })?.entry).toBe("event_banner");
+    expect(normalizeFunnelEvent({ step: "event_join" })).toEqual({ step: "event_join", entry: "none" });
+    for (const v of [...FUNNEL_STEPS, ...FUNNEL_ENTRIES]) expect(v.length).toBeLessThanOrEqual(32);
+  });
+});

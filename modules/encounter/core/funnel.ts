@@ -31,6 +31,9 @@ export const FUNNEL_STEPS = [
   "lpw_cta",
   // 公開ページ /road（道の状況・直近3時間）を開いた。ゲストも数える（2026-12-22）
   "road_view",
+  // イベント当日の「会場のいま」画面（app/events.tsx）を開いた／「いまここにいる」を押して参加した（2026-12-22）
+  "events_view",
+  "event_join",
 ] as const;
 
 export const FUNNEL_ENTRIES = [
@@ -58,6 +61,9 @@ export const FUNNEL_ENTRIES = [
   "season_menu",
   // 公開ページ /u/<slug> の年まとめから「自分の〇〇年も作る」で来た
   "public_year",
+  // 「会場のいま」画面への入口（メニュー／ホームのライブ中バナー）
+  "event_menu",
+  "event_banner",
   "none",
 ] as const;
 

@@ -39,6 +39,7 @@ import { useTrpcReady } from "@/lib/trpc-ready-context";
 import { useWebSideNavActive } from "@/components/organisms/web-side-nav";
 import { WEB_APP_FOOTER_HEIGHT } from "@/components/organisms/web-app-footer";
 import { HomeRoadEntry } from "@/components/road/home-road-entry";
+import { LiveEventBanner } from "@/components/events/live-event-banner";
 
 const AVATAR_RINKU = require("@/assets/images/characters/link/link-yukkuri-smile-mouth-open.png");
 const AVATAR_KONTA = require("@/assets/images/characters/konta/kitsune-yukkuri-smile-mouth-open.png");
@@ -571,6 +572,7 @@ export function PostGuestScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
+        <LiveEventBanner />
         {/* ファーストビュー: レーダー上の顔アイコン ＋ 1タップXログイン */}
         {isSplitLayout ? (
           <View style={[styles.splitContainer, { minHeight: Math.min(540, availableHeight - 40) }]}>

@@ -1269,6 +1269,36 @@
         "__tests__/public-year-summary.test.ts",
         "__tests__/year-review-season.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-22T07:30:30.804Z",
+      "responsibility": "event-day-venue-screen (会場のいま: 既存 event/eventParticipation API を画面から使う)",
+      "decision": "REUSE",
+      "canonicalSource": "modules/event/api/event.ts",
+      "scopePaths": [
+        "app/events.tsx",
+        "components/events/events-screen.tsx",
+        "components/events/live-event-banner.tsx"
+      ]
+    },
+    {
+      "at": "2026-12-22T07:30:30.871Z",
+      "responsibility": "event-day pure helpers (会場座標の抽出は parseCoordinateInput を再利用、JST日程・通報mailto)",
+      "decision": "REUSE",
+      "canonicalSource": "lib/parse-coordinate-input.ts",
+      "scopePaths": [
+        "modules/event/core/event-day.ts",
+        "__tests__/event-day.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-22T07:30:31.004Z",
+      "responsibility": "operator script to create/golive event rows (events スキーマに準拠した SQL)",
+      "decision": "LOCAL",
+      "canonicalSource": "drizzle/schema/event.ts",
+      "scopePaths": [
+        "scripts/create-event.mjs"
+      ]
     }
   ]
 }
