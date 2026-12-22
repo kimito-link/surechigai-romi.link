@@ -3,7 +3,7 @@
  * scripts/create-event.mjs — 運営が「会場のいま」（app/events.tsx）に出す集まりを作る／ライブにする。
  *
  * ★既定は「何もしない」（SQL を表示するだけ）。DB に書くのは --apply を付けたときだけ。
- * ★本番 DB（.env.local の DATABASE_URL）に書く。実行前に表示された SQL を必ず読むこと。
+ * ★本番 DB（.env.local の DATABASE_URL）に書く。実行前に、表示された SQL を読んでから進めること。
  *
  * 使い方（C109 / 東京ビッグサイト / 2026-12-29〜31 JST の例）:
  *
