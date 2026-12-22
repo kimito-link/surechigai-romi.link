@@ -71,7 +71,7 @@ describe("案内を出すか", () => {
     expect(decide({ dismissed, latest: "1.0.5" }).show).toBe(true);
   });
 
-  it("最低版より古ければ「あとで」を無視して必ず出す", () => {
+  it("最低版より古ければ「あとで」を無視して出す", () => {
     const dismissed = { version: "1.0.4", at: NOW };
     expect(decide({ minimum: "1.0.4", dismissed })).toEqual({ show: true, latest: "1.0.4", force: true });
   });
