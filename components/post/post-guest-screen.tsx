@@ -38,6 +38,7 @@ import { trpc } from "@/lib/trpc";
 import { useTrpcReady } from "@/lib/trpc-ready-context";
 import { useWebSideNavActive } from "@/components/organisms/web-side-nav";
 import { WEB_APP_FOOTER_HEIGHT } from "@/components/organisms/web-app-footer";
+import { HomeRoadEntry } from "@/components/road/home-road-entry";
 
 const AVATAR_RINKU = require("@/assets/images/characters/link/link-yukkuri-smile-mouth-open.png");
 const AVATAR_KONTA = require("@/assets/images/characters/konta/kitsune-yukkuri-smile-mouth-open.png");
@@ -623,6 +624,7 @@ export function PostGuestScreen() {
 
         {/* セクション1: 旅人タイル＆3部門すれ違ひランキング（tsuioku-no-kirameki 準拠 ＋ 公開tRPC連動） */}
         <View style={styles.belowFoldWrapper}>
+          <HomeRoadEntry />
           <GuestLiveRankingSection isSplitLayout={isSplitLayout} />
 
           {/* セクション2: なぜ 𝕏 連携なのか？（絵札OGP実物プレビュー ＋ フォロワーが増える3ステップ） */}

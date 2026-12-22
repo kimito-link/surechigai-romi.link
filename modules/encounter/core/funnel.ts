@@ -29,6 +29,8 @@ export const FUNNEL_STEPS = [
   // 世界観版 LP（public/lp/index.html）。説明版と混ぜないよう step を分ける（2026-12-05）
   "lpw_view",
   "lpw_cta",
+  // 公開ページ /road（道の状況・直近3時間）を開いた。ゲストも数える（2026-12-22）
+  "road_view",
 ] as const;
 
 export const FUNNEL_ENTRIES = [
@@ -47,6 +49,9 @@ export const FUNNEL_ENTRIES = [
   "from_story",
   // X 等のシェアカード /s/<id> を人が開いた（middleware.ts が share_view に付け、/u/<slug>?from=share でログイン完了まで運ぶ）
   "from_share",
+  // road_view をどの入口から開いたか（ホームの欄・メニュー）
+  "home",
+  "menu",
   "none",
 ] as const;
 

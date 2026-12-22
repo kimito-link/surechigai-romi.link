@@ -36,6 +36,8 @@ const GUEST_APP_TAB_ROUTES = [
   "/zukan",
   "/map",
   "/mypage",
+  // 道の状況の公開ページ（ゲストは Clerk を読まずに地図を出す。2026-12-22）
+  "/road",
 ] as const;
 
 export function isPublicWebRoute(pathname: string | null | undefined): boolean {

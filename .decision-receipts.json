@@ -1187,6 +1187,51 @@
       "scopePaths": [
         "components/tabs/checkin-fab.tsx"
       ]
+    },
+    {
+      "at": "2026-12-22T07:30:21.708Z",
+      "responsibility": "道の状況の公開ページ /road（ルート）",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "app/road.tsx"
+      ]
+    },
+    {
+      "at": "2026-12-22T07:30:21.760Z",
+      "responsibility": "道の状況の公開ページ本体（地図・リスト・通報・ログイン誘導）",
+      "decision": "REUSE",
+      "canonicalSource": "components/organisms/precision-tile-map.tsx",
+      "scopePaths": [
+        "components/road/road-public-screen.tsx"
+      ]
+    },
+    {
+      "at": "2026-12-22T07:30:21.798Z",
+      "responsibility": "ホームから /road への入口",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "components/road/home-road-entry.tsx"
+      ]
+    },
+    {
+      "at": "2026-12-22T07:30:21.848Z",
+      "responsibility": "/road の純関数（中心の URL・入口・通報メール・並び）",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "lib/road-public.ts"
+      ]
+    },
+    {
+      "at": "2026-12-22T07:30:21.884Z",
+      "responsibility": "道の状況の公開ページのテスト",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/road-public.test.ts"
+      ]
     }
   ]
 }

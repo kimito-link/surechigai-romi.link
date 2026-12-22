@@ -33,6 +33,7 @@ import appConfig from "@/app.config.json";
 import { latLngToRadarPercent } from "@/lib/japan-radar-position";
 import { type EncounterItem } from "@/lib/post/encounter-shared";
 import { ReportModal } from "@/components/post/report-modal";
+import { HomeRoadEntry } from "@/components/road/home-road-entry";
 import { navigate } from "@/lib/navigation/app-routes";
 import { styles } from "@/components/post/post-screen-styles";
 import type { useMySignal } from "@/hooks/use-my-signal";
@@ -261,6 +262,7 @@ export function PostScreenView(props: PostScreenViewProps) {
         {isAuthenticated ? (
           <ScrollView style={styles.desktopRightPane} showsVerticalScrollIndicator={false}>
             {nearbyEntry}
+            <HomeRoadEntry />
             {mySignal ? (
               <HomeStatusLine
                 checkedInToday={mySignal.checkedInToday}
@@ -308,6 +310,7 @@ export function PostScreenView(props: PostScreenViewProps) {
         )}
         </View>
         {nearbyEntry}
+        {isAuthenticated ? <HomeRoadEntry /> : null}
         {emptyState}
         {signalGrid}
         <View style={styles.mobileFooter}>{renderSisterBanners(true)}</View>
