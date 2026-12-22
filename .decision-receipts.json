@@ -1232,6 +1232,43 @@
       "scopePaths": [
         "__tests__/road-public.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-22T07:29:34.787Z",
+      "responsibility": "year-review-season-window",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "modules/encounter/core/year-review-season.ts"
+      ]
+    },
+    {
+      "at": "2026-12-22T07:29:34.841Z",
+      "responsibility": "public-year-summary-aggregation",
+      "decision": "REUSE",
+      "canonicalSource": "modules/encounter/core/year-review.ts",
+      "scopePaths": [
+        "modules/encounter/core/public-year-summary.ts"
+      ]
+    },
+    {
+      "at": "2026-12-22T07:29:34.898Z",
+      "responsibility": "public-year-summary-card",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "components/molecules/public-year-summary.tsx"
+      ]
+    },
+    {
+      "at": "2026-12-22T07:30:16.515Z",
+      "responsibility": "year-review-entry-tests",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/public-year-summary.test.ts",
+        "__tests__/year-review-season.test.ts"
+      ]
     }
   ]
 }

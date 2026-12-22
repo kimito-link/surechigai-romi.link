@@ -17,6 +17,7 @@ import * as Haptics from "expo-haptics";
 import Constants from "expo-constants";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { isNativeAppShell } from "@/lib/native-app-shell";
+import { yearReviewSeasonYear } from "@/modules/encounter/core/year-review-season";
 
 const APP_VERSION = Constants.expoConfig?.version ?? "1.0.0";
 
@@ -101,6 +102,7 @@ export function GlobalMenu({ isVisible, onClose }: GlobalMenuProps) {
   };
 
   const menuItems = PRIMARY_ITEMS;
+  const seasonYear = yearReviewSeasonYear();
 
   const renderMenuLink = (item: { icon: string; label: string; path: string }, key: string) => (
     <Link key={key} href={item.path as any} asChild>
@@ -233,6 +235,29 @@ export function GlobalMenu({ isVisible, onClose }: GlobalMenuProps) {
               {/* メニュー項目 */}
               <View style={{ padding: 12 }}>
                 {menuItems.map((item) => renderMenuLink(item, item.path))}
+
+                {/* 年末（12/1〜1/15）だけ「〇〇年の足あと」。年を渡すため Link ではなく navigate */}
+                {seasonYear !== null ? (
+                  <Pressable
+                    onPress={() => {
+                      handleLinkPress();
+                      navigate.toReview("season_menu", seasonYear);
+                    }}
+                    testID="global-menu-year-review"
+                    style={({ pressed }) => ({
+                      flexDirection: "row",
+                      alignItems: "center",
+                      paddingVertical: 14,
+                      paddingHorizontal: 12,
+                      borderRadius: 12,
+                      marginBottom: 4,
+                      opacity: pressed ? 0.7 : 1,
+                    })}
+                  >
+                    <MaterialIcons name="auto-graph" size={24} color={palette.kimitoOrange} style={{ marginRight: 16 }} />
+                    <Text style={{ color: color.textPrimary, fontSize: 16 }}>{seasonYear}年の足あと</Text>
+                  </Pressable>
+                ) : null}
 
                 <Pressable
                   onPress={() => {

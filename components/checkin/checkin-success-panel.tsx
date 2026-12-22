@@ -16,6 +16,8 @@ import { MapErrorBoundary } from "@/components/ui/map-error-boundary";
 import { NavigateToPlaceButton } from "@/components/molecules/navigate-to-place-button";
 import type { TrailPoint } from "@/lib/map/tile-geo";
 import { getAccuracyHeadline } from "@/lib/accuracy-copy";
+import { navigate } from "@/lib/navigation/app-routes";
+import { yearReviewSeasonYear } from "@/modules/encounter/core/year-review-season";
 
 type CheckinSuccessPanelProps = {
   mapPoint: TrailPoint;
@@ -71,6 +73,9 @@ export function CheckinSuccessPanel({
   const focusStyle = useAnimatedStyle(() => ({
     transform: [{ scale: focusScale.value }],
   }));
+
+  // 年末（12/1〜1/15）だけ「〇〇年の足あと」への小さな入口を出す。1月前半は前の年
+  const seasonYear = yearReviewSeasonYear();
 
   const coordText =
     Number.isFinite(mapPoint.lat) && Number.isFinite(mapPoint.lng)
@@ -211,6 +216,20 @@ export function CheckinSuccessPanel({
         </Pressable>
       ) : null}
 
+      {seasonYear !== null ? (
+        <Pressable
+          onPress={() => navigate.toReview("season_checkin", seasonYear)}
+          style={({ pressed }) => [styles.yearReviewLink, pressed && { opacity: 0.7 }]}
+          accessibilityRole="link"
+          accessibilityLabel={`${seasonYear}年の足あとを見る`}
+          testID="checkin-year-review-link"
+        >
+          <MaterialIcons name="auto-graph" size={16} color={color.accentOrangeText} />
+          <Text style={styles.yearReviewLinkText}>{seasonYear}年の足あとを見る</Text>
+          <MaterialIcons name="chevron-right" size={18} color={color.textMuted} />
+        </Pressable>
+      ) : null}
+
       <NavigateToPlaceButton
         lat={mapPoint.lat}
         lng={mapPoint.lng}
@@ -224,6 +243,19 @@ export function CheckinSuccessPanel({
 }
 
 const styles = StyleSheet.create({
+  yearReviewLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    minHeight: 44,
+  },
+  yearReviewLinkText: {
+    color: color.textPrimary,
+    fontSize: 14,
+    fontWeight: "700",
+    textDecorationLine: "underline",
+  },
   panel: {
     width: "100%",
     maxWidth: contentMaxWidth.standard,

@@ -52,6 +52,12 @@ export const FUNNEL_ENTRIES = [
   // road_view をどの入口から開いたか（ホームの欄・メニュー）
   "home",
   "menu",
+  // 年末（12/1〜1/15）だけ出す「〇〇年の足あと」の入口。どこから /review に来たかを分ける（2026-12-22）
+  "season_checkin",
+  "season_mypage",
+  "season_menu",
+  // 公開ページ /u/<slug> の年まとめから「自分の〇〇年も作る」で来た
+  "public_year",
   "none",
 ] as const;
 
