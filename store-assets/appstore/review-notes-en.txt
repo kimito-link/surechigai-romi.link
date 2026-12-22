@@ -28,8 +28,8 @@ The app is iPhone-only and runs in iPhone compatibility mode on iPad.
 ACCOUNT DELETION (5.1.1(v))
 In the app, no website needed: sign in > tap "マイページ" (My Page, last tab) > the "アカウント（Account）" box near the top > "アカウントを削除（Delete account）" > check "I understand this cannot be undone" > "削除する（Delete）". All data is deleted at once and the user is signed out.
 
-NEW IN THIS VERSION (road conditions, posting happens on X)
-After a check-in, "道の状況をみんなに知らせる" (Tell everyone about the road) offers five fixed buttons: jam, closed, icy, stuck vehicle, moving. Tapping one opens an X post draft with the usual map card link and shows a pin at the check-in place on the "軌跡" map for 3 hours. There is no free text in the app and the pin shows no user name. The screen says not to operate the app while driving (only when stopped, or by a passenger). Blocked users' pins are hidden.
+NEW IN THIS VERSION
+A "チェックイン" (Check in) button now sits at the bottom right of every tab. Tapping it opens the "現在地" tab and starts the usual manual check-in (same consent and confirmation as before). After a check-in, "もう一度チェックイン" (Check in again) is also shown above the map. Road-condition buttons from 1.0.3 are unchanged.
 
 MAPS
 Map tiles come from our own server and load worldwide. River camera images come from a Japanese government site that may block access from outside Japan; the app then links to the official page.
