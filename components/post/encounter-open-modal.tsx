@@ -38,6 +38,7 @@ import {
   sharedCategories,
 } from "@/modules/encounter/core/category";
 import { trpc } from "@/lib/trpc";
+import { ABSOLUTE_FILL } from "@/lib/absolute-fill";
 
 function FloatingEmoji({ emoji, offsetX }: { emoji: string; offsetX: number }) {
   const progress = useSharedValue(0);
@@ -460,7 +461,7 @@ const styles = StyleSheet.create({
     fontSize: 26,
   },
   floatLayer: {
-    ...StyleSheet.absoluteFillObject,
+    ...ABSOLUTE_FILL,
     alignItems: "center",
     justifyContent: "flex-start",
   },

@@ -1,7 +1,8 @@
-import { View, StyleSheet, Animated, Platform } from "react-native";
+import { View, StyleSheet, Animated, Platform, type ViewInstance } from "react-native";
 import { color } from "@/theme/tokens";
 import { Image, ImageProps } from "expo-image";
 import { useState, useRef, useEffect, useCallback } from "react";
+import { ABSOLUTE_FILL } from "@/lib/absolute-fill";
 
 interface LazyImageProps extends Omit<ImageProps, "onLoad" | "onError"> {
   fallbackColor?: string;
@@ -28,7 +29,7 @@ export function LazyImage({
   const [isLoaded, setIsLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
   const fadeAnim = useRef(new Animated.Value(0)).current;
-  const viewRef = useRef<View>(null);
+  const viewRef = useRef<ViewInstance>(null);
 
   // Web用のIntersection Observer
   useEffect(() => {
@@ -212,13 +213,13 @@ const styles = StyleSheet.create({
     position: "relative",
   },
   placeholder: {
-    ...StyleSheet.absoluteFillObject,
+    ...ABSOLUTE_FILL,
   },
   imageContainer: {
-    ...StyleSheet.absoluteFillObject,
+    ...ABSOLUTE_FILL,
   },
   fallback: {
-    ...StyleSheet.absoluteFillObject,
+    ...ABSOLUTE_FILL,
     alignItems: "center",
     justifyContent: "center",
   },

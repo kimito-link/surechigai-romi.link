@@ -442,7 +442,7 @@ function PhotoImportBody() {
                   // 入力欄のタップで行の選択が外れないようにする
                   <View
                     style={{ gap: 6, marginTop: 6 }}
-                    // @ts-expect-error react-native-web はDOMイベントを透過する
+                    // react-native-web はDOMイベントを透過する（RN 0.88 から View の型に onClick がある）
                     onClick={(e: { stopPropagation: () => void }) => e.stopPropagation()}
                   >
                     {row.takenAt == null

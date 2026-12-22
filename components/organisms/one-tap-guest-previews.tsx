@@ -3,6 +3,7 @@ import { Image } from "expo-image";
 import Svg, { Circle, Line, Path, Polyline, Rect } from "react-native-svg";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { color, palette } from "@/theme/tokens";
+import { ABSOLUTE_FILL } from "@/lib/absolute-fill";
 
 const AVATAR_RINKU = require("@/assets/images/characters/link/link-yukkuri-smile-mouth-open.png");
 const AVATAR_KONTA = require("@/assets/images/characters/konta/kitsune-yukkuri-smile-mouth-open.png");
@@ -416,7 +417,7 @@ export function EventsGuestPreview() {
 
 const styles = StyleSheet.create({
   surface: {
-    ...StyleSheet.absoluteFillObject,
+    ...ABSOLUTE_FILL,
     backgroundColor: palette.white,
     overflow: "hidden",
   },

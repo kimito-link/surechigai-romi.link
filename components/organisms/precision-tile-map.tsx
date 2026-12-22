@@ -45,6 +45,7 @@ import {
 } from "@/components/map/road-report-pins";
 import type { RoadReportMarker } from "@/modules/encounter/core/road-report";
 import { tileUrl, TILE_ATTRIBUTION } from "@/lib/map/tile-url";
+import { ABSOLUTE_FILL } from "@/lib/absolute-fill";
 
 export {
   TILE_SIZE,
@@ -583,14 +584,14 @@ const styles = StyleSheet.create({
     height: TILE_SIZE,
   },
   mapTint: {
-    ...StyleSheet.absoluteFillObject,
+    ...ABSOLUTE_FILL,
     backgroundColor: color.bg + "55",
   },
   mapTapLayer: {
     zIndex: 2,
   },
   svgOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...ABSOLUTE_FILL,
   },
   accuracyCircle: {
     position: "absolute",

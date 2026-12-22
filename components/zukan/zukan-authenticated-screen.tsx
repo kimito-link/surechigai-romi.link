@@ -9,6 +9,7 @@ import {
   RefreshControl,
   Pressable,
   useWindowDimensions,
+  type ScrollViewInstance,
 } from "react-native";
 import { useCallback, useMemo, useRef } from "react";
 import MaterialIcons from "@/lib/icons/material-icons";
@@ -51,7 +52,7 @@ export function ZukanAuthenticatedScreen() {
    * ★onLayout はセクション**見出しの View** で測る。地図を包む View を測ると
    *   自己参照で縮んで戻らなくなる既知の罠がある（日本地図レスポンシブの前科）。
    */
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const sectionYRef = useRef<Partial<Record<ZukanSection, number>>>({});
 
   const scrollToSection = useCallback((section: ZukanSection) => {

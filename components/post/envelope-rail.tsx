@@ -98,7 +98,7 @@ export function EnvelopeRail({ items, onOpen }: EnvelopeRailProps) {
             >
               <Text style={styles.moreCardText}>ほか{hiddenCount}通</Text>
             </Pressable>
-          ) : null
+          ) : undefined
         }
       />
     </View>

@@ -3,6 +3,7 @@ import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import Svg, { G, Path, Polygon, Line } from 'react-native-svg';
 import Animated, { useSharedValue, useAnimatedStyle, withRepeat, withTiming, Easing, cancelAnimation, useReducedMotion } from 'react-native-reanimated';
 import { color } from '@/theme/tokens';
+import { ABSOLUTE_FILL } from "@/lib/absolute-fill";
 
 export function JapanRadarMap({
   children,
@@ -315,7 +316,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   mapWrapper: {
-    ...StyleSheet.absoluteFillObject,
+    ...ABSOLUTE_FILL,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -323,7 +324,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
   },
   radarContainer: {
-    ...StyleSheet.absoluteFillObject,
+    ...ABSOLUTE_FILL,
     alignItems: 'center',
     justifyContent: 'center',
     pointerEvents: 'none',
@@ -339,7 +340,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 2,
   },
   childrenLayer: {
-    ...StyleSheet.absoluteFillObject,
+    ...ABSOLUTE_FILL,
     pointerEvents: 'box-none',
   }
 });
