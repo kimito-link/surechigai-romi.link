@@ -240,6 +240,7 @@ export async function searchPublicCreators(
       twitterHandle: profile.twitterHandle,
       profileImage: profile.profileImage,
       followersCount: profile.followersCount,
+      kimitoProfileUrl: null,
       shareSlug: isValidShareSlug(user.shareSlug) ? user.shareSlug : null,
       lastStayedAt: agg.lastStayedAt,
       isLive: now - agg.lastStayedAt.getTime() < LIVE_WINDOW_MS,
@@ -248,5 +249,7 @@ export async function searchPublicCreators(
       matchedPlace: agg.matchedPlace,
     });
   }
+  const { attachKimitoProfileUrls } = await import("./queries.js");
+  await attachKimitoProfileUrls(items);
   return items;
 }

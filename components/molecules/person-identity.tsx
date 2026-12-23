@@ -1,19 +1,22 @@
 /**
- * 人の表示の正本: アイコン・アカウント名・@ID・フォロワー数をセットで出し、
- * 押すとその人の X アカウントが開く（2026-12-23 りんくさんの決まり
- * 「人を出すところは全部この4つをセットで」「押すとその人のアカウントに直接飛べる」）。
+ * 人の表示の正本: アイコン・アカウント名・@ID・フォロワー数をセットで出す。
+ * 押すと、その人の kimito.link プロフィール。公開ページが無い人はアプリの中のプロフィール（/u/<slug>）。
+ * ★いきなり X へは飛ばさない（X へは kimito.link のページ・アプリ内プロフィールから）。
+ *   2026-12-23 11:07 りんくさんの決まり（kimito.link シリーズ共通）。行き先は lib/x/person-link.ts の personTarget。
  *
- * - @ID が分からない人は押せない表示にし、「X アカウント不明」と言葉で示す（黙って欠けると不具合に見える）。
- * - フォロワー数が無い人は数字を作らず「フォロワー数 不明」と出す（0 と見せない）。
+ * - フォロワー数が取れていない人は数字を作らず「フォロワー未取得」。
+ * - @ID が分からない人は「X アカウント不明」。
+ * - ゲスト・退会した人（unavailable）は押せない形にし、@ID・画像を出さない。
  * - ★これを別の Pressable の中に入れない（Web で button の入れ子になり hydration エラーになる）。
  *   カード全体を押せるようにしたいときは、これと並べて別の Pressable を置く。
  */
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { router } from "expo-router";
 import { CreatorAvatar } from "@/components/molecules/creator-avatar";
 import { FollowersChip } from "@/components/molecules/followers-chip";
 import { normalizeTwitterUsername } from "@/lib/twitter-username";
-import { xProfileHref } from "@/lib/x/person-link";
-import { openTwitterProfile } from "@/lib/navigation/external-links";
+import { personTarget } from "@/lib/x/person-link";
+import { openExternalUrl } from "@/lib/navigation/external-links";
 import { color } from "@/theme/tokens";
 
 export type PersonIdentityProps = {
@@ -21,6 +24,12 @@ export type PersonIdentityProps = {
   handle: string | null | undefined;
   profileImage: string | null | undefined;
   followersCount: number | null | undefined;
+  /** サーバーが確かめた kimito.link 公開プロフィール（あれば押すとここ） */
+  kimitoProfileUrl?: string | null;
+  /** アプリ内プロフィール /u/<slug>（kimito.link のページが無い人の行き先） */
+  shareSlug?: string | null;
+  /** ゲスト・退会した人。押せない・@ID と画像を出さない */
+  unavailable?: boolean;
   recyclingKey?: string;
   avatarSize?: number;
   /** row: 左にアイコン・右に文字（一覧）。center: 縦に中央寄せ（封筒・プロフィール） */
@@ -32,16 +41,14 @@ export type PersonIdentityProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** X のプロフィール URL は lib/x/person-link.ts の xProfileHref だけで組む（#272 の見張り） */
-export function xProfileUrl(handle: string | null | undefined): string | null {
-  return xProfileHref(normalizeTwitterUsername(handle));
-}
-
 export function PersonIdentity({
   displayName,
   handle: rawHandle,
   profileImage,
   followersCount,
+  kimitoProfileUrl,
+  shareSlug,
+  unavailable = false,
   recyclingKey,
   avatarSize = 44,
   layout = "row",
@@ -49,15 +56,15 @@ export function PersonIdentity({
   nameAccessory,
   style,
 }: PersonIdentityProps) {
-  const handle = normalizeTwitterUsername(rawHandle);
-  const url = xProfileUrl(handle);
+  const handle = unavailable ? null : normalizeTwitterUsername(rawHandle);
+  const target = personTarget({ kimitoProfileUrl, shareSlug, unavailable });
   const followers =
     typeof followersCount === "number" && followersCount > 0 ? followersCount : null;
   const centered = layout === "center";
 
   const avatar = (
     <CreatorAvatar
-      src={profileImage}
+      src={unavailable ? null : profileImage}
       alt={displayName}
       fallbackInitial={displayName.slice(0, 1) || "?"}
       size={avatarSize}
@@ -79,39 +86,50 @@ export function PersonIdentity({
           </Text>
           {nameAccessory}
         </View>
-        <View style={[styles.metaRow, centered && styles.metaRowCentered]}>
-          {handle ? (
-            <Text style={styles.handle} numberOfLines={1}>
-              @{handle}
-            </Text>
-          ) : (
-            <Text style={styles.missing} numberOfLines={1}>
-              X アカウント不明
-            </Text>
-          )}
-          {followers !== null ? (
-            <FollowersChip count={followers} compact />
-          ) : handle ? (
-            <Text style={styles.missing} numberOfLines={1}>
-              フォロワー数 不明
-            </Text>
-          ) : null}
-        </View>
+        {unavailable ? null : (
+          <View style={[styles.metaRow, centered && styles.metaRowCentered]}>
+            {handle ? (
+              <Text style={styles.handle} numberOfLines={1}>
+                @{handle}
+              </Text>
+            ) : (
+              <Text style={styles.missing} numberOfLines={1}>
+                X アカウント不明
+              </Text>
+            )}
+            {followers !== null ? (
+              <FollowersChip count={followers} compact />
+            ) : (
+              <Text style={styles.missing} numberOfLines={1}>
+                フォロワー未取得
+              </Text>
+            )}
+          </View>
+        )}
       </View>
     </>
   );
 
   const containerStyle = [styles.base, centered ? styles.center : styles.row, style];
 
-  if (!url) {
+  if (target.kind === "none") {
     return <View style={containerStyle}>{body}</View>;
   }
 
+  const onPress = () => {
+    if (target.kind === "kimito") void openExternalUrl(target.href);
+    else router.push(target.path as never);
+  };
+  const label =
+    target.kind === "kimito"
+      ? `${displayName}の kimito.link プロフィールを開く`
+      : `${displayName}のプロフィールを開く`;
+
   return (
     <Pressable
-      onPress={() => void openTwitterProfile(handle ?? "")}
+      onPress={onPress}
       accessibilityRole="link"
-      accessibilityLabel={`${displayName}（@${handle}）の X アカウントを開く`}
+      accessibilityLabel={label}
       hitSlop={4}
       style={({ pressed }) => [...containerStyle, pressed && styles.pressed]}
     >

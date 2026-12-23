@@ -8,6 +8,8 @@ export type PrefectureCreatorListRow = {
   profileImage: string | null;
   /** X のフォロワー数。キャッシュに無い・0（未取得と区別できない）なら null（数字は作らない） */
   followersCount: number | null;
+  /** kimito.link 公開プロフィール。あると確かめられたときだけ（押すとここ、無ければ /u/<shareSlug>） */
+  kimitoProfileUrl: string | null;
   shareSlug: string | null;
   lastStayedAt: Date;
   isLive: boolean;

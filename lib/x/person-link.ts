@@ -30,3 +30,43 @@ export function formatFollowers(n: number | null | undefined): string | null {
   }
   return `フォロワー ${Math.floor(n).toLocaleString("ja-JP")}人`;
 }
+
+// ---------------------------------------------------------------------------
+// 人を押したときの行き先（2026-12-23 11:07 りんく「押すと、その人の kimito.link のプロフィールページを開く。
+// X などへは、そのページから飛ぶ。いきなり X へは飛ばさない」）。
+// ---------------------------------------------------------------------------
+
+/** kimito.link の公開プロフィール（https://kimito.link/<名前>/）。名前が正しくなければ null。 */
+export function kimitoProfileHref(rawUsername: unknown): string | null {
+  const u = normalizeXUsername(rawUsername);
+  return u ? `https://kimito.link/${encodeURIComponent(u)}/` : null;
+}
+
+export type PersonTarget =
+  | { kind: "kimito"; href: string }
+  | { kind: "in-app"; path: string }
+  | { kind: "none" };
+
+/**
+ * 人を押したときにどこへ行くか。
+ * 1. kimito.link の公開ページがある（サーバーが確かめた URL がある）→ そこ
+ * 2. 無ければアプリの中のプロフィール（すれ違ひ通信では /u/<shareSlug>）
+ * 3. どちらも無い・ゲスト・退会 → 押せない
+ * ★X へは直接行かない。
+ */
+export function personTarget(input: {
+  kimitoProfileUrl?: string | null;
+  shareSlug?: string | null;
+  unavailable?: boolean;
+}): PersonTarget {
+  if (input.unavailable) return { kind: "none" };
+  const k = input.kimitoProfileUrl;
+  if (typeof k === "string" && /^https:\/\/kimito\.link\/[A-Za-z0-9_]{1,15}\/$/.test(k)) {
+    return { kind: "kimito", href: k };
+  }
+  const slug = input.shareSlug;
+  if (typeof slug === "string" && /^[A-Za-z0-9]{1,16}$/.test(slug)) {
+    return { kind: "in-app", path: `/u/${slug}` };
+  }
+  return { kind: "none" };
+}

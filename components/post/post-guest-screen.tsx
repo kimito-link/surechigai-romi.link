@@ -35,6 +35,7 @@ import {
   GUEST_HOME_HEADER_HEIGHT,
 } from "@/components/post/guest-home-shell-header";
 import { navigate } from "@/lib/navigation";
+import { router } from "expo-router";
 import { trpc } from "@/lib/trpc";
 import { useTrpcReady } from "@/lib/trpc-ready-context";
 import { useWebSideNavActive } from "@/components/organisms/web-side-nav";
@@ -67,41 +68,25 @@ const GUEST_HOME_BENEFITS = [
   },
 ] as const;
 
-/** 使い方を見せるキャラの見本。実在ユーザーではないので @ハンドル・点数・順位は持たせない。 */
+/**
+ * 見本（デモ）の人＝ゆっくり3人。★実在のアカウントで、それぞれ実際に使っている（2026-12-23 りんくさん
+ * 「存在しない人や、架空の @ID を出さない」「ゆっくり3人を使う」「【デモ】と付け、本物の人数や順位には混ぜない」）。
+ * - 場所・ひとことのような作り話は持たせない（本人が言っていないことを書かない）。
+ * - 押すとその人のアプリ内プロフィール（足あと）。shareSlug は本番の値（2026-12-23 に確かめた）。
+ * - 上の「県の人数」は実数 API。ここの3人はそこに足さない。
+ */
 type ShowcaseCharacter = {
   id: string;
   name: string;
-  prefecture: string;
-  categoryLabel: string;
-  quote: string;
+  handle: string;
+  shareSlug: string;
   avatarSource: number | { uri: string };
 };
 
 const SHOWCASE_CHARACTERS: ShowcaseCharacter[] = [
-  {
-    id: "rinku",
-    name: "君斗りんく",
-    prefecture: "東京都",
-    categoryLabel: "#聖地巡礼 #配信・VTuber",
-    quote: "秋葉原と渋谷で聖地巡礼中！",
-    avatarSource: AVATAR_RINKU,
-  },
-  {
-    id: "konta",
-    name: "こん太",
-    prefecture: "大阪府",
-    categoryLabel: "#推し活 #グルメ",
-    quote: "ライブ遠征の足あと記録中！",
-    avatarSource: AVATAR_KONTA,
-  },
-  {
-    id: "tanune",
-    name: "たぬ姉",
-    prefecture: "愛知県",
-    categoryLabel: "#聖地巡礼 #温泉・サウナ",
-    quote: "週末ドライブで全国図鑑埋め！",
-    avatarSource: AVATAR_TANUNE,
-  },
+  { id: "rinku", name: "ゆっくりりんく", handle: "yukkurilink", shareSlug: "YutsbacFpeJ4", avatarSource: AVATAR_RINKU },
+  { id: "konta", name: "こん太", handle: "yukkurikonta", shareSlug: "TWBRgMBQUwHY", avatarSource: AVATAR_KONTA },
+  { id: "tanune", name: "たぬ姉", handle: "yukkuritanunee", shareSlug: "27VFYAZstyNv", avatarSource: AVATAR_TANUNE },
 ];
 
 const FOLLOWER_LOOP_STEPS = [
@@ -246,7 +231,7 @@ function GuestRankingBoardView({
       </View>
 
       <Text style={styles.sectionLeadText}>
-        県の人数は、直近24時間に足あとを公開した実際の人数です。下のりんく・こん太・たぬ姉は使い方を見せるキャラの見本です。
+        県の人数は、直近24時間に足あとを公開した実際の人数です。下のりんく・こん太・たぬ姉は【デモ】の見本で、県の人数には入っていません。
       </Text>
 
       {/* 実データ: いま人が集まる県 TOP3（zukan.activePrefectures） */}
@@ -302,15 +287,15 @@ function GuestRankingBoardView({
         </View>
       </View>
 
-      {/* キャラの見本（実在ユーザーではない。@ハンドル・点数・順位は付けない） */}
+      {/* 見本（デモ）の人＝ゆっくり3人（実在。【デモ】付き・人数や順位には混ぜない） */}
       <View style={[styles.travelerTilesGrid, isSplitLayout && styles.travelerTilesGridRow]}>
         {SHOWCASE_CHARACTERS.map((t) => (
           <Pressable
             key={t.id}
-            accessibilityRole="button"
-            accessibilityLabel={`キャラの見本 ${t.name} ${t.prefecture}`}
+            accessibilityRole="link"
+            accessibilityLabel={`デモ ${t.name}（@${t.handle}）の足あとを見る`}
             onPress={() => {
-              navigate.toZukanPrefecture(t.prefecture);
+              router.push(`/u/${t.shareSlug}` as never);
             }}
             style={({ pressed, hovered }) => [
               styles.travelerTile,
@@ -334,23 +319,20 @@ function GuestRankingBoardView({
                   </Text>
                   <View style={styles.travelerPrefBadge}>
                     <Text style={styles.travelerPrefBadgeText} numberOfLines={1}>
-                      {t.prefecture}
+                      【デモ】
                     </Text>
                   </View>
                 </View>
                 <Text style={styles.travelerHandle} numberOfLines={1}>
-                  キャラの見本
+                  @{t.handle}
                 </Text>
                 <Text style={styles.travelerCategory} numberOfLines={1}>
-                  {t.categoryLabel}
+                  フォロワー未取得
                 </Text>
               </View>
             </View>
             <View style={styles.travelerQuoteBox}>
-              {/* 375pt 幅で「…」に切れていた（2026-11-21 Guideline 4 却下）。折り返して全文を出す */}
-              <Text style={styles.travelerQuoteText}>
-                💬 「{t.quote}」
-              </Text>
+              <Text style={styles.travelerQuoteText}>足あとを見る ›</Text>
             </View>
           </Pressable>
         ))}
@@ -420,7 +402,7 @@ function OfudaShareCardPreview() {
           </View>
           <View style={styles.ofudaHandlePill}>
             <Text style={styles.ofudaHandlePillText} numberOfLines={1}>
-              @kimitolink · #聖地巡礼
+              【デモ】@yukkurilink · #聖地巡礼
             </Text>
           </View>
         </View>

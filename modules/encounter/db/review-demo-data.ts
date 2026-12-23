@@ -373,6 +373,7 @@ export async function buildReviewDemoShowcaseMarker(
   const [row] = await db
     .select({
       name: users.name,
+      shareSlug: users.shareSlug,
       locationPausedUntil: userSettings.locationPausedUntil,
     })
     .from(users)
@@ -392,12 +393,18 @@ export async function buildReviewDemoShowcaseMarker(
     row.name,
   );
 
+  const { lookupKimitoPublicPages } = await import("../../../server/kimito-public-page.js");
+  const pages = await lookupKimitoPublicPages([username]);
+
   return {
     userId: showcaseUserId,
-    name: row.name,
+    // 見本には【デモ】を付ける（2026-12-23 りんくさん。本物の人と見分けられるように）
+    name: `【デモ】${row.name ?? "見本"}`,
     profileImage,
     username,
     followersCount,
+    shareSlug: row.shareSlug && /^[A-Za-z0-9]{1,16}$/.test(row.shareSlug) ? row.shareSlug : null,
+    kimitoProfileUrl: username ? pages.get(username.toLowerCase()) ?? null : null,
     lat: place.lat,
     lng: place.lng,
     place: shortPlaceLabel(place.municipality, place.prefecture),
