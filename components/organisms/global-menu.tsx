@@ -37,6 +37,8 @@ const TAB_SHORTCUTS = [
 const PRIMARY_ITEMS = [
   { icon: "groups", label: "みんなの居場所", path: "/(tabs)/nearby" },
   { icon: "groups", label: "訪問申告", path: "/visit" },
+  // 忘れ物さがし（app/lost.tsx、2026-12-23）
+  { icon: "search", label: "忘れ物さがし", path: "/lost" },
 ] as const;
 
 export function GlobalMenu({ isVisible, onClose }: GlobalMenuProps) {
