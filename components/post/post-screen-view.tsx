@@ -92,6 +92,8 @@ export type PostScreenViewProps = {
   pausedUntilLabel: string | null;
   unopened: EncounterItem[];
   emptyState: ReactNode;
+  /** まだ足あとが無い人向けの「現在地を登録してシェア」。画面の一番上に出す */
+  firstCheckinCard?: ReactNode;
   signalGrid: ReactNode;
   openModalVisible: boolean;
   openItem: EncounterItem | null;
@@ -130,6 +132,7 @@ export function PostScreenView(props: PostScreenViewProps) {
     pausedUntilLabel,
     unopened,
     emptyState,
+    firstCheckinCard = null,
     signalGrid,
     openModalVisible,
     openItem,
@@ -260,6 +263,7 @@ export function PostScreenView(props: PostScreenViewProps) {
         </View>
         {isAuthenticated ? (
           <ScrollView style={styles.desktopRightPane} showsVerticalScrollIndicator={false}>
+            {firstCheckinCard}
             {nearbyEntry}
             {mySignal ? (
               <HomeStatusLine
@@ -286,6 +290,7 @@ export function PostScreenView(props: PostScreenViewProps) {
         contentContainerStyle={[styles.mobileScrollContent, { paddingBottom: tabInset }]}
         showsVerticalScrollIndicator={false}
       >
+        {isAuthenticated ? firstCheckinCard : null}
         {isAuthenticated && mySignal ? (
           <HomeStatusLine
             checkedInToday={mySignal.checkedInToday}

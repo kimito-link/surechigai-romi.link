@@ -31,6 +31,10 @@ import { navigate } from "@/lib/navigation";
 import { useTabScrollToTop } from "@/hooks/use-tab-scroll-to-top";
 import { useScreenFocused } from "@/hooks/use-screen-focused";
 import { PostScreenView } from "@/components/post/post-screen-view";
+import {
+  FirstCheckinShareCard,
+  shouldShowFirstCheckinShare,
+} from "@/components/post/first-checkin-share-card";
 import { styles } from "@/components/post/post-screen-styles";
 import { color } from "@/theme/tokens";
 import { runAfterModalDismiss } from "@/lib/after-modal-dismiss";
@@ -242,7 +246,12 @@ export function PostAuthenticatedScreen() {
     />
   ) : null;
 
-  const emptyState = isAuthenticated && !isLoadingEncounters && unopened.length === 0 ? (
+  // まだ足あとが1件も無い人には、ホームの一番上で「現在地を登録してシェア」を出す。
+  // そのときは下の「まだ封筒は届いていません」（チェックイン画面へ）は出さない（同じ導線を2つ並べない）。
+  const showFirstCheckinShare = isAuthenticated && shouldShowFirstCheckinShare(trailPeek);
+  const firstCheckinCard = showFirstCheckinShare ? <FirstCheckinShareCard /> : null;
+
+  const emptyState = isAuthenticated && !showFirstCheckinShare && !isLoadingEncounters && unopened.length === 0 ? (
     <View style={styles.emptyCard} testID="inbox-empty-card">
       <View style={styles.emptyCardTitleRow}>
         <MaterialIcons name="mail-outline" size={22} color={color.textPrimary} />
@@ -288,6 +297,7 @@ export function PostAuthenticatedScreen() {
       pausedUntilLabel={pausedUntilLabel}
       unopened={unopened}
       emptyState={emptyState}
+      firstCheckinCard={firstCheckinCard}
       signalGrid={signalGrid}
       openModalVisible={openModalVisible}
       openItem={openItem}
