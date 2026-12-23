@@ -16,10 +16,21 @@
  * （Cloudflare 実測、12-10 の X の取得）。X は HTML の約 2〜3 秒後に画像を取りに来るので、
  * HTML を返した直後にこの関数の中で地図を描いて凍結しておく（warmFrozenMapCard）。
  * 画像の取得が先に着いても、同じ /api/og の URL なので CDN で描きかけに相乗りする。
+ *
+ * 2026-12-23:
+ * - なりすまし対策: URL の area・lat・lng だけで「〇〇にいるよ」のカードが描かれ凍結されていた。
+ *   場所は必ずその人の本物の足あと（DB）から取る（lib/ogp/verify-share-location.ts）。
+ * - 上の先回り描画は、send の後の await だったため Vercel に止められて走りきっていなかった
+ *   （本番実測: HTML の12秒後でも画像の1回目 2.7 秒＝描き直しと同じ）。waitUntil で最後まで走らせる。
  */
 import type { VercelRequest, VercelResponse } from "@vercel/node";
+import { waitUntil } from "@vercel/functions";
 import { getDb } from "../../server/db/connection.js";
-import { getShareInfoBySlug, getSharedFootprintAt } from "../../modules/encounter/db/queries.js";
+import {
+  findSharedFootprintNear,
+  getShareInfoBySlug,
+  getSharedFootprintAt,
+} from "../../modules/encounter/db/queries.js";
 import { compressPng } from "../../lib/ogp/render-share-card-image.js";
 import {
   frozenOgCardExists,
@@ -32,10 +43,14 @@ import {
 import {
   buildOgRedirectImageTarget,
   parseShareLocationFromQuery,
-  preferExplicitShareLocation,
   resolveShareDetailedPlace,
   type ShareLocationInfo,
 } from "../../lib/ogp/share-meta.js";
+import {
+  isVerifiedFrozenOgQuery,
+  resolveVerifiedShareLocation,
+  type FootprintLookups,
+} from "../../lib/ogp/verify-share-location.js";
 
 const APP_ORIGIN = "https://surechigai.kimito.link";
 
@@ -76,11 +91,41 @@ async function renderOgMap(ogUrl: string): Promise<RenderedMapCard | null> {
   }
 }
 
+/** /u/<slug> の足あとを DB から引く口（なりすまし対策の照合に使う） */
+function footprintLookups(
+  db: NonNullable<Awaited<ReturnType<typeof getDb>>>,
+  slug: string,
+): FootprintLookups {
+  return {
+    at: (recordedAt) => getSharedFootprintAt(db, slug, recordedAt),
+    near: (lat, lng, toleranceDeg) => findSharedFootprintNear(db, slug, lat, lng, toleranceDeg),
+  };
+}
+
+/** og の地図がこの人の本物の足あとか。DB に繋がらないときは false（描かない・凍結しない） */
+async function isOgQueryOfOwner(slug: string | undefined, ogUrl: string): Promise<boolean> {
+  if (!slug || !/^[A-Za-z0-9]{1,16}$/.test(slug)) return false;
+  try {
+    const db = await getDb();
+    if (!db) return false;
+    return await isVerifiedFrozenOgQuery(ogUrl, footprintLookups(db, slug).near);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * og:image の実体。凍結済みならそれを返し、無ければ /api/og を描いて JPEG にし、返してから凍結する。
  * 見た目は /api/og と同じ（CLAUDE.md ディレクティブ 0.7）。夜景（紺）に落ちた画像は凍結しない。
+ *
+ * 2026-12-23: og の地名・座標がその人の本物の足あとと一致するときだけ返す（なりすまし対策）。
+ * 照合（DB）と凍結の読み出し（Blob）は同時に走らせ、待ち時間を増やさない。
  */
-async function serveFrozenMapCard(req: VercelRequest, res: VercelResponse): Promise<void> {
+async function serveFrozenMapCard(
+  slug: string | undefined,
+  req: VercelRequest,
+  res: VercelResponse,
+): Promise<void> {
   const ogRaw = req.query.og;
   const ogUrl = ogUrlFromFrozenQuery(Array.isArray(ogRaw) ? ogRaw[0] : ogRaw);
   if (!ogUrl) {
@@ -89,7 +134,15 @@ async function serveFrozenMapCard(req: VercelRequest, res: VercelResponse): Prom
     return;
   }
   const path = frozenOgCardPath(ogUrl);
-  const frozen = await readFrozenOgCard(path);
+  const [verified, frozen] = await Promise.all([
+    isOgQueryOfOwner(slug, ogUrl),
+    readFrozenOgCard(path),
+  ]);
+  if (!verified) {
+    res.setHeader("Cache-Control", "public, max-age=60");
+    res.redirect(302, `${APP_ORIGIN}/og-default.png`);
+    return;
+  }
   if (frozen) {
     res.setHeader("Content-Type", "image/jpeg");
     res.setHeader("Cache-Control", FROZEN_CACHE);
@@ -120,8 +173,23 @@ async function serveFrozenMapCard(req: VercelRequest, res: VercelResponse): Prom
   res.setHeader("Content-Type", jpeg.contentType);
   res.setHeader("Cache-Control", FROZEN_CACHE);
   res.status(200).send(Buffer.from(jpeg.body));
-  // 返した後に凍結（失敗しても次回また描くだけ）
-  await writeFrozenOgCard(path, jpeg);
+  // 返した後に凍結（失敗しても次回また描くだけ）。waitUntil が無いと Vercel は返した時点で止める
+  runAfterResponse(writeFrozenOgCard(path, jpeg));
+}
+
+/**
+ * 返した後の仕事を最後まで走らせる（2026-12-23）。
+ * Vercel は応答を返した時点で関数を止めるため、以前の「send の後に await」は走りきっていなかった
+ * （本番実測: HTML の12秒後でも画像の1回目が描き直しと同じ 2.7 秒。Issue #210）。
+ * waitUntil が使えない環境（テスト・ローカル）では、そのまま待つ。
+ */
+function runAfterResponse(task: Promise<unknown>): void {
+  const safe = task.catch(() => undefined);
+  try {
+    waitUntil(safe);
+  } catch {
+    // waitUntil が使えなくても task は走っている
+  }
 }
 
 /**
@@ -143,7 +211,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const slug = Array.isArray(slugParam) ? slugParam[0] : slugParam;
 
   if (req.query.img != null) {
-    await serveFrozenMapCard(req, res);
+    await serveFrozenMapCard(slug, req, res);
     return;
   }
 
@@ -157,26 +225,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const db = await getDb();
       if (db) {
         const info = await getShareInfoBySlug(db, slug, undefined, { ogpContext: true });
-        let queryHint = parseShareLocationFromQuery(req.query);
-        // ポストした時の足あとを DB から引く（正確な座標・詳しい住所）。本人が消したものは出さない
-        let footprintHidden = false;
-        if (queryHint?.recordedAt) {
-          const fp = await getSharedFootprintAt(db, slug, queryHint.recordedAt);
-          if (fp.status === "found") {
-            queryHint = {
-              area: fp.area,
-              prefecture: fp.prefecture,
-              address: fp.address,
-              lat: fp.lat,
-              lng: fp.lng,
-              hasLocation: true,
-              zoom: queryHint.zoom,
-              recordedAt: fp.recordedAt,
-            };
-          } else if (fp.status === "hidden") {
-            footprintHidden = true;
-          }
-        }
+        const queryHint = parseShareLocationFromQuery(req.query);
         const infoLocation: ShareLocationInfo | null = info
           ? {
               area: info.area,
@@ -189,9 +238,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               recordedAt: info.recordedAt,
             }
           : null;
-        resolvedLocation = footprintHidden
-          ? infoLocation
-          : preferExplicitShareLocation(infoLocation, queryHint);
+        // ポストした時の足あとを DB から引く（正確な座標・詳しい住所）。本人が消したものは出さない。
+        // URL の地名・座標はそのまま使わない（2026-12-23 なりすまし対策、lib/ogp/verify-share-location.ts）
+        resolvedLocation = await resolveVerifiedShareLocation({
+          info: infoLocation,
+          queryHint,
+          lookups: footprintLookups(db, slug),
+        });
 
         if (info || resolvedLocation) {
           const who = info?.username ? `@${info.username}` : info?.name ?? "この人";
@@ -278,6 +331,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   // X は HTML の 2〜3 秒後に画像を取りに来る。その前に描き始めて、初回の取得を待たせない
   if (hasMapImage && ogMapUrl) {
-    await warmFrozenMapCard(ogMapUrl).catch(() => undefined);
+    runAfterResponse(warmFrozenMapCard(ogMapUrl));
   }
 }
