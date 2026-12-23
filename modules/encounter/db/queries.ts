@@ -19,6 +19,7 @@ import {
   userSettings,
   users,
   twitterUserCache,
+  twitterFollowStatus,
 } from "../../../drizzle/schema/index.js";
 import { H3_RES_5, H3_RES_7, kRing, toGrid, toH3Cell, toH3ParentCell } from "../core/geo.js";
 import type { NearbyCandidate, TimeshiftCandidate } from "../core/matching.js";
@@ -54,6 +55,19 @@ import { resolveListProfileImage } from "../../../lib/profile-image.js";
 import type { ClerkTwitterProfile } from "../../../lib/clerk-twitter-profile.js";
 
 /** Clerk の X プロフィールを twitter_user_cache 行と同じ形にそろえる（フォロワー数は持たない） */
+/** キャッシュにも Clerk にも無いが、本人の X ログイン記録に @ID が残っている人 */
+function followInfoAsCache(info: TwitterFollowInfo | undefined) {
+  const handle = normalizeTwitterUsername(info?.twitterUsername);
+  if (!handle) return undefined;
+  return {
+    twitterUsername: handle,
+    twitterId: info?.twitterId ?? null,
+    displayName: null as string | null,
+    profileImage: null as string | null,
+    followersCount: null as number | null,
+  };
+}
+
 function clerkProfileAsCache(profile: ClerkTwitterProfile | undefined) {
   if (!profile) return undefined;
   return {
@@ -65,8 +79,6 @@ function clerkProfileAsCache(profile: ClerkTwitterProfile | undefined) {
   };
 }
 
-/** encounter 経路では follow 情報を使わない（X API を増やさないため）。毎回生成しないよう固定。 */
-const EMPTY_FOLLOW_MAP: Map<number, TwitterFollowInfo> = new Map();
 import { hasAmbiguousShareSlugChars, randomShareSlug } from "../../../lib/share-slug.js";
 
 type DB = PostgresJsDatabase<typeof schema>;
@@ -840,20 +852,44 @@ export async function getMyEncounters(
   //
   // クエリは1本に保つこと。__tests__/get-my-encounters-contract.test.ts が
   // 「twitter_user_cache は1回だけ発行」という契約を固定している。
+  // X でログインしたことがある人は twitter_follow_status に本人の X ID・@ID が残っている
+  // （DB を引くだけで X API は呼ばない）。都道府県クリエイター一覧はこれで引き当てているのに、
+  // すれ違い一覧は空 Map を渡していて、表示名を X で変えた人・Apple 名で登録した人が
+  // 頭文字アイコン・@ID 無し・X に飛べない状態になっていた（2026-12-23 りんくさんの報告）。
+  const followRows = await db
+    .select({
+      userId: twitterFollowStatus.userId,
+      twitterUsername: twitterFollowStatus.twitterUsername,
+      twitterId: twitterFollowStatus.twitterId,
+    })
+    .from(twitterFollowStatus)
+    .where(inArray(twitterFollowStatus.userId, visiblePartnerIds));
+  const followByUserId = new Map<number, TwitterFollowInfo>();
+  for (const r of followRows ?? []) {
+    if (followByUserId.has(r.userId)) continue;
+    followByUserId.set(r.userId, { twitterUsername: r.twitterUsername, twitterId: r.twitterId });
+  }
+
   const cacheDisplayNames = [
     ...new Set(visiblePartners.map((p) => p.name).filter((n): n is string => !!n)),
   ];
   const cacheHandleCandidates = [
     ...new Set(
       visiblePartners
-        .map((p) => normalizeTwitterUsername(p.name))
+        .flatMap((p) => [
+          normalizeTwitterUsername(p.name),
+          normalizeTwitterUsername(followByUserId.get(p.id)?.twitterUsername),
+        ])
         .filter((n): n is string => !!n),
     ),
   ];
   const cacheTwitterIds = [
     ...new Set(
       visiblePartners
-        .map((p) => extractTwitterIdFromOpenId(p.openId))
+        .flatMap((p) => [
+          extractTwitterIdFromOpenId(p.openId),
+          followByUserId.get(p.id)?.twitterId ?? null,
+        ])
         .filter((id): id is string => !!id),
     ),
   ];
@@ -906,10 +942,12 @@ export async function getMyEncounters(
       (p) =>
         !resolveTwitterCacheForUser(
           { id: p.id, openId: p.openId, name: p.name },
-          EMPTY_FOLLOW_MAP,
+          followByUserId,
           cacheByTwitterId,
           cacheByUsername,
-        ) && !(p.name && cacheByDisplayName.get(p.name)),
+        ) &&
+        !(p.name && cacheByDisplayName.get(p.name)) &&
+        !normalizeTwitterUsername(followByUserId.get(p.id)?.twitterUsername),
     )
     .map((p) => p.openId);
   let clerkProfiles = new Map<string, ClerkTwitterProfile>();
@@ -972,15 +1010,17 @@ export async function getMyEncounters(
     // 多段解決（twitterUsername ヒント → openId の twitterId → 表示名がハンドル形式なら採用）に
     // 委譲する。followByUserId は encounter 経路では使わないので空 Map を渡す（X API を増やさない）。
     // 最後に displayName 一致のキャッシュで補う。
+    const followInfo = followByUserId.get(partner.id);
     const cachedTwitter =
       resolveTwitterCacheForUser(
         { id: partner.id, openId: partner.openId, name: partner.name },
-        EMPTY_FOLLOW_MAP,
+        followByUserId,
         cacheByTwitterId,
         cacheByUsername,
       ) ??
       (partner.name ? cacheByDisplayName.get(partner.name) : undefined) ??
-      clerkProfileAsCache(clerkProfiles.get(partner.openId));
+      clerkProfileAsCache(clerkProfiles.get(partner.openId)) ??
+      followInfoAsCache(followInfo);
 
     // ハンドルはキャッシュ由来の検証済みの値だけを使う。
     // partner.name（表示名）へフォールバックしてはいけない ← それが今回の不具合の本体。
@@ -1015,10 +1055,14 @@ export async function getMyEncounters(
         : null,
       // followersCount は他人については表示しない方針だが、キャッシュにあれば返す。
       // 0 は「未取得」と区別できないので null にする（syncClerkTwitterProfileToDb は 0 で INSERT する）。
-      partnerFollowersCount:
-        typeof cachedTwitter?.followersCount === "number" && cachedTwitter.followersCount > 0
-          ? cachedTwitter.followersCount
-          : null,
+      partnerFollowersCount: (() => {
+        // Clerk / ログイン記録で @ID が分かった人も、キャッシュに同じ @ID があればフォロワー数を使う
+        const fromCache = resolvedHandle
+          ? cacheByUsername.get(resolvedHandle.toLowerCase())?.followersCount
+          : undefined;
+        const n = cachedTwitter?.followersCount ?? fromCache;
+        return typeof n === "number" && n > 0 ? n : null;
+      })(),
     });
   }
 
