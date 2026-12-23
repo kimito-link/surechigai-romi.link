@@ -168,7 +168,12 @@ export default function CheckinAuthenticatedScreen() {
     isAuthenticated && (state === "success" || state === "zero"),
   );
   const [isSharing, setIsSharing] = useState(false);
-  const handleShareLocation = useCallback(async (target: ShareTarget = "x", kind: ShareKind = "here", roadKind?: RoadReportKind) => {
+  // ホームの「現在地を登録してシェア」（初めての人向け）から来たときは、
+  // いつもの「〇〇にいるよ」の代わりに「すれ違い通信参加したよ！」で下書きを開く。
+  // 画像・リンクは同じ地図カード（CLAUDE.md 0.7）。次のチェックインからは通常に戻す。
+  const [joinMode, setJoinMode] = useState(false);
+  const handleShareLocation = useCallback(async (target: ShareTarget = "x", requestedKind: ShareKind = "here", roadKind?: RoadReportKind) => {
+    const kind: ShareKind = joinMode && requestedKind === "here" ? "join" : requestedKind;
     // 連打ガード: 前回のシェアが飛んでいる間に再タップされると、空タブが増える上に
     // 共有リンク発行が重なって 429 を誘発する（連続シェアで固まる報告の一因）。
     if (shareInFlightRef.current) return;
@@ -207,7 +212,7 @@ export default function CheckinAuthenticatedScreen() {
       shareInFlightRef.current = false;
       setIsSharing(false);
     }
-  }, [takeShareCard, showError, checkinMunicipality, checkinPrefecture]);
+  }, [takeShareCard, showError, checkinMunicipality, checkinPrefecture, joinMode]);
 
   // 道の状況（渋滞・通行止めなど）。地図への記録と X の下書きを同時に始める。
   // ★X のポップアップはタップと同じ同期処理で開く必要があるので、記録の完了は待たない
@@ -757,15 +762,39 @@ export default function CheckinAuthenticatedScreen() {
   // 他のタブの浮きボタン（components/tabs/checkin-fab.tsx）から来たら、そのまま測位を始める。
   // `start` は押すたびに変わる値なので、同じ値を2回処理しない。確認待ち(adjust)や測位中は
   // 勝手に保存しない（画面を見せるだけ）。
-  const { start: startParam } = useLocalSearchParams<{ start?: string }>();
+  // `join=1` はホームの「現在地を登録してシェア」（まだ足あとが無い人向け）から。
+  const { start: startParam, join: joinParam } = useLocalSearchParams<{ start?: string; join?: string }>();
   const handledStartRef = useRef<string | null>(null);
+  const joinAutoSharedRef = useRef(false);
   useEffect(() => {
     if (!startParam || handledStartRef.current === startParam) return;
     handledStartRef.current = startParam;
-    router.setParams({ start: undefined } as never);
+    const isJoin = joinParam === "1";
+    router.setParams({ start: undefined, join: undefined } as never);
     if (state === "loading" || state === "adjust") return;
+    setJoinMode(isJoin);
+    joinAutoSharedRef.current = false;
     void handleCheckin();
-  }, [startParam, state, handleCheckin]);
+  }, [startParam, joinParam, state, handleCheckin]);
+
+  // 初めての人は、記録できたらそのまま X の下書きを開く（押した1回で登録→シェアまで）。
+  // ★アプリ（iOS/Android）だけ。Web は非同期のあとにタブを開くとポップアップで塞がれるので、
+  //   完了画面の「参加をXでシェア」ボタンを押してもらう。
+  // ★記録は本人がボタンを押したときだけ（iOS 審査の「手動チェックインのみ」を守る）。
+  useEffect(() => {
+    if (!joinMode || joinAutoSharedRef.current) return;
+    if (state !== "success" && state !== "zero") return;
+    if (Platform.OS === "web") return;
+    joinAutoSharedRef.current = true;
+    void handleShareLocation("x", "join");
+  }, [joinMode, state, handleShareLocation]);
+
+  /** 完了画面の「もう一度チェックイン」: 2回目以降はいつもの「〇〇にいるよ」に戻す */
+  //  （エラー後の「もう一度」は初回のまま。記録できてからの再チェックインだけ戻す）
+  const handleRecheck = useCallback(() => {
+    if (state === "success" || state === "zero") setJoinMode(false);
+    void handleCheckin();
+  }, [state, handleCheckin]);
 
   /** 保存前プレビューで「もう一度測る」: adjust のまま再測位する（idle を経由しない） */
   const handleRetryLocation = useCallback(() => {
@@ -1069,8 +1098,9 @@ export default function CheckinAuthenticatedScreen() {
       getButtonIcon={getButtonIcon}
       handleMapPinAdjust={handleMapPinAdjust}
       handleRetryLocation={handleRetryLocation}
-      handleCheckin={handleCheckin}
+      handleCheckin={handleRecheck}
       handleShareLocation={handleShareLocation}
+      isJoinShare={joinMode}
       handleShareFood={() => void handleShareLocation("x", "food")}
       handleShareRoad={handleShareRoad}
       reportedRoadKind={reportedRoadKind}
