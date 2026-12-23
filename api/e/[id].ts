@@ -10,7 +10,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { getDb } from "../../server/db/connection.js";
 import { getEventById } from "../../modules/event/db/queries.js";
-import { extractVenueCoordinates, formatEventWhenJst } from "../../modules/event/core/event-day.js";
+import { eventDescriptionForDisplay, extractVenueCoordinates, formatEventWhenJst } from "../../modules/event/core/event-day.js";
 import { buildOgRedirectImageTarget } from "../../lib/ogp/share-meta.js";
 
 const APP_ORIGIN = "https://surechigai.kimito.link";
@@ -48,7 +48,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const isPublic = ev.visibility === "public";
         const venue = isPublic ? ev.venueName : null;
         title = `${ev.title}｜${SITE}`;
-        description = [when, venue].filter(Boolean).join(" ・ ") + " ・ 当日の会場はこのページで。";
+        // 説明文（「非公式の案内です」などの断り書きを含む）を先頭に出す。座標の行は外す
+        const note = eventDescriptionForDisplay(ev.description).replace(/\n/g, " ");
+        description = [[when, venue].filter(Boolean).join(" ・ "), note].filter(Boolean).join(" ／ ").slice(0, 280);
         const coords = isPublic ? extractVenueCoordinates(ev.description) : null;
         if (coords) {
           ogImage = buildOgRedirectImageTarget({

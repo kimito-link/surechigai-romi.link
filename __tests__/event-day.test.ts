@@ -97,3 +97,38 @@ describe("isEventLiveAt（登録した開始・終了で自動的にライブ／
     expect(canJoinNow(c109, new Date("2026-12-28T00:00:00Z"))).toBe(false);
   });
 });
+
+describe("eventDescriptionForDisplay（当日ページに断り書きを出す）", () => {
+  it("座標と地図URLの行を外し、非公式の断り書きは残す", async () => {
+    const { eventDescriptionForDisplay } = await import("../modules/event/core/event-day");
+    const out = eventDescriptionForDisplay(
+      [
+        "コミックマーケット109 の会場です。",
+        "すれ違ひ通信が載せている非公式の案内です。コミックマーケット準備会とは関係ありません。",
+        "座標: 35.630508, 139.792313",
+        "https://www.google.com/maps/@35.63,139.79,17z",
+      ].join("\n"),
+    );
+    expect(out).toContain("非公式の案内です");
+    expect(out).not.toContain("35.630508");
+    expect(out).not.toContain("google.com/maps");
+  });
+
+  it("空なら空文字", async () => {
+    const { eventDescriptionForDisplay } = await import("../modules/event/core/event-day");
+    expect(eventDescriptionForDisplay(null)).toBe("");
+  });
+});
+
+describe("当日ページは「公式」を名乗らない", () => {
+  it("画面とメタ HTML の表示文字列に「公式」が無い（コメントは除く）", async () => {
+    const fs = await import("node:fs");
+    for (const f of ["app/e/[id].tsx", "api/e/[id].ts"]) {
+      const code = fs
+        .readFileSync(f, "utf8")
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/^\s*\/\/.*$/gm, "");
+      expect(code.replace(/非公式/g, "")).not.toMatch(/公式/);
+    }
+  });
+});
