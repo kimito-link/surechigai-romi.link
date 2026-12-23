@@ -5,7 +5,7 @@
  * DBクライアントを引数で受け取る（encounter モジュールと同じ規約）。
  */
 
-import { and, eq, gte, gt, lt, lte, desc, asc, sql, isNull, or, inArray } from "drizzle-orm";
+import { and, eq, gte, gt, lte, desc, asc, sql, isNull, or, inArray } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import * as schema from "../../../drizzle/schema/index.js";
 import { events } from "../../../drizzle/schema/index.js";
