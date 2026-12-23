@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
     minHeight: 32,
     paddingTop: 6,
     borderTopWidth: 1,
-    borderTopColor: "rgba(0,0,0,0.06)",
+    borderTopColor: "#0000000F",
   },
   trailRowPressed: {
     opacity: 0.7,
