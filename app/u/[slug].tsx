@@ -8,15 +8,17 @@ import { useLocalSearchParams } from "expo-router";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { ScreenContainer } from "@/components/organisms/screen-container";
 import { BrandLoadingScreen } from "@/components/atoms/brand-loading-screen";
-import { PublicShareHeader } from "@/components/organisms/public-share-header";
 import { LazyWebTrailMap } from "@/lib/lazy-heavy-components";
 import { CreatorAvatar } from "@/components/molecules/creator-avatar";
 import { InlineLoginPrompt } from "@/components/molecules/inline-login-prompt";
 import { AppDownloadCta } from "@/components/molecules/app-download-cta";
 import { trpc } from "@/lib/trpc";
 import { useTrpcReady } from "@/lib/trpc-ready-context";
+import { useAuth } from "@/hooks/use-auth";
 import { hasClerkSessionInStorage } from "@/lib/has-clerk-session";
-import { navigateBack, navigateReplace } from "@/lib/navigation";
+import { navigateReplace } from "@/lib/navigation";
+import { HeaderBackButton } from "@/components/molecules/header-back-button";
+import { goBackOrHome } from "@/components/molecules/native-subpage-bar";
 import { openTwitterProfile } from "@/lib/navigation/external-links";
 import {
   featureShareLocationFirst,
@@ -50,7 +52,7 @@ export default function ShareLocationScreen() {
   useReleaseBootWhen(trpcReady);
   if (!trpcReady) {
     return (
-      <ScreenContainer containerClassName="bg-background" showFooter={false}>
+      <ScreenContainer containerClassName="bg-background" nativeTitle="軌跡">
         <BrandLoadingScreen />
       </ScreenContainer>
     );
@@ -127,13 +129,18 @@ function ShareLocationScreenInner() {
   }>();
   const { slug: slugParam } = params;
   const slug = typeof slugParam === "string" ? slugParam : slugParam?.[0] ?? "";
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  // ★2026-12-23: 以前は Web の localStorage だけを見ていたため、iOS/Android アプリでは
+  //   ログイン済みでも常に「未ログイン」扱いになり、「はじめる／新規登録」が出ていた（実機）。
+  //   アプリ全体のログイン状態(useAuth)を正とし、Web は Clerk 読み込み前でもちらつかないよう保存済みセッションも見る。
+  const { isAuthenticated: authSignedIn } = useAuth();
+  const [storedSession, setStoredSession] = useState(false);
+  const isAuthenticated = authSignedIn || storedSession;
   // X を開けなかったことをユーザーに伝えるため（無言 false にしない）
   const [xLinkFailed, setXLinkFailed] = useState(false);
 
   useEffect(() => {
     if (Platform.OS === "web") {
-      setIsAuthenticated(hasClerkSessionInStorage());
+      setStoredSession(hasClerkSessionInStorage());
     }
   }, []);
 
@@ -205,19 +212,15 @@ function ShareLocationScreenInner() {
   return (
     <ScreenContainer
       containerClassName="bg-background"
-      showFooter={false}
-      headerSlot={
-        <PublicShareHeader
-          title="軌跡"
-          showLoginButton={!isAuthenticated}
-          returnTo={`/u/${slug}`}
-          leftElement={
-            <Pressable onPress={() => navigateBack()} style={{ padding: 4 }}>
-              <MaterialIcons name="arrow-back" size={24} color={palette.kimitoBlue} />
-            </Pressable>
-          }
-        />
-      }
+      /* ★2026-12-23: 他の画面と同じヘッダー（戻る・ロゴ・アカウント・メニュー）と下のタブを出す。
+         以前は軽量の PublicShareHeader だけで、メニューもタブも無く行き止まりだった。 */
+      headerProps={{
+        title: "軌跡",
+        // 狭い画面で「軌跡」が版番号とログインボタンに押されて「軌」だけになったので、画面名だけの細いヘッダーにする
+        variant: "compact",
+        showLoginButton: !isAuthenticated,
+        leftElement: <HeaderBackButton onPress={goBackOrHome} />,
+      }}
     >
       {trailQuery.isLoading && <BrandLoadingScreen message="軌跡を読み込み中…" />}
 

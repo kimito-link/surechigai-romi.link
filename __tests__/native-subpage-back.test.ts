@@ -11,10 +11,24 @@ import { resolve } from "node:path";
 const read = (rel: string) => readFileSync(resolve(__dirname, "..", rel), "utf8");
 
 describe("ネイティブのタブ外画面の戻るボタン", () => {
-  it("ScreenContainer がネイティブで戻る帯を出す", () => {
+  it("ScreenContainer がネイティブのタブ外画面にもヘッダー（戻る・メニュー）と下のタブを出す", () => {
+    // ★2026-12-23: 相手の軌跡 /u/ でヘッダー・タブ・メニューが無かった（りんくさん実機）
     const src = read("components/organisms/screen-container.tsx");
-    expect(src).toContain("<NativeSubpageBar");
     expect(src).toMatch(/Platform\.OS !== "web" && !withChrome && !inTabs/);
+    expect(src).toContain("<HeaderBackButton onPress={goBackOrHome}");
+    expect(src).toMatch(/showNativeChrome \? <WebFixedTabBar \/>/);
+    expect(read("components/organisms/web-fixed-tab-bar.tsx")).not.toContain('if (Platform.OS !== "web") return null');
+  });
+
+  it("相手の軌跡 /u/ はアプリのログイン状態を見る（Web の保存だけで判定しない）", () => {
+    const src = read("app/u/[slug].tsx");
+    expect(src).toContain("useAuth()");
+    expect(src).not.toContain("showFooter={false}");
+    expect(read("components/molecules/inline-login-prompt.tsx")).toContain("if (isAuthenticated) return null");
+  });
+
+  it("ネイティブのログイン画面に戻る帯がある", () => {
+    expect(read("components/auth/auth-page-shell.tsx")).toContain("<NativeSubpageBar");
   });
 
   it.each([

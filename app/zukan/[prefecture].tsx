@@ -128,6 +128,7 @@ function PrefectureCreatorsScreenInner() {
     <ScreenContainer
       containerClassName="bg-background"
       headerProps={{ showLoginButton: !isAuthenticated }}
+      nativeTitle={prefName}
     >
       {!isAuthenticated ? (
         <View style={styles.loginPromptWrap}>
