@@ -62,9 +62,36 @@ export function formatEventWhenJst(startAt: Date | string, endAt: Date | string 
   return sameDay ? `${head}〜${e.hh}:${e.mm}` : `${head}〜${e.m}/${e.day}(${e.wd}) ${e.hh}:${e.mm}`;
 }
 
+type LiveJudgeable = {
+  status: string;
+  startAt?: Date | string | null;
+  endAt?: Date | string | null;
+};
+
+function toMs(v: Date | string | null | undefined): number | null {
+  if (v == null) return null;
+  const t = new Date(v).getTime();
+  return Number.isNaN(t) ? null : t;
+}
+
+/**
+ * いまライブ中か。終了時刻を過ぎていれば常に false。
+ * status=live（主催が手でライブにした）か、status=upcoming で開始時刻を過ぎていればライブ（2026-12-23）。
+ * ★サーバーの listLivePublic（modules/event/db/queries.ts）と同じ判定。片方だけ直さないこと。
+ */
+export function isEventLiveAt(event: LiveJudgeable, now: Date = new Date()): boolean {
+  const n = now.getTime();
+  const end = toMs(event.endAt);
+  if (end != null && end <= n) return false;
+  if (event.status === "live") return true;
+  if (event.status !== "upcoming") return false;
+  const start = toMs(event.startAt);
+  return start != null && start <= n;
+}
+
 /** 「いまここにいる」を押せるか。ライブ中だけ（予定の段階で会場にいるとは言えない）。 */
-export function canJoinNow(event: { status: string }): boolean {
-  return event.status === "live";
+export function canJoinNow(event: LiveJudgeable, now: Date = new Date()): boolean {
+  return isEventLiveAt(event, now);
 }
 
 /**
