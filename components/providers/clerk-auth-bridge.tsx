@@ -223,6 +223,18 @@ function buildUserFromClerk(clerkUser: any): Auth.User | null {
   };
 }
 
+/**
+ * ログアウト・アカウント切り替えのとき、前の人の React Query キャッシュを端末の保存からも消す（2026-12-23）。
+ * メモリ上のキャッシュは lib/query-cache-owner-guard.tsx が持ち主の変化を見て捨てる。
+ */
+async function removePersistedQueryCache(): Promise<void> {
+  try {
+    await asyncStoragePersister.removeClient();
+  } catch (err) {
+    console.warn("[Auth] query cache remove failed:", err);
+  }
+}
+
 export function ClerkAuthBridge({ children }: { children: ReactNode }) {
   const { user: clerkUser, isLoaded: clerkIsLoaded } = useUser();
   const { signOut, getToken } = useClerkAuth();
@@ -252,8 +264,7 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
             await Auth.removeSessionToken();
             await Auth.clearUserInfo();
             await clearAllTokenData();
-            // 前の人のキャッシュを端末の保存からも消す（メモリ上は QueryCacheOwnerGuard が捨てる。2026-12-23）
-            await asyncStoragePersister.removeClient();
+            await removePersistedQueryCache();
           } catch (signOutErr) {
             console.warn(
               "[Auth] signOut before account switch failed:",
@@ -400,12 +411,7 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
       await Auth.removeSessionToken();
       await Auth.clearUserInfo();
       await clearAllTokenData();
-      // 前の人のキャッシュを端末の保存からも消す（メモリ上は QueryCacheOwnerGuard が捨てる。2026-12-23）
-      try {
-        await asyncStoragePersister.removeClient();
-      } catch (err) {
-        console.warn("[Auth] query cache remove failed:", err);
-      }
+      await removePersistedQueryCache();
     }
   }, [signOut]);
 
