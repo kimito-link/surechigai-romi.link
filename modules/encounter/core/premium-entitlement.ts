@@ -74,3 +74,33 @@ export function parseRcAppUserId(rcAppUserId: string): number | null {
   const id = Number(m[1]);
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
+
+/** 権利を受け取った画面の機種 */
+export type RequestPlatform = "web" | "ios" | "android";
+
+/**
+ * 権利がストア（App Store / Google Play）のアプリ内課金で買われたものか。
+ * webhook は RevenueCat の event.store を小文字で入れる（app_store / play_store / mac_app_store）。
+ */
+export function isStorePurchase(platform: string | null | undefined): boolean {
+  if (!platform) return false;
+  return ["app_store", "play_store", "mac_app_store", "ios", "android"].includes(platform.toLowerCase());
+}
+
+/**
+ * その機種でプレミアムの効果を効かせてよいか（docs/ENTITLEMENTS.md）。
+ *
+ * - Web: 有効な権利なら効かせる
+ * - iOS / Android アプリ: ストアのアプリ内課金で買った権利だけ効かせる。
+ *   アプリ外（Web 決済など）で買った効果をアプリで効かせると、同じ商品をアプリ内課金で売っていない限り
+ *   App Review 3.1.3(b)・Google Play の規約に触れうるため。機種が分からない古いアプリもアプリ扱いに倒す。
+ */
+export function isPremiumEffectiveOn(
+  entitlement: (PremiumEntitlementLike & { platform?: string | null }) | null | undefined,
+  requestPlatform: RequestPlatform | null | undefined,
+  now: Date = new Date(),
+): boolean {
+  if (!isPremiumActive(entitlement, now)) return false;
+  if (requestPlatform === "web") return true;
+  return isStorePurchase(entitlement?.platform);
+}

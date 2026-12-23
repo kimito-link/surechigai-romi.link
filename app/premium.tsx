@@ -11,9 +11,11 @@
  *
  * ★価格・解約・自動更新の説明は平文で書く（法的ラベルに詩を混ぜない原則）。
  *
- * ★購入処理はネイティブのみ。Web は「アプリから購入してください」の案内に留める。
- *   Guideline 3.1.1 によりデジタル機能のアンロックは IAP 必須で、
- *   Web で外部決済に誘導すると反ステアリング規約に触れるため。
+ * ★購入処理はネイティブのみ（App Store / Google Play のアプリ内課金。RevenueCat 経由）。
+ *   Web では決済しない。Guideline 3.1.1 によりデジタル機能のアンロックは IAP 必須で、
+ *   アプリから Web の決済へ誘導すると反ステアリング規約に触れるため。
+ *   アプリ内課金はビルド時の EXPO_PUBLIC_IAP_ENABLED=1 と RevenueCat の公開キーがそろうまで
+ *   出さない（lib/purchases/config.ts）。そろっていないアプリではこの画面ごと出さない。
  *
  * ★このファイルに Clerk の React フック（useUser 等）を import しないこと。
  *   ClerkProvider は app/_layout.tsx で動的 import される設計のため、
@@ -29,6 +31,9 @@ import Head from "expo-router/head";
 import { useAuth } from "@/hooks/use-auth";
 import { useLoginGuide } from "@/hooks/use-login-guide";
 import { FREE_FOREVER_FEATURES, splitPremiumFeatures, useIsPremium } from "@/lib/premium-features";
+import { isIapLaunched, readPurchaseEnv } from "@/lib/purchases/config";
+import { isNativePurchaseEnabled } from "@/lib/purchases/store";
+import { NativePurchasePanel } from "@/components/premium/native-purchase-panel";
 import { useTrpcReady } from "@/lib/trpc-ready-context";
 import { trackFunnel } from "@/lib/funnel-track";
 import { color } from "@/theme/tokens";
@@ -41,12 +46,6 @@ const MANAGE_SUBSCRIPTION_URL = Platform.select({
   default: "https://support.apple.com/ja-jp/HT202039",
 }) as string;
 
-/**
- * 購入導線を有効にするか。
- * RevenueCat SDK とストア商品の登録が済むまでは false（導線だけ用意して押させない）。
- * 設計 E-2 の順序どおり、SDK 導入後に true にする。
- */
-const PURCHASE_AVAILABLE = false;
 
 function Bullet({
   label,
@@ -147,11 +146,12 @@ function PremiumStatusCard() {
 }
 
 export default function PremiumScreen() {
-  // ★iOS では出さない（2026-11-21 build 556 却下 2.1(b)/3.1.2(c)）。導線はマイページで隠しているが、
-  //   ディープリンク等で直に開かれても IAP 未提出の課金画面を見せないようマイページへ戻す。
-  // ★Android も出さない（2026-12-05 課金会議）。Web(Stripe) で売り始めると、Android アプリに
-  //   「まもなく」と出しつつ Web では買える食い違いになり、Play の外部購入誘導の規約にも触れうるため。
-  if (Platform.OS !== "web") return <Redirect href={"/(tabs)/mypage" as Href} />;
+  // ★アプリ内課金が有効なビルドでなければ、iOS / Android では出さない
+  //   （2026-11-21 build 556 却下 2.1(b)/3.1.2(c): IAP 未提出なのに課金画面が見えた）。
+  //   導線はマイページで隠しているが、ディープリンク等で直に開かれてもマイページへ戻す。
+  if (Platform.OS !== "web" && !isNativePurchaseEnabled()) {
+    return <Redirect href={"/(tabs)/mypage" as Href} />;
+  }
   return <PremiumScreenBody />;
 }
 
@@ -160,16 +160,9 @@ function PremiumScreenBody() {
   /* ★login() を直に呼ばない（Guideline 4.8）。理由は photo-import-screen.tsx と同じ。 */
   const openLoginGuide = useLoginGuide();
   const trpcReady = useTrpcReady();
-  // 購入ボタンの活性判定に使う。状態カードを出せないときは常に false（フェイルクローズ）
-  const isPremium = false;
 
   const openManage = useCallback(() => {
     void Linking.openURL(MANAGE_SUBSCRIPTION_URL);
-  }, []);
-
-  /** 購入・復元。SDK 導入までは押せないので中身は空。 */
-  const onPurchase = useCallback(() => {
-    // RevenueCat 導入時にここで Purchases.purchasePackage / restorePurchases を呼ぶ。
   }, []);
 
   // 課金ファネル: どの入口から来たか（/premium?entry=mypage_tile 等）。未知の値はサーバーが捨てる
@@ -179,13 +172,8 @@ function PremiumScreenBody() {
     trackFunnel("paywall_view", funnelEntry);
   }, [funnelEntry]);
 
-  /** 申し込みボタン。復元ボタンとは分けて「購入を始めた」だけを数える */
-  const onStartPurchase = useCallback(() => {
-    trackFunnel("checkout_start", funnelEntry);
-    onPurchase();
-  }, [funnelEntry, onPurchase]);
-
-  const showNativePurchase = Platform.OS !== "web" && isAuthenticated;
+  // Web の案内文。アプリ内課金の販売を始めたら「アプリから」、それまでは「受付前」
+  const iapLaunched = isIapLaunched(readPurchaseEnv());
   const premiumFeatures = splitPremiumFeatures();
 
   return (
@@ -272,8 +260,7 @@ function PremiumScreenBody() {
             月額の自動更新サブスクリプションです。価格はご利用のストアに表示される金額が正となります。
           </Text>
 
-          {/* Web では申し込みを受け付けない（docs/ENTITLEMENTS.md）。ログインの有無にかかわらず案内だけ出す。
-              以前はゲストに「ログインして続ける」を出していたが、ログインしても申し込めなかった */}
+          {/* Web では申し込みを受け付けない（docs/ENTITLEMENTS.md）。ログインの有無にかかわらず案内だけ出す */}
           {Platform.OS === "web" ? (
             <View
               style={{
@@ -283,8 +270,9 @@ function PremiumScreenBody() {
               }}
             >
               <Text style={{ fontSize: 14, lineHeight: 21, color: color.textSecondary }}>
-                お申し込みの受付は、まだ始まっていません。
-                受付が始まるまで、料金がかかることはありません。
+                {iapLaunched
+                  ? "お申し込みは iPhone / Android のアプリからお願いします。アプリで申し込んだプレミアムは、同じアカウントでログインしたこのブラウザ版でも使えます。"
+                  : "お申し込みの受付は、まだ始まっていません。受付が始まるまで、料金がかかることはありません。"}
               </Text>
             </View>
           ) : isAuthReady && !isAuthenticated ? (
@@ -304,43 +292,12 @@ function PremiumScreenBody() {
                 ログインして続ける
               </Text>
             </Pressable>
+          ) : isAuthReady && isAuthenticated && trpcReady ? (
+            // 申し込みと購入の復元（Apple 必須）。tRPC を呼ぶので準備が済んでからマウントする
+            <NativePurchasePanel funnelEntry={funnelEntry} />
           ) : (
-            <Pressable
-              onPress={onStartPurchase}
-              disabled={!PURCHASE_AVAILABLE || isPremium}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: !PURCHASE_AVAILABLE || isPremium }}
-              style={{
-                minHeight: 48,
-                borderRadius: 14,
-                backgroundColor:
-                  !PURCHASE_AVAILABLE || isPremium ? color.textDisabled : color.accentPrimary,
-                alignItems: "center",
-                justifyContent: "center",
-                paddingHorizontal: 16,
-              }}
-            >
-              <Text style={{ color: color.textOnAccent, fontSize: 16, fontWeight: "800" }}>
-                {isPremium
-                  ? "ご利用中です"
-                  : PURCHASE_AVAILABLE
-                    ? "プレミアムに申し込む"
-                    : "まもなくご利用いただけます"}
-              </Text>
-            </Pressable>
+            <ActivityIndicator color={color.accentPrimary} />
           )}
-
-          {/* 購入の復元（Apple 必須）。ネイティブのみ */}
-          {showNativePurchase ? (
-            <Pressable
-              onPress={onPurchase}
-              disabled={!PURCHASE_AVAILABLE}
-              accessibilityRole="button"
-              style={{ minHeight: 44, alignItems: "center", justifyContent: "center" }}
-            >
-              <LinkText label="購入を復元する" />
-            </Pressable>
-          ) : null}
         </Card>
 
         {/* 法的説明（Guideline 3.1.2 必須・平文で書く） */}

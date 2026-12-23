@@ -8,7 +8,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { and, count, desc, eq, gte, isNull, lte, or, sql, type SQL } from "drizzle-orm";
 import { protectedProcedure, router } from "../_core/trpc.js";
-import { isUserPremium } from "../../modules/encounter/db/premium-queries.js";
+import { isUserPremiumOn } from "../../modules/encounter/db/premium-queries.js";
 import { getDb, requireDb } from "../db/connection.js";
 import {
   adStatsDaily,
@@ -210,10 +210,11 @@ export const adsRouter = router({
 
         // プレミアム加入者には広告を出さない（docs/ENTITLEMENTS.md の境界線）。
         // ここで早期 return するのでインプレッション記録自体が発生せず、統計も汚れない。
-        // ★効かせるのは Web だけ（2026-12-05 課金会議）。プレミアムは Web(Stripe) で売る予定で、
-        //   Web で買った効果を iOS/Android アプリで効かせると、同じ商品をアプリ内課金でも売っていない限り
-        //   App Review 3.1.3(b) に触れうる。platform を送らない古いアプリも「アプリ扱い」（効かせない）に倒す。
-        if (input.platform === "web" && (await isUserPremium(db, ctx.user.id))) {
+        // ★機種ごとの判定は isUserPremiumOn（core/premium-entitlement.ts の isPremiumEffectiveOn）。
+        //   Web は有効な権利なら効かせ、iOS/Android はストアのアプリ内課金で買った権利だけ効かせる
+        //   （アプリ外で買った効果をアプリで効かせると App Review 3.1.3(b) に触れうる）。
+        //   platform を送らない古いアプリも「アプリ扱い」に倒す。
+        if (await isUserPremiumOn(db, ctx.user.id, input.platform)) {
           return { cards: [] as SponsorCardDto[], dailyCap, remainingToday: 0 };
         }
 

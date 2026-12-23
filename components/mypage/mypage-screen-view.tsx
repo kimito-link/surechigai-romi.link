@@ -35,6 +35,7 @@ import type { ShareCardPreview } from "@/hooks/use-prefetched-share-card";
 import { color, palette } from "@/theme/tokens";
 import { FollowersChip } from "@/components/molecules/followers-chip";
 import { navigate } from "@/lib/navigation";
+import { isNativePurchaseEnabled } from "@/lib/purchases/store";
 import {
   TRAIL_VISIBILITY_VALUES,
   trailVisibilityDescription,
@@ -545,8 +546,8 @@ export function MypageScreenView(props: MypageScreenViewProps) {
           {/* GPX / GeoJSON の書き出し（プレミアム・Web だけ。中で Web とプレミアムを確かめ、それ以外は何も描かない） */}
           <TrailExportRow />
 
-          {/* 2026-12-05: Android でも出さない（Web だけで売る。app/premium.tsx の注記） */}
-          {Platform.OS === "web" && (
+          {/* アプリではアプリ内課金が有効なビルドだけ出す（lib/purchases/config.ts。上の 2026-11-21 の注記） */}
+          {(Platform.OS === "web" || isNativePurchaseEnabled()) && (
           <Pressable
             onPress={() => navigate.toPremium("mypage_tile")}
             style={({ pressed }) => [styles.menuItem, pressed && { opacity: 0.7 }]}
@@ -560,7 +561,9 @@ export function MypageScreenView(props: MypageScreenViewProps) {
             <View style={{ flex: 1 }}>
               <Text style={[styles.menuItemText, { color: color.textPrimary }]}>プレミアム</Text>
               <Text style={{ color: color.textMuted, fontSize: 11, marginTop: 2 }}>
-                記録と再訪はずっと無料。広告非表示と足あとの書き出し
+                {Platform.OS === "web"
+                  ? "記録と再訪はずっと無料。広告非表示と足あとの書き出し"
+                  : "記録と再訪はずっと無料。広告を表示しない月額プラン"}
               </Text>
             </View>
           </Pressable>

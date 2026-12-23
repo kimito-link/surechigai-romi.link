@@ -9,7 +9,9 @@ import * as schema from "../../../drizzle/schema/index.js";
 import { premiumEntitlements } from "../../../drizzle/schema/index.js";
 import {
   isPremiumActive,
+  isPremiumEffectiveOn,
   type PremiumEntitlementLike,
+  type RequestPlatform,
 } from "../core/premium-entitlement.js";
 
 type DB = PostgresJsDatabase<typeof schema>;
@@ -42,6 +44,25 @@ export async function isUserPremium(db: DB, userId: number): Promise<boolean> {
   try {
     const entitlement = await getPremiumEntitlement(db, userId);
     return isPremiumActive(entitlement);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * その機種でプレミアムの効果を効かせてよいか（core の isPremiumEffectiveOn）。
+ * isUserPremium と同じく例外を投げず、失敗は「無料」に倒す。
+ */
+export async function isUserPremiumOn(
+  db: DB,
+  userId: number,
+  requestPlatform: RequestPlatform | null | undefined,
+): Promise<boolean> {
+  try {
+    const entitlement = (await getPremiumEntitlement(db, userId)) as
+      | (PremiumEntitlementLike & { platform?: string | null })
+      | null;
+    return isPremiumEffectiveOn(entitlement, requestPlatform);
   } catch {
     return false;
   }
