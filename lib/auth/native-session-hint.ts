@@ -39,10 +39,11 @@ export function readNativeSessionHint(): boolean {
   if (cached !== null) return cached;
   try {
     cached = secureStore()?.getItem(HINT_KEY) === "1";
+    return cached;
   } catch {
-    cached = false;
+    // 読めなかったときは覚えない（一時的な失敗で「印なし」を固定しない）
+    return false;
   }
-  return cached;
 }
 
 /** Clerk の読み込みが終わった時点のログイン状態を覚える（ログアウトしたら消す）。 */

@@ -122,11 +122,12 @@ function ProfileHeaderContent({
  */
 function useWebViewerAuth(): { isAuthenticated: boolean; ready: boolean } {
   // 静的に書き出した HTML と食い違わないよう、読むのは描画の後（従来どおり）。
-  const [state, setState] = useState({ isAuthenticated: false, ready: false });
+  // ready は最初から true: 静的 HTML にログインの誘いを含めたままにする（後から出すと画面がずれ、集客が落ちる）。
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   useEffect(() => {
-    setState({ isAuthenticated: hasClerkSessionInStorage(), ready: true });
+    setIsAuthenticated(hasClerkSessionInStorage());
   }, []);
-  return state;
+  return { isAuthenticated, ready: true };
 }
 
 function useNativeViewerAuth(): { isAuthenticated: boolean; ready: boolean } {
@@ -213,6 +214,8 @@ function ShareLocationScreenInner() {
       containerClassName="bg-background"
       // アプリでは下のメニューを付ける（Web の公開 /u/ は Clerk を読まない軽いシェルなので従来どおり外す）。
       showFooter={Platform.OS !== "web"}
+      // アプリでは headerSlot が出ないので、戻るボタン付きの上のバーをこの題で出す。
+      nativeTitle="軌跡"
       headerSlot={
         <PublicShareHeader
           title="軌跡"

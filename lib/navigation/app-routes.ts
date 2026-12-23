@@ -5,6 +5,7 @@
  * アプリ内のルーティングを型安全に管理します。
  */
 
+import { Platform } from "react-native";
 import { router, type Href } from "expo-router";
 
 // ============================================
@@ -420,6 +421,20 @@ toApiUsage: () => {
     }
     console.log(`[Navigation] Navigating to tab path: ${String(href)}`);
     router.push(href as never);
+  },
+
+  /**
+   * タブ外の画面の下のメニューから、タブへ戻る。
+   * アプリで push するとタブの画面が積み重なり、戻るたびに同じタブが出る。
+   * dismissTo は積んだ画面を閉じてタブに戻る（無ければ開く）。Web は URL が変わるだけなので push のまま。
+   */
+  toTabFromStack: (href: Href) => {
+    if (typeof href === "string" && !isValidAppRoute(href)) {
+      console.error(`[Navigation] Invalid tab path: ${href}`);
+      return;
+    }
+    if (Platform.OS === "web") router.push(href as never);
+    else router.dismissTo(href as never);
   },
 
 

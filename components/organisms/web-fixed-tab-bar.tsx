@@ -98,7 +98,7 @@ export function AppFixedTabBar() {
         return (
           <Pressable
             key={tab.label}
-            onPress={() => navigate.toTabPath(tab.href)}
+            onPress={() => navigate.toTabFromStack(tab.href)}
             onPressIn={() => prefetchTab(tab.prefetchKey)}
             style={styles.item}
             accessibilityRole="tab"

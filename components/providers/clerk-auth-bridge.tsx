@@ -401,6 +401,7 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
     } catch (err) {
       console.error("[Auth] Clerk signOut error:", err);
     } finally {
+      rememberNativeSession(false);
       await Auth.removeSessionToken();
       await Auth.clearUserInfo();
       await clearAllTokenData();

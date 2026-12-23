@@ -89,4 +89,16 @@ describe("タブ外の画面にも下のメニュー（Web・アプリ共通）"
     const u = readFileSync(join(ROOT, "app/u/[slug].tsx"), "utf8");
     expect(u).toMatch(/showFooter=\{Platform\.OS !== "web"\}/);
   });
+
+  it("/u/[slug] はアプリで戻るボタン付きの上のバーを出し、Web はログインの誘いを静的 HTML に残す", () => {
+    const u = readFileSync(join(ROOT, "app/u/[slug].tsx"), "utf8");
+    expect(u).toMatch(/nativeTitle="軌跡"/);
+    expect(u).toMatch(/return \{ isAuthenticated, ready: true \}/);
+  });
+
+  it("下のメニューはアプリでタブを積み重ねない（dismissTo で戻る）", () => {
+    expect(bar).toMatch(/navigate\.toTabFromStack\(/);
+    const routes = readFileSync(join(ROOT, "lib/navigation/app-routes.ts"), "utf8");
+    expect(routes).toMatch(/router\.dismissTo\(/);
+  });
 });
