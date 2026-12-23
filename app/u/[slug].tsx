@@ -11,6 +11,7 @@ import { BrandLoadingScreen } from "@/components/atoms/brand-loading-screen";
 import { PublicShareHeader } from "@/components/organisms/public-share-header";
 import { LazyWebTrailMap } from "@/lib/lazy-heavy-components";
 import { CreatorAvatar } from "@/components/molecules/creator-avatar";
+import { FollowersChip } from "@/components/molecules/followers-chip";
 import { InlineLoginPrompt } from "@/components/molecules/inline-login-prompt";
 import { AppDownloadCta } from "@/components/molecules/app-download-cta";
 import { trpc } from "@/lib/trpc";
@@ -69,14 +70,18 @@ function ProfileHeaderContent({
   who,
   fallbackInitial,
   username,
+  followersCount,
   xLinkFailed,
 }: {
   profileImage: string | null;
   who: string;
   fallbackInitial: string;
   username: string | null;
+  followersCount: number | null | undefined;
   xLinkFailed: boolean;
 }) {
+  const followers =
+    typeof followersCount === "number" && followersCount > 0 ? followersCount : null;
   return (
     <>
       {/* twitterHandle を渡さないと Clerk プロキシ(img.clerk.com)の画像しか
@@ -98,9 +103,18 @@ function ProfileHeaderContent({
         {username ? (
           <>
             {/* X から来た人が X に戻れるようにする（交流は X に委譲する設計原則4）。 */}
-            <Text style={[styles.handle, styles.handleLink]}>
-              @{username.replace(/^@/, "")}
-            </Text>
+            {/* 人の表示は4つセット（アイコン・名前・@ID・フォロワー数。2026-12-23 りんくさん）。
+                数が無いときは作らず「不明」と出す */}
+            <View style={styles.handleRow}>
+              <Text style={[styles.handle, styles.handleLink]}>
+                @{username.replace(/^@/, "")}
+              </Text>
+              {followers !== null ? (
+                <FollowersChip count={followers} compact />
+              ) : (
+                <Text style={styles.handleMissing}>フォロワー数 不明</Text>
+              )}
+            </View>
             {/* 無言 false を出さない（ホワイトリスト漏れ・ポップアップブロックで
                 「押しても何も起きない」状態にした前科がある） */}
             {xLinkFailed ? (
@@ -109,7 +123,9 @@ function ProfileHeaderContent({
               </Text>
             ) : null}
           </>
-        ) : null}
+        ) : (
+          <Text style={styles.handleMissing}>X アカウント不明</Text>
+        )}
       </View>
     </>
   );
@@ -324,6 +340,7 @@ function ShareLocationScreenInner() {
                     who={who}
                     fallbackInitial={fallbackInitial}
                     username={trailQuery.data.username}
+                    followersCount={trailQuery.data.followersCount}
                     xLinkFailed={xLinkFailed}
                   />
                 </Pressable>
@@ -334,6 +351,7 @@ function ShareLocationScreenInner() {
                     who={who}
                     fallbackInitial={fallbackInitial}
                     username={null}
+                    followersCount={null}
                     xLinkFailed={false}
                   />
                 </View>
@@ -393,6 +411,16 @@ function ShareLocationScreenInner() {
 }
 
 const styles = StyleSheet.create({
+  handleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 6,
+  },
+  handleMissing: {
+    fontSize: 12,
+    color: "#64748B",
+  },
   center: {
     flex: 1,
     alignItems: "center",

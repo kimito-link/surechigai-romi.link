@@ -3,12 +3,18 @@
  */
 
 import { normalizeTwitterUsername } from "./twitter-username.js";
+import { readKimitoFollowers } from "./kimito-followers.js";
 
 export type ClerkTwitterProfile = {
   twitterUsername: string;
   twitterId: string | null;
   displayName: string | null;
   profileImage: string | null;
+  /**
+   * kimito.link 共通アカウントに残っている X のフォロワー数（publicMetadata.followersBaseline）。
+   * 古い・無いときは null。X API は叩かない（出どころは lib/kimito-followers.ts の1つだけ）。
+   */
+  followersCount?: number | null;
 };
 
 function firstString(...values: unknown[]): string | undefined {
@@ -96,6 +102,7 @@ export function extractTwitterProfileFromClerkUser(clerkUser: any): ClerkTwitter
     twitterId: twitterId ?? null,
     displayName: displayName ?? null,
     profileImage: profileImage ?? null,
+    followersCount: readKimitoFollowers(clerkUser.publicMetadata)?.count ?? null,
   };
 }
 
