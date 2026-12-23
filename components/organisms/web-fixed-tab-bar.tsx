@@ -1,6 +1,7 @@
 /**
- * タブ外ルート用の固定フッターナビ（Web）。
+ * タブ外ルート用のフッターナビ（Web は画面下に固定、iOS/Android は画面の一番下に置く）。
  * (tabs) レイアウトと同じ6タブへリンクする。
+ * ★2026-12-23: ネイティブでも出す（相手の軌跡などタブ外の画面で下のタブが消えて不便だった）。
  */
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { usePathname, type Href } from "expo-router";
@@ -75,14 +76,13 @@ export function WebFixedTabBar() {
   const prefetchTab = usePrefetchTab();
   const bottomPad = Platform.OS === "web" ? 12 : Math.max(insets.bottom, 8);
 
-  if (Platform.OS !== "web") return null;
-
   return (
     <View
       // role="tab" は tablist の中に無いと ARIA 違反（axe: aria-required-parent）。
       accessibilityRole="tablist"
       style={[
         styles.bar,
+        Platform.OS === "web" ? styles.barWeb : null,
         {
           paddingBottom: bottomPad,
           height: TAB_BAR_BODY_HEIGHT + bottomPad,
@@ -116,12 +116,14 @@ export function WebFixedTabBar() {
 }
 
 const styles = StyleSheet.create({
-  bar: {
+  barWeb: {
     position: "fixed" as unknown as "absolute",
     left: 0,
     right: 0,
     bottom: 0,
     zIndex: 100,
+  },
+  bar: {
     flexDirection: "row",
     alignItems: "flex-start",
     justifyContent: "space-around",

@@ -111,7 +111,7 @@ export function LegalPage({
   children: React.ReactNode;
 }) {
   return (
-    <ScreenContainer style={{ backgroundColor: color.bg }} edges={["top", "bottom"]}>
+    <ScreenContainer style={{ backgroundColor: color.bg }} edges={["top", "bottom"]} nativeTitle={title}>
       {/* 審査担当者や検索エンジンが各ページを個別に開くため、タイトルを固有にする */}
       {Platform.OS === "web" ? (
         <Head>
@@ -119,6 +119,8 @@ export function LegalPage({
           <meta name="description" content={description} />
         </Head>
       ) : null}
+      {/* iOS/Android は ScreenContainer が共通ヘッダー（戻る＋画面名＋メニュー）を出すので、二重にしない */}
+      {Platform.OS === "web" ? (
       <View style={styles.header}>
         <Pressable
           onPress={navigateBack}
@@ -132,6 +134,7 @@ export function LegalPage({
           {title}
         </Text>
       </View>
+      ) : null}
 
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.card}>
