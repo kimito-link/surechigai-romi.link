@@ -12,7 +12,7 @@ export const config = {
   // ★Edge ランタイムは非推奨（Vercel のビルド警告）。Node.js ランタイムを明示する。
   //   OGP クローラー向けの内部 fetch だけの処理で、Edge 固有の機能は使っていない。
   runtime: "nodejs",
-  matcher: ["/u/:slug", "/s/:id"],
+  matcher: ["/u/:slug", "/s/:id", "/e/:id"],
 };
 
 /** funnel.track を同じオリジンへ投げる（個人IDは送らない）。 */
@@ -62,6 +62,14 @@ export default async function middleware(request: Request): Promise<Response | u
       headers: request.headers,
       method: request.method,
     });
+  }
+
+  // イベントの当日公式ページ（2026-12-23）。人間は Expo の app/e/[id].tsx、クローラーだけメタ HTML へ
+  const eventPage = url.pathname.match(/^\/e\/(\d{1,9})$/);
+  if (eventPage) {
+    if (!isBot) return;
+    url.pathname = `/api/e/${eventPage[1]}`;
+    return fetch(url.toString(), { headers: request.headers, method: request.method });
   }
 
   const userPage = url.pathname.match(/^\/u\/([A-Za-z0-9]{1,16})$/);

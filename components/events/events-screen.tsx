@@ -111,7 +111,7 @@ function EventsList({ isAuthenticated }: { isAuthenticated: boolean }) {
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>ライブ中</Text>
           {liveRows.map((e) => (
-            <EventCard key={e.id} event={e} isAuthenticated={isAuthenticated} />
+            <EventCard key={e.id} event={e} isAuthenticated={isAuthenticated} showPageLink />
           ))}
         </View>
       ) : null}
@@ -119,7 +119,7 @@ function EventsList({ isAuthenticated }: { isAuthenticated: boolean }) {
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>これから</Text>
           {upcomingRows.map((e) => (
-            <EventCard key={e.id} event={e} isAuthenticated={isAuthenticated} />
+            <EventCard key={e.id} event={e} isAuthenticated={isAuthenticated} showPageLink />
           ))}
         </View>
       ) : null}
@@ -127,7 +127,16 @@ function EventsList({ isAuthenticated }: { isAuthenticated: boolean }) {
   );
 }
 
-function EventCard({ event, isAuthenticated }: { event: EventView; isAuthenticated: boolean }) {
+export function EventCard({
+  event,
+  isAuthenticated,
+  showPageLink = false,
+}: {
+  event: EventView;
+  isAuthenticated: boolean;
+  /** 一覧では当日公式ページ /e/<id> への入口を出す（ページ自身では出さない） */
+  showPageLink?: boolean;
+}) {
   const coords = extractVenueCoordinates(event.description);
   const isLive = canJoinNow(event);
   const place = [event.venueName, event.prefecture].filter(Boolean).join("・");
@@ -186,6 +195,18 @@ function EventCard({ event, isAuthenticated }: { event: EventView; isAuthenticat
 
       <View style={styles.actions}>
         {isLive ? <JoinButton eventId={event.id} isAuthenticated={isAuthenticated} /> : null}
+        {showPageLink ? (
+          <Pressable
+            onPress={() => router.navigate({ pathname: "/e/[id]", params: { id: String(event.id) } } as never)}
+            accessibilityRole="link"
+            accessibilityLabel={`「${event.title}」の当日ページを開く`}
+            style={({ pressed }) => [styles.reportBtn, pressed && styles.pressed]}
+            testID={`event-page-${event.id}`}
+          >
+            <MaterialIcons name="open-in-new" size={16} color={color.accentPrimary} />
+            <Text style={[styles.reportText, { color: color.accentPrimary }]}>当日ページ・共有</Text>
+          </Pressable>
+        ) : null}
         <Pressable
           onPress={openReport}
           accessibilityRole="link"
