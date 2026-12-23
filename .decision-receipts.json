@@ -1234,6 +1234,60 @@
         "modules/play-in-app-update/android/src/main/java/expo/modules/playinappupdate/PlayInAppUpdateModule.kt",
         "modules/play-in-app-update/expo-module.config.json"
       ]
+    },
+    {
+      "at": "2026-12-23T03:53:47.560Z",
+      "responsibility": "忘れ物さがしの範囲・並び・記録の空き・X本文・地図リンクの共通定義",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "modules/encounter/core/lost-item.ts"
+      ]
+    },
+    {
+      "at": "2026-12-23T03:53:47.590Z",
+      "responsibility": "忘れ物さがしの見た印を端末に保存(AsyncStorage)",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "lib/lost-item-seen.ts"
+      ]
+    },
+    {
+      "at": "2026-12-23T03:53:47.622Z",
+      "responsibility": "忘れ物さがし画面(足あとを新しい順にたどる・ここで落としましたのX下書き)。地図は PrecisionTileMap を再利用",
+      "decision": "REUSE",
+      "canonicalSource": "components/organisms/precision-tile-map.tsx",
+      "scopePaths": [
+        "components/lost/lost-search-screen.tsx"
+      ]
+    },
+    {
+      "at": "2026-12-23T03:53:47.653Z",
+      "responsibility": "軌跡タブに置く忘れ物さがしの入口",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "components/lost/lost-entry.tsx"
+      ]
+    },
+    {
+      "at": "2026-12-23T03:53:47.685Z",
+      "responsibility": "忘れ物さがしのルート(認証ゲートは app/review.tsx と同じ形)",
+      "decision": "REUSE",
+      "canonicalSource": "app/review.tsx",
+      "scopePaths": [
+        "app/lost.tsx"
+      ]
+    },
+    {
+      "at": "2026-12-23T03:53:47.718Z",
+      "responsibility": "忘れ物さがしの回帰テスト。テストは __tests__/ に集約する既存慣習に従う",
+      "decision": "REUSE",
+      "canonicalSource": "modules/encounter/core/lost-item.ts",
+      "scopePaths": [
+        "__tests__/lost-item.test.ts"
+      ]
     }
   ]
 }

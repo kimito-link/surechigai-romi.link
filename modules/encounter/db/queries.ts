@@ -1544,6 +1544,45 @@ export async function hasEncounterBetween(
   return rows.length > 0;
 }
 
+/**
+ * 本人の足あと1件（共有カード用。忘れ物さがしの「ここで落としました」）。
+ * 本人のもの・削除されていない・座標があるものだけ。正確な座標のまま返す。
+ */
+export async function getOwnLocationForShare(
+  db: DB,
+  userId: number,
+  locationId: number,
+): Promise<{
+  lat: number;
+  lng: number;
+  municipality: string | null;
+  prefecture: string | null;
+  address: string | null;
+  recordedAt: Date;
+} | null> {
+  const rows = await db
+    .select({
+      lat: locations.lat,
+      lng: locations.lng,
+      municipality: locations.municipality,
+      prefecture: locations.prefecture,
+      address: locations.address,
+      recordedAt: locations.recordedAt,
+    })
+    .from(locations)
+    .where(
+      and(
+        eq(locations.id, locationId),
+        eq(locations.userId, userId),
+        isNull(locations.deletedAt),
+      ),
+    )
+    .limit(1);
+  const row = rows[0];
+  if (!row || row.lat == null || row.lng == null) return null;
+  return { ...row, lat: row.lat, lng: row.lng };
+}
+
 /** 本人の足あとをソフト削除（地図・公開・マッチングから除外）。 */
 export async function softDeleteLocation(
   db: DB,
