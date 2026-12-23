@@ -34,6 +34,9 @@ export const STATIC_ROUTES = {
   PREMIUM: "/premium",
   REVIEW: "/review",
   TERMS: "/terms",
+  PRIVACY: "/privacy",
+  SUPPORT: "/support",
+  DELETION: "/deletion",
   
   // 設定関連
   SETTINGS: "/settings",
@@ -215,6 +218,14 @@ export const navigate = {
   /** 利用規約（app/terms.tsx）。ログイン前の EULA 同意ゲートから開く */
   toTerms: () => {
     router.push(STATIC_ROUTES.TERMS as never);
+  },
+
+  /**
+   * アプリ自身のページ（利用規約・プライバシー・サポート・データ削除）をアプリ内で開く。
+   * Web 版（Safari / Chrome）を開くとログインが引き継がれないため（lib/navigation/in-app-page-link.ts）。
+   */
+  toAppPage: (route: "/terms" | "/privacy" | "/support" | "/deletion") => {
+    router.push(route as never);
   },
 
   toLogout: () => {

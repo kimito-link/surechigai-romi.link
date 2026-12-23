@@ -10,12 +10,13 @@
  * 文面は「実装の実態」と一致させること。実態と異なる開示は Guideline 5.1.1/5.1.2 違反になる。
  */
 import React from "react";
-import { View, Text, StyleSheet, ScrollView, Pressable, Linking, Platform } from "react-native";
+import { View, Text, StyleSheet, ScrollView, Pressable, Platform } from "react-native";
+import { openAppPage } from "@/lib/navigation/in-app-page-link";
 import Head from "expo-router/head";
 import { color } from "@/theme/tokens";
 import { ScreenContainer } from "@/components/organisms/screen-container";
 import MaterialIcons from "@/lib/icons/material-icons";
-import { navigateBack } from "@/lib/navigation";
+import { goBackOrHome } from "@/components/molecules/native-subpage-bar";
 import appConfig from "@/app.config.json";
 
 /** 見出し + 本文のひとかたまり */
@@ -59,11 +60,11 @@ export function LegalCallout({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** メール等の外部リンク */
+/** メール等の外部リンク。アプリ自身のページ（/privacy 等）はアプリ内の画面で開く */
 export function LegalLink({ url, label }: { url: string; label: string }) {
   return (
     <Pressable
-      onPress={() => Linking.openURL(url)}
+      onPress={() => openAppPage(url)}
       style={({ pressed }) => [styles.link, pressed && { opacity: 0.7 }]}
     >
       <Text style={styles.linkText}>{label}</Text>
@@ -111,7 +112,9 @@ export function LegalPage({
   children: React.ReactNode;
 }) {
   return (
-    <ScreenContainer style={{ backgroundColor: color.bg }} edges={["top", "bottom"]}>
+    /* 見出しに戻るボタンを持つので、ネイティブの共通の帯は出さない（二重になる）。
+       戻るは履歴なし（ストアの規約リンク等から直接開いた）でもホームへ戻れる goBackOrHome。 */
+    <ScreenContainer style={{ backgroundColor: color.bg }} edges={["top", "bottom"]} hideNativeSubpageBar>
       {/* 審査担当者や検索エンジンが各ページを個別に開くため、タイトルを固有にする */}
       {Platform.OS === "web" ? (
         <Head>
@@ -121,7 +124,7 @@ export function LegalPage({
       ) : null}
       <View style={styles.header}>
         <Pressable
-          onPress={navigateBack}
+          onPress={goBackOrHome}
           style={({ pressed }) => [styles.backButton, pressed && { opacity: 0.7 }]}
           accessibilityRole="button"
           accessibilityLabel="戻る"

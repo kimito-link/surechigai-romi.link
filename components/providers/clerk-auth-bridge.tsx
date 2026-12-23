@@ -7,6 +7,7 @@ import { isSilentOAuthNoop, OAUTH_NOT_READY_MESSAGE } from "@/lib/auth/oauth-res
 import { buildNativeOAuthRedirectUrl } from "@/lib/auth/native-redirect";
 import { getApiBaseUrl } from "@/lib/api/config";
 import { clearAllTokenData } from "@/lib/token-manager";
+import { asyncStoragePersister } from "@/lib/query-persister";
 import { buildSignInAutoXHref, buildSignInSwitchHref } from "@/lib/clerk-route";
 import { stripTabsGroupPrefix } from "@/lib/navigation/normalize-return-url";
 import { AuthContextProvider, type AuthState } from "@/lib/auth-context";
@@ -251,6 +252,8 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
             await Auth.removeSessionToken();
             await Auth.clearUserInfo();
             await clearAllTokenData();
+            // 前の人のキャッシュを端末の保存からも消す（メモリ上は QueryCacheOwnerGuard が捨てる。2026-12-23）
+            await asyncStoragePersister.removeClient();
           } catch (signOutErr) {
             console.warn(
               "[Auth] signOut before account switch failed:",
@@ -397,6 +400,12 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
       await Auth.removeSessionToken();
       await Auth.clearUserInfo();
       await clearAllTokenData();
+      // 前の人のキャッシュを端末の保存からも消す（メモリ上は QueryCacheOwnerGuard が捨てる。2026-12-23）
+      try {
+        await asyncStoragePersister.removeClient();
+      } catch (err) {
+        console.warn("[Auth] query cache remove failed:", err);
+      }
     }
   }, [signOut]);
 

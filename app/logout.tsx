@@ -122,7 +122,8 @@ export default function LogoutScreen() {
         : "ログアウトしています";
 
   return (
-    <ScreenContainer style={{ backgroundColor: color.bg }} edges={["top", "bottom"]}>
+    /* ヘッダー（メニュー付き）と「トップへ戻る」を持つうえ、戻るとログアウト前の画面に戻ってしまうので帯は出さない */
+    <ScreenContainer style={{ backgroundColor: color.bg }} edges={["top", "bottom"]} hideNativeSubpageBar>
       <AppHeader />
 
       <View style={styles.center}>

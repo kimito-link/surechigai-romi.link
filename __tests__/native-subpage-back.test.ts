@@ -11,11 +11,33 @@ import { resolve } from "node:path";
 const read = (rel: string) => readFileSync(resolve(__dirname, "..", rel), "utf8");
 
 describe("ネイティブのタブ外画面の戻るボタン", () => {
-  it("ScreenContainer がネイティブで戻る帯を出す", () => {
+  it("ScreenContainer がネイティブで戻る帯を出す（判定は共通の純関数）", () => {
     const src = read("components/organisms/screen-container.tsx");
     expect(src).toContain("<NativeSubpageBar");
-    expect(src).toMatch(/Platform\.OS !== "web" && !withChrome && !inTabs/);
+    expect(src).toContain("resolveNativeSubpageBar(");
   });
+
+  it("帯を外す画面は、自前の戻るボタンかヘッダーを持っている", () => {
+    // hideNativeSubpageBar を付けてよいのは、画面側に戻る手段がある画面だけ
+    const allowed: Record<string, RegExp> = {
+      "components/legal/legal-page.tsx": /onPress=\{goBackOrHome\}/,
+      "app/logout.tsx": /トップへ戻る/,
+    };
+    for (const [file, mustHave] of Object.entries(allowed)) {
+      const src = read(file);
+      expect(src).toContain("hideNativeSubpageBar");
+      expect(src).toMatch(mustHave);
+    }
+  });
+
+  it.each([["app/u/[slug].tsx"], ["app/zukan/[prefecture].tsx"]])(
+    "%s は画面名を渡し、戻るボタンは履歴が無くてもホームへ戻れる",
+    (file) => {
+      const src = read(file);
+      expect(src).toContain("nativeTitle=");
+      expect(src).not.toMatch(/navigateBack\(\)/);
+    },
+  );
 
   it.each([
     ["app/premium.tsx"],

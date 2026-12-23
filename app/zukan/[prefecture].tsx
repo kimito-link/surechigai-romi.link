@@ -10,6 +10,7 @@ import {
   RefreshControl,
   Pressable,
   ActivityIndicator,
+  Platform,
 } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { useCallback } from "react";
@@ -21,6 +22,7 @@ import { BrandLoadingScreen } from "@/components/atoms/brand-loading-screen";
 import { useReleaseBootWhen } from "@/components/boot/use-release-boot";
 import { useAuth } from "@/hooks/use-auth";
 import { trpc } from "@/lib/trpc";
+import { resolveViewerAuthGate } from "@/lib/auth/viewer-auth-gate";
 import { useTrpcReady } from "@/lib/trpc-ready-context";
 import { navigate } from "@/lib/navigation";
 import { parseCategories } from "@/modules/encounter/core/category";
@@ -73,7 +75,11 @@ export default function PrefectureCreatorsScreen() {
 
 function PrefectureCreatorsScreenInner() {
   const { prefecture } = useLocalSearchParams<{ prefecture: string }>();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isAuthReady } = useAuth();
+  /* ★2026-12-23: ログイン状態の確認中（Clerk の読み込み待ち）に「ログイン」の案内が一瞬出ていた。
+     未ログインが確定するまで出さない。 */
+  const showGuestPrompts =
+    resolveViewerAuthGate({ platform: Platform.OS, isAuthReady, isAuthenticated }) === "guest";
 
   const prefName = typeof prefecture === "string" ? prefecture : prefecture?.[0] ?? "";
 
@@ -113,7 +119,7 @@ function PrefectureCreatorsScreenInner() {
 
   if (!prefName) {
     return (
-      <ScreenContainer containerClassName="bg-background">
+      <ScreenContainer containerClassName="bg-background" nativeTitle="都道府県別">
         <View style={styles.centered}>
           <Text style={styles.errorText}>都道府県が指定されていません</Text>
           <Pressable onPress={goZukan} style={styles.outlineBtn}>
@@ -127,9 +133,10 @@ function PrefectureCreatorsScreenInner() {
   return (
     <ScreenContainer
       containerClassName="bg-background"
-      headerProps={{ showLoginButton: !isAuthenticated }}
+      nativeTitle={`${prefName}のクリエイター`}
+      headerProps={{ showLoginButton: showGuestPrompts }}
     >
-      {!isAuthenticated ? (
+      {showGuestPrompts ? (
         <View style={styles.loginPromptWrap}>
           <InlineLoginPrompt headline="あなたの記録も、この都道府県に残せます" />
         </View>

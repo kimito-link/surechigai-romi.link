@@ -16,7 +16,10 @@ import { AppDownloadCta } from "@/components/molecules/app-download-cta";
 import { trpc } from "@/lib/trpc";
 import { useTrpcReady } from "@/lib/trpc-ready-context";
 import { hasClerkSessionInStorage } from "@/lib/has-clerk-session";
-import { navigateBack, navigateReplace } from "@/lib/navigation";
+import { navigateReplace } from "@/lib/navigation";
+import { goBackOrHome } from "@/components/molecules/native-subpage-bar";
+import { useAuth } from "@/hooks/use-auth";
+import { resolveViewerAuthGate } from "@/lib/auth/viewer-auth-gate";
 import { openTwitterProfile } from "@/lib/navigation/external-links";
 import {
   featureShareLocationFirst,
@@ -121,15 +124,29 @@ function ShareLocationScreenInner() {
   }>();
   const { slug: slugParam } = params;
   const slug = typeof slugParam === "string" ? slugParam : slugParam?.[0] ?? "";
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
   // X を開けなかったことをユーザーに伝えるため（無言 false にしない）
   const [xLinkFailed, setXLinkFailed] = useState(false);
 
+  /*
+   * ★2026-12-23: 以前は Web の軽量判定（localStorage）だけを見ていて、ネイティブでは常に未ログイン扱い
+   *   ＝ログイン済みの人に「ログイン」ボタンと「あなたの足あとも、地図に刻めます」が出ていた（iPhone 1.0.3）。
+   *   ネイティブは useAuth()（Clerk）を見る。Web は Clerk を読まない軽量版（GuestAuthProvider）で
+   *   開くことがあるので、localStorage の判定も残す。確認が終わるまではどちらの表示も出さない。
+   */
+  const auth = useAuth();
+  const [webStorageSession, setWebStorageSession] = useState<boolean | null>(null);
   useEffect(() => {
     if (Platform.OS === "web") {
-      setIsAuthenticated(hasClerkSessionInStorage());
+      setWebStorageSession(hasClerkSessionInStorage());
     }
   }, []);
+  const viewerGate = resolveViewerAuthGate({
+    platform: Platform.OS,
+    isAuthReady: auth.isAuthReady,
+    isAuthenticated: auth.isAuthenticated,
+    webStorageSession,
+  });
+  const showGuestPrompts = viewerGate === "guest";
 
   // シェアカード /s/<id> から来た人（?from=share）の流入元を、ログイン完了まで運ぶ（sign-in.tsx が lp_signin で数える）。
   // 未ログインのときだけ覚える。Cookie・ID なし、同じタブの sessionStorage だけ。
@@ -188,13 +205,19 @@ function ShareLocationScreenInner() {
     <ScreenContainer
       containerClassName="bg-background"
       showFooter={false}
+      nativeTitle={who ? `${who}の軌跡` : "軌跡"}
       headerSlot={
         <PublicShareHeader
           title="軌跡"
-          showLoginButton={!isAuthenticated}
+          showLoginButton={showGuestPrompts}
           returnTo={`/u/${slug}`}
           leftElement={
-            <Pressable onPress={() => navigateBack()} style={{ padding: 4 }}>
+            <Pressable
+              onPress={goBackOrHome}
+              style={{ padding: 4 }}
+              accessibilityRole="button"
+              accessibilityLabel="戻る"
+            >
               <MaterialIcons name="arrow-back" size={24} color={palette.kimitoBlue} />
             </Pressable>
           }
@@ -283,7 +306,7 @@ function ShareLocationScreenInner() {
                   />
                 </View>
               )}
-              {!isAuthenticated ? (
+              {showGuestPrompts ? (
                 <View style={styles.bannerWrap}>
                   <InlineLoginPrompt headline="あなたの足あとも、地図に刻めます" />
                 </View>
@@ -300,7 +323,7 @@ function ShareLocationScreenInner() {
                               （むしろその人が最も獲得に近い）
                AppDownloadCta 側でアプリ内・ストア未配信なら自動で消える。 */
             <>
-              {!isAuthenticated ? (
+              {showGuestPrompts ? (
                 <View style={styles.bannerWrap}>
                   <InlineLoginPrompt
                     headline={

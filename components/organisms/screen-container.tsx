@@ -7,6 +7,7 @@ import { AppHeader, type AppHeaderProps } from "@/components/organisms/app-heade
 import { WebFixedTabBar } from "@/components/organisms/web-fixed-tab-bar";
 import { useAppChromeInset } from "@/hooks/use-app-chrome-inset";
 import { NativeSubpageBar } from "@/components/molecules/native-subpage-bar";
+import { resolveNativeSubpageBar } from "@/lib/navigation/native-subpage-bar";
 
 export interface ScreenContainerProps extends ViewProps {
   edges?: Edge[];
@@ -19,11 +20,16 @@ export interface ScreenContainerProps extends ViewProps {
   headerSlot?: React.ReactNode;
   showFooter?: boolean;
   /**
-   * ネイティブのタブ外画面で、上に「戻る＋画面名」の帯を出すときの画面名。
-   * 省略時は headerProps.title を使う。どちらも無ければ帯は出さない
-   * （利用規約など、画面側で戻るボタンを持っているページ向け）。
+   * ネイティブのタブ外画面で、上に出す「戻る＋画面名」の帯の画面名。
+   * 省略時は headerProps.title、どちらも無ければアプリ名（すれ違ひ通信）。
+   * ★2026-12-23 から、タブ外の画面では画面名が無くても帯を出す（相手のページに戻るボタンが無かった）。
    */
   nativeTitle?: string;
+  /**
+   * 画面側で戻るボタン付きの見出しを持っているときだけ true（帯が二重になるのを防ぐ）。
+   * true にする画面は、その見出しの戻るボタンが履歴なしでも動くこと（goBackOrHome を使う）。
+   */
+  hideNativeSubpageBar?: boolean;
 }
 
 export function ScreenContainer({
@@ -38,6 +44,7 @@ export function ScreenContainer({
   headerSlot,
   showFooter,
   nativeTitle,
+  hideNativeSubpageBar,
   ...props
 }: ScreenContainerProps) {
   const segments = useSegments();
@@ -45,9 +52,14 @@ export function ScreenContainer({
   const chrome = useAppChromeInset();
   const showFooterBar = showFooter ?? (withChrome && !inTabs);
   const embedHeader = withChrome && !inTabs;
-  const subpageTitle = nativeTitle ?? headerProps?.title;
-  const showNativeSubpageBar =
-    Platform.OS !== "web" && !withChrome && !inTabs && Boolean(subpageTitle);
+  const nativeSubpageBar = resolveNativeSubpageBar({
+    platform: Platform.OS,
+    withChrome,
+    inTabs,
+    nativeTitle,
+    headerTitle: headerProps?.title,
+    hideNativeSubpageBar,
+  });
 
   const content = (
     <SafeAreaView
@@ -68,7 +80,7 @@ export function ScreenContainer({
         style,
       ]}
     >
-      {showNativeSubpageBar ? <NativeSubpageBar title={subpageTitle as string} /> : null}
+      {nativeSubpageBar.show ? <NativeSubpageBar title={nativeSubpageBar.title} /> : null}
       <View className={cn("flex-1", className)} style={{ overflow: "hidden" }}>
         {children}
       </View>
