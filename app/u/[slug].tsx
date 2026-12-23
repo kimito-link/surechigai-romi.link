@@ -27,6 +27,11 @@ import {
 import { color, palette, contentMaxWidth } from "@/theme/tokens";
 import { useReleaseBootWhen } from "@/components/boot/use-release-boot";
 import { rememberLpSource } from "@/lib/funnel/lp-signin-source";
+import { PublicYearSummary } from "@/components/molecules/public-year-summary";
+import { useLoginGuide } from "@/hooks/use-login-guide";
+import { navigate } from "@/lib/navigation/app-routes";
+import { jstYear } from "@/modules/encounter/core/year-review";
+import { yearReviewSeasonYear } from "@/modules/encounter/core/year-review-season";
 
 function displayWho(name: string | null, username: string | null): string {
   if (name) return name;
@@ -176,6 +181,19 @@ function ShareLocationScreenInner() {
     setXLinkFailed(!opened);
   };
 
+  // 年まとめ: 1月前半は前の年（年末にシェアされた /u を年明けに開く人が多い）。それ以外は今年
+  const summaryYear = yearReviewSeasonYear() ?? jstYear();
+  const { isAuthenticated: authContextSignedIn } = useAuth();
+  const openLoginGuide = useLoginGuide();
+  const handleCreateOwnYear = () => {
+    // viewer はアプリでは useAuth、Web では保存済みの印。どちらかでログイン済みなら自分の年まとめへ
+    if (viewer.isAuthenticated || authContextSignedIn) {
+      navigate.toReview("public_year", summaryYear);
+      return;
+    }
+    openLoginGuide({ returnTo: `/review?from=public_year&year=${summaryYear}` });
+  };
+
   const trailQuery = trpc.ogp.getTrailBySlug.useQuery(
     { slug, limit: 120 },
     {
@@ -317,6 +335,14 @@ function ShareLocationScreenInner() {
                   />
                 </View>
               )}
+              {!trailQuery.data.paused ? (
+                <PublicYearSummary
+                  slug={slug}
+                  year={summaryYear}
+                  who={who}
+                  onCreateOwn={handleCreateOwnYear}
+                />
+              ) : null}
               {showGuestPrompt ? (
                 <View style={styles.bannerWrap}>
                   <InlineLoginPrompt headline="あなたの足あとも、地図に刻めます" />

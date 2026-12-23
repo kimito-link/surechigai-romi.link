@@ -95,10 +95,11 @@ function ReviewBody() {
     const popup = Platform.OS === "web" ? prepareSharePopup() : null;
     try {
       const { slug } = await withShareTimeout(slugMutation.mutateAsync());
-      trackFunnel("review_share", "year_review");
-      await shareToTwitter(buildYearReviewShareText(review), `${APP_ORIGIN}/u/${slug}`, ["すれ違ひ通信"], {
+      const shared = await shareToTwitter(buildYearReviewShareText(review), `${APP_ORIGIN}/u/${slug}`, ["すれ違ひ通信"], {
         popup,
       });
+      // 数えるのは X の投稿画面が実際に開けたときだけ（map_share と同じ。押しただけ・失敗は数えない）
+      if (shared) trackFunnel("review_share", "year_review");
     } catch {
       closePreparedSharePopup(popup);
     } finally {

@@ -240,8 +240,24 @@ export const navigate = {
   },
 
   /** 年間ふり返り（app/review.tsx） */
-  toReview: (from?: string) => {
-    router.push((from ? { pathname: STATIC_ROUTES.REVIEW, params: { from } } : STATIC_ROUTES.REVIEW) as never);
+  toReview: (from?: string, year?: number) => {
+    const params: Record<string, string> = {};
+    if (from) params.from = from;
+    // 1月前半は「前の年」をふり返るので、年を明示して渡す（modules/encounter/core/year-review-season.ts）
+    if (year) params.year = String(year);
+    router.push(
+      (Object.keys(params).length > 0 ? { pathname: STATIC_ROUTES.REVIEW, params } : STATIC_ROUTES.REVIEW) as never,
+    );
+  },
+
+  /** 道の状況（直近3時間）の公開ページ（app/road.tsx） */
+  toRoad: (from?: string) => {
+    router.push((from ? { pathname: "/road", params: { from } } : "/road") as never);
+  },
+
+  /** イベント当日の「会場のいま」（app/events.tsx） */
+  toEvents: (from?: string) => {
+    router.push((from ? { pathname: "/events", params: { from } } : "/events") as never);
   },
   
   // 設定関連

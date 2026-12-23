@@ -1617,7 +1617,7 @@ export async function setLocationVisibility(
   return { ok: updated.length > 0 };
 }
 
-async function canViewerAccessOwnerTrail(
+export async function canViewerAccessOwnerTrail(
   db: DB,
   ownerUserId: number,
   viewerUserId: number | null | undefined,

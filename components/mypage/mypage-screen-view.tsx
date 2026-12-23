@@ -50,6 +50,7 @@ import type { CategoryId } from "@/modules/encounter/core/category";
 import type { AuthUser } from "@/lib/auth-context";
 import { styles } from "@/components/mypage/mypage-screen-styles";
 import { YearReviewTile } from "@/components/mypage/year-review-tile";
+import { yearReviewSeasonYear } from "@/modules/encounter/core/year-review-season";
 import { DataExportRow } from "@/components/mypage/data-export-row";
 import { TrailExportRow } from "@/components/mypage/trail-export-row";
 
@@ -159,6 +160,9 @@ export function MypageScreenView(props: MypageScreenViewProps) {
     handleLogout,
   } = props;
 
+  // 年末（12/1〜1/15）は「〇〇年の足あと」をプロフィールより上に出す。2つ並べないよう、下の常設タイルは隠す
+  const seasonYear = yearReviewSeasonYear();
+
   return (
     <ScreenContainer containerClassName="bg-background">
       <TabScreenHeader
@@ -171,6 +175,7 @@ export function MypageScreenView(props: MypageScreenViewProps) {
 
       <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: tabInset }]}>
         <View style={styles.pageBody}>
+        {seasonYear !== null ? <YearReviewTile year={seasonYear} entry="season_mypage" /> : null}
         {/* プロフィールカード */}
         <View style={styles.profileCard}>
           <View style={styles.profileRow}>
@@ -250,7 +255,7 @@ export function MypageScreenView(props: MypageScreenViewProps) {
         </View>
 
         {/* ふり返り（課金導線の設計案 Phase 0）。常に見える場所に1つだけ置く入口 */}
-        <YearReviewTile />
+        {seasonYear === null ? <YearReviewTile /> : null}
 
         {/* シェア前プレビュー（2026-12-01）: 押す前に X での見え方を確かめる。カードは本物。 */}
         <XSharePreview
