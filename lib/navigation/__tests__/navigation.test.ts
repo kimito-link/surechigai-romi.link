@@ -277,14 +277,14 @@ describe("external-links", () => {
   });
 
   describe("openTwitterProfile", () => {
-    it("should open Twitter profile without @", async () => {
+    it("should open X profile (x.com) without @", async () => {
       await openTwitterProfile("testuser");
-      expect(Linking.openURL).toHaveBeenCalledWith("https://twitter.com/testuser");
+      expect(Linking.openURL).toHaveBeenCalledWith("https://x.com/testuser");
     });
 
     it("should strip @ from username", async () => {
       await openTwitterProfile("@testuser");
-      expect(Linking.openURL).toHaveBeenCalledWith("https://twitter.com/testuser");
+      expect(Linking.openURL).toHaveBeenCalledWith("https://x.com/testuser");
     });
   });
 

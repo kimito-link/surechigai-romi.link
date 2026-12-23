@@ -7,6 +7,7 @@
  * - ログ出力
  */
 
+import { xProfileHref } from "@/lib/x/person-link";
 import { Linking, Platform } from "react-native";
 
 // 許可された外部ドメインのホワイトリスト
@@ -210,8 +211,9 @@ export async function openUserProvidedUrl(url: string): Promise<boolean> {
  * @param username Twitterユーザー名（@付きでも可）
  */
 export function openTwitterProfile(username: string): Promise<boolean> {
-  const cleanUsername = username.replace(/^@/, "");
-  return openExternalUrl(`https://twitter.com/${cleanUsername}`);
+  // ★URL は lib/x/person-link.ts だけで組む（x.com に統一。2026-12-23 人の表示）。
+  const href = xProfileHref(username);
+  return href ? openExternalUrl(href) : Promise.resolve(false);
 }
 
 /**

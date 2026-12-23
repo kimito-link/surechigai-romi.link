@@ -1252,6 +1252,17 @@
       "scopePaths": [
         "__tests__/native-auth-not-web-only.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-23T06:43:21.452Z",
+      "responsibility": "person-display-x-link",
+      "decision": "SYNC",
+      "canonicalSource": "web-ios-android/templates/person-chip/person-link.mjs",
+      "scopePaths": [
+        "lib/x/person-link.ts",
+        "scripts/check-person-display.mjs",
+        "scripts/lib/person-display-check.mjs"
+      ]
     }
   ]
 }

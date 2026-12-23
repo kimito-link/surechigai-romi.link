@@ -29,6 +29,7 @@ import {
   formatEncounterDate,
 } from "@/lib/post/encounter-shared";
 import { buildXFollowUrl } from "@/lib/x-follow";
+import { formatFollowers, xProfileHref } from "@/lib/x/person-link";
 import { color, palette } from "@/theme/tokens";
 import { CreatorAvatar } from "@/components/molecules/creator-avatar";
 import { CategoryChips } from "@/components/molecules/category-chips";
@@ -160,6 +161,9 @@ export function EncounterOpenModal({
     parseCategories(meQuery.data?.categories),
   );
   const followUrl = buildXFollowUrl(modalHandle);
+  // ★人の札はアイコン・名前・@ID・フォロワー数をセットで（2026-12-23 りんく）。数が分からなければ出さない。
+  const followersLabel = formatFollowers(item.partnerFollowersCount);
+  const profileHref = xProfileHref(modalHandle);
   const dateLabel = formatEncounterDate(item.occurredAt);
 
   return (
@@ -214,6 +218,7 @@ export function EncounterOpenModal({
             {modalHandle && (
               <Text style={styles.modalHandle} numberOfLines={1}>
                 @{modalHandle}
+                {followersLabel ? `　${followersLabel}` : ""}
               </Text>
             )}
 
@@ -231,9 +236,9 @@ export function EncounterOpenModal({
                 相手の言葉は X で見てもらう＝X を見に行くきっかけを増やす。
                 あわせて、他人の自由文がアプリ内に表示される場所を減らす（App Store 1.2）。
                 URL は検証済みハンドルからだけ組む（表示名から組むと 404 になる。2026-08-07）。 */}
-            {modalHandle && (
+            {modalHandle && profileHref && (
               <Pressable
-                onPress={() => Linking.openURL(`https://x.com/${modalHandle}`)}
+                onPress={() => Linking.openURL(profileHref)}
                 accessibilityRole="link"
                 accessibilityLabel={`@${modalHandle} の最新ポストを X で見る`}
                 style={({ pressed }) => [styles.modalFollowButton, pressed && { opacity: 0.85 }]}

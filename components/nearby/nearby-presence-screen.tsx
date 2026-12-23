@@ -11,6 +11,7 @@
  *   他の人はリストからもブロックできる（5.1.2(i)「地図に出る相手をブロックできること」）。
  * ★useToast は使わない（ToastProvider の外でも描画されうる。photo-import と同じ理由）。
  */
+import { formatFollowers, xProfileHref } from "@/lib/x/person-link";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   View,
@@ -162,6 +163,8 @@ export type NearbyPresencePerson = {
   name: string | null;
   profileImage: string | null;
   username: string | null;
+  /** X のフォロワー数（サーバーのキャッシュに有るときだけ） */
+  followersCount?: number | null;
   lat: number;
   lng: number;
   place: string | null;
@@ -340,6 +343,7 @@ export function NearbyPresenceView({
                     <Text style={styles.rowName} numberOfLines={1}>
                       {name}
                       {p.username ? <Text style={styles.rowHandle}>  @{p.username}</Text> : null}
+                      {formatFollowers(p.followersCount) ? <Text style={styles.rowHandle}>  {formatFollowers(p.followersCount)}</Text> : null}
                     </Text>
                     <Text style={styles.rowPlace} numberOfLines={2}>
                       {p.place ?? "場所名なし"}
@@ -352,9 +356,9 @@ export function NearbyPresenceView({
                   </View>
                 </Pressable>
                 <View style={styles.rowActions}>
-                  {p.username ? (
+                  {xProfileHref(p.username) ? (
                     <Pressable
-                      onPress={() => void Linking.openURL(`https://x.com/${p.username}`)}
+                      onPress={() => void Linking.openURL(xProfileHref(p.username)!)}
                       accessibilityRole="link"
                       accessibilityLabel={`${name} さんの X を見る`}
                       hitSlop={6}
