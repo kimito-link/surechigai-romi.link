@@ -30,6 +30,8 @@ const ALLOWED_EXTERNAL_DOMAINS = [
   //   古いリンクが残っている可能性があるので両方許可する。
   "threads.com",
   "threads.net",
+  // 道の状況の「高速道路の渋滞・通行止め（ドラとら）」（components/road/road-public-screen.tsx。2026-12-23）
+  "drivetraffic.jp",
   // 配信プラットフォーム
   "twitcasting.tv",
   "showroom-live.com",

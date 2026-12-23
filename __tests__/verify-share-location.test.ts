@@ -222,3 +222,22 @@ describe("返した後の先回り凍結が走りきる（Issue #210）", () => 
     expect(src).not.toMatch(/await warmFrozenMapCard\(/);
   });
 });
+
+describe("足あとの照合は、軌跡ページと同じく非公開の人・自宅マスクを出さない（別 AI レビューの指摘 2026-12-23）", () => {
+  const src = readFileSync("modules/encounter/db/queries.ts", "utf8");
+  const body = (name: string) => {
+    const start = src.indexOf(`export async function ${name}(`);
+    expect(start).toBeGreaterThan(-1);
+    const next = src.indexOf("\nexport ", start + 1);
+    return src.slice(start, next === -1 ? undefined : next);
+  };
+  for (const name of ["getSharedFootprintAt", "findSharedFootprintNear"]) {
+    it(`${name} は trailVisibility を canViewerAccessOwnerTrail で見て、homeMaskCell のセルを外す`, () => {
+      const fn = body(name);
+      expect(fn).toMatch(/canViewerAccessOwnerTrail\(db, u\.id, null, settings\?\.trailVisibility\)/);
+      expect(fn).toContain('if (!allowed) return { status: "hidden" }');
+      expect(fn).toMatch(/shouldMaskHomeCellFromShare\(homeMaskCell, null, u\.id\)/);
+      expect(fn).toMatch(/maskHome && row\.h3R8 === homeMaskCell/);
+    });
+  }
+});

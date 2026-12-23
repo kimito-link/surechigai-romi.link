@@ -38,6 +38,10 @@ const GUEST_APP_TAB_ROUTES = [
   "/mypage",
   // 道の状況の公開ページ（ゲストは Clerk を読まずに地図を出す。2026-12-22）
   "/road",
+  // 会場のいま・忘れ物さがし（ゲストもメニュー・ホームの会場バナーから来る。ゲストのまま開くと
+  // シェルが切り替わってナビゲーションが作り直されるため /road と同じく入れる。2026-12-23 別 AI レビュー）
+  "/events",
+  "/lost",
 ] as const;
 
 export function isPublicWebRoute(pathname: string | null | undefined): boolean {

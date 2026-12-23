@@ -2255,12 +2255,24 @@ export async function getSharedFootprintAt(
   if (u.isSuspended) return { status: "hidden" };
 
   const settingsRows = await db
-    .select({ locationPausedUntil: userSettings.locationPausedUntil })
+    .select({
+      locationPausedUntil: userSettings.locationPausedUntil,
+      trailVisibility: userSettings.trailVisibility,
+      homeMaskCell: userSettings.homeMaskCell,
+    })
     .from(userSettings)
     .where(eq(userSettings.userId, u.id))
     .limit(1);
-  const pausedUntil = settingsRows[0]?.locationPausedUntil;
+  const settings = settingsRows[0];
+  const pausedUntil = settings?.locationPausedUntil;
   if (pausedUntil && pausedUntil.getTime() > Date.now()) return { status: "hidden" };
+  // 軌跡ページ（getPublicTrailByShareSlug）と同じ扱い: 軌跡を「自分だけ・知り合いだけ」にしている人は
+  // 見る人が分からない（X のクローラ等）この経路では出さない。自宅マスクのセルの足あとも出さない。
+  // （2026-12-23 別 AI レビューの指摘: URL の座標で非公開の人の足あとがカードになっていた）
+  const allowed = await canViewerAccessOwnerTrail(db, u.id, null, settings?.trailVisibility);
+  if (!allowed) return { status: "hidden" };
+  const homeMaskCell = settings?.homeMaskCell ?? null;
+  const maskHome = shouldMaskHomeCellFromShare(homeMaskCell, null, u.id);
 
   // v はミリ秒。DB の timestamp 精度差を吸収するため ±1 秒で探す
   const from = new Date(recordedAt.getTime() - 1000);
@@ -2275,6 +2287,7 @@ export async function getSharedFootprintAt(
       recordedAt: locations.recordedAt,
       visibility: locations.visibility,
       deletedAt: locations.deletedAt,
+      h3R8: locations.h3R8,
     })
     .from(locations)
     .where(
@@ -2292,6 +2305,7 @@ export async function getSharedFootprintAt(
       Math.abs(a.recordedAt.getTime() - target) - Math.abs(b.recordedAt.getTime() - target),
   )[0];
   if (row.deletedAt || !isLocationVisibleToOthers(row.visibility)) return { status: "hidden" };
+  if (maskHome && row.h3R8 === homeMaskCell) return { status: "hidden" };
   if (row.lat == null || row.lng == null) return { status: "missing" };
   return {
     status: "found",
@@ -2334,12 +2348,24 @@ export async function findSharedFootprintNear(
   if (u.isSuspended) return { status: "hidden" };
 
   const settingsRows = await db
-    .select({ locationPausedUntil: userSettings.locationPausedUntil })
+    .select({
+      locationPausedUntil: userSettings.locationPausedUntil,
+      trailVisibility: userSettings.trailVisibility,
+      homeMaskCell: userSettings.homeMaskCell,
+    })
     .from(userSettings)
     .where(eq(userSettings.userId, u.id))
     .limit(1);
-  const pausedUntil = settingsRows[0]?.locationPausedUntil;
+  const settings = settingsRows[0];
+  const pausedUntil = settings?.locationPausedUntil;
   if (pausedUntil && pausedUntil.getTime() > Date.now()) return { status: "hidden" };
+  // 軌跡ページ（getPublicTrailByShareSlug）と同じ扱い: 軌跡を「自分だけ・知り合いだけ」にしている人は
+  // 見る人が分からない（X のクローラ等）この経路では出さない。自宅マスクのセルの足あとも出さない。
+  // （2026-12-23 別 AI レビューの指摘: URL の座標で非公開の人の足あとがカードになっていた）
+  const allowed = await canViewerAccessOwnerTrail(db, u.id, null, settings?.trailVisibility);
+  if (!allowed) return { status: "hidden" };
+  const homeMaskCell = settings?.homeMaskCell ?? null;
+  const maskHome = shouldMaskHomeCellFromShare(homeMaskCell, null, u.id);
 
   const latLo = lat - toleranceDeg;
   const latHi = lat + toleranceDeg;
@@ -2356,6 +2382,7 @@ export async function findSharedFootprintNear(
       address: locations.address,
       recordedAt: locations.recordedAt,
       visibility: locations.visibility,
+      h3R8: locations.h3R8,
     })
     .from(locations)
     .where(
@@ -2385,6 +2412,7 @@ export async function findSharedFootprintNear(
   let best: { row: (typeof rows)[number]; lat: number; lng: number; dist: number } | null = null;
   for (const row of rows) {
     if (!isLocationVisibleToOthers(row.visibility)) continue;
+    if (maskHome && row.h3R8 === homeMaskCell) continue;
     const pLat = row.lat ?? row.latGrid;
     const pLng = row.lng ?? row.lngGrid;
     if (pLat == null || pLng == null) continue;

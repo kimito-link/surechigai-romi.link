@@ -14,7 +14,7 @@
  * ★useToast は使わない（ToastProvider の外でも描画されうる。nearby と同じ理由）。
  */
 import { useEffect, useMemo, useState } from "react";
-import { View, Text, Pressable, ScrollView, StyleSheet, ActivityIndicator, Linking } from "react-native";
+import { View, Text, Pressable, ScrollView, StyleSheet, ActivityIndicator, Linking, Platform } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { ScreenContainer } from "@/components/organisms/screen-container";
@@ -316,7 +316,7 @@ const styles = StyleSheet.create({
   rowTitle: { color: color.textPrimary, fontSize: 15, fontWeight: "800" },
   rowAge: { color: color.textSecondary, fontSize: 13, fontWeight: "600" },
   rowPlace: { color: color.textSecondary, fontSize: 13, marginTop: 2 },
-  coords: { color: color.textMuted, fontSize: 12, fontFamily: "monospace", marginTop: 2 },
+  coords: { color: color.textMuted, fontSize: 12, fontFamily: Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" }), marginTop: 2 },
   rowReport: { minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" },
   post: { marginTop: spacing.md, gap: spacing.sm },
   primary: {

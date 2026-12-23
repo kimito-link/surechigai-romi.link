@@ -210,7 +210,15 @@ function JoinButton({ eventId, isAuthenticated }: { eventId: number; isAuthentic
       // 通常のチェックインへ。checkin-fab と同じく start で測位を自動で始める
       router.navigate({ pathname: "/(tabs)/checkin", params: { start: String(Date.now()) } } as never);
     },
-    onError: (e) => setError(e.message || "参加表明できませんでした"),
+    onError: (e) => {
+      // セッション切れは英語のサーバー文言を出さず、ログインへ案内する（2026-12-23 別 AI レビュー）
+      if (e.data?.code === "UNAUTHORIZED") {
+        setError("ログインが切れました。もう一度ログインしてから参加してください。");
+        openLoginGuide({ returnTo: "/events" });
+        return;
+      }
+      setError(e.message || "参加表明できませんでした");
+    },
   });
 
   const onPress = () => {

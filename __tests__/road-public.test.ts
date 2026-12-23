@@ -141,4 +141,9 @@ describe("/road はゲストの軽いシェルで開く", () => {
     expect(shouldUseGuestWebShell("/road")).toBe(true);
     expect(shouldUseGuestWebShell("/road?from=home")).toBe(true);
   });
+  it("メニュー・ホームから行ける /events・/lost もゲストのシェルのまま（切り替わって / に戻らない）", async () => {
+    const { shouldUseGuestWebShell } = await import("@/lib/clerk-public-routes");
+    expect(shouldUseGuestWebShell("/events")).toBe(true);
+    expect(shouldUseGuestWebShell("/lost")).toBe(true);
+  });
 });

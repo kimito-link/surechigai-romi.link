@@ -8,11 +8,12 @@
  * - ★これを別の Pressable の中に入れない（Web で button の入れ子になり hydration エラーになる）。
  *   カード全体を押せるようにしたいときは、これと並べて別の Pressable を置く。
  */
-import { Linking, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { CreatorAvatar } from "@/components/molecules/creator-avatar";
 import { FollowersChip } from "@/components/molecules/followers-chip";
 import { normalizeTwitterUsername } from "@/lib/twitter-username";
 import { xProfileHref } from "@/lib/x/person-link";
+import { openTwitterProfile } from "@/lib/navigation/external-links";
 import { color } from "@/theme/tokens";
 
 export type PersonIdentityProps = {
@@ -108,7 +109,7 @@ export function PersonIdentity({
 
   return (
     <Pressable
-      onPress={() => void Linking.openURL(url)}
+      onPress={() => void openTwitterProfile(handle ?? "")}
       accessibilityRole="link"
       accessibilityLabel={`${displayName}（@${handle}）の X アカウントを開く`}
       hitSlop={4}

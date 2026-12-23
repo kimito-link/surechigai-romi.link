@@ -144,7 +144,12 @@ export function LostSearchScreen() {
         const areaLabel = point.municipality ?? point.prefecture ?? res.areaLabel ?? undefined;
         const shared = await shareMyLocation(res.url, areaLabel, { popup, kind: "lost" });
         if (shared) trackFunnel("map_share", "lost_item");
-        else showError("X の投稿画面を開けませんでした。ポップアップ許可を確認してください。");
+        else
+          showError(
+            Platform.OS === "web"
+              ? "X の投稿画面を開けませんでした。ポップアップ許可を確認してください。"
+              : "X の投稿画面を開けませんでした。時間をおいて再度お試しください。",
+          );
       } catch (err) {
         closePreparedSharePopup(popup);
         showError(
