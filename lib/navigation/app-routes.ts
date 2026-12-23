@@ -35,6 +35,9 @@ export const STATIC_ROUTES = {
   PREMIUM: "/premium",
   REVIEW: "/review",
   TERMS: "/terms",
+  PRIVACY: "/privacy",
+  SUPPORT: "/support",
+  DELETION: "/deletion",
   
   // 設定関連
   SETTINGS: "/settings",
@@ -216,6 +219,14 @@ export const navigate = {
   /** 利用規約（app/terms.tsx）。ログイン前の EULA 同意ゲートから開く */
   toTerms: () => {
     router.push(STATIC_ROUTES.TERMS as never);
+  },
+
+  /**
+   * アプリ自身のページ（利用規約・プライバシー・サポート・データ削除）をアプリ内で開く。
+   * Web 版（Safari / Chrome）を開くとログインが引き継がれないため（lib/navigation/in-app-page-link.ts）。
+   */
+  toAppPage: (route: "/terms" | "/privacy" | "/support" | "/deletion") => {
+    router.push(route as never);
   },
 
   toLogout: () => {
@@ -455,7 +466,14 @@ toApiUsage: () => {
  */
 export const navigateBack = () => {
   console.log("[Navigation] Going back");
-  router.back();
+  /* ★2026-12-23 全アプリ点検: 通知・共有リンク・ストアから相手のページ（/u/<slug>）を直接開くと
+     前の画面が無く、router.back() は何もしない（矢印を押しても無反応＝「戻りにくい」）。
+     戻る先が無いときはホームへ置き換える。 */
+  if (router.canGoBack()) {
+    router.back();
+    return;
+  }
+  router.replace(STATIC_ROUTES.HOME_ROOT as never);
 };
 
 /**

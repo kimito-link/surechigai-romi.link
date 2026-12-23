@@ -7,7 +7,7 @@ import { Stack } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { usePwaInstall } from "@/hooks/use-pwa-install";
-import { navigateBack } from "@/lib/navigation";
+import { goBackOrHome } from "@/components/molecules/native-subpage-bar";
 import { color, palette } from "@/theme/tokens";
 
 const RINKU = require("@/assets/images/characters/link/link-yukkuri-smile-mouth-open.png");
@@ -63,7 +63,7 @@ export default function InstallInstructionsScreen() {
         ]}
       >
         <Pressable
-          onPress={() => navigateBack()}
+          onPress={goBackOrHome}
           style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.7 }]}
           accessibilityRole="button"
           accessibilityLabel="戻る"

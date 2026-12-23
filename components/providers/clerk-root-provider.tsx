@@ -19,6 +19,7 @@ import { createPerformanceQueryCache, createPerformanceMutationCache } from "@/l
 import { asyncStoragePersister } from "@/lib/query-persister";
 import { shouldPersistQuery } from "@/lib/query-persist-policy";
 import { AuthQuerySync } from "@/lib/query-auth-sync";
+import { QueryCacheOwnerGuard } from "@/lib/query-cache-owner-guard";
 import { AuthenticatedPresenceShell } from "@/components/presence/authenticated-presence-shell";
 import { getClerkProviderProps } from "@/lib/clerk-provider-props";
 import { NetworkToast } from "@/components/organisms/network-toast";
@@ -297,6 +298,8 @@ function ClerkAwareTRPCProvider({ children }: { children: ReactNode }) {
           },
         }}
       >
+        {/* ログアウト・アカウント切り替えのあと、前の人のキャッシュを捨てる（2026-12-23） */}
+        <QueryCacheOwnerGuard />
         <AuthQuerySync />
         <AuthenticatedPresenceShell />
         <TabPrefetchProvider>{children}</TabPrefetchProvider>

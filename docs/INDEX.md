@@ -76,6 +76,7 @@ UI/UX設計に関するドキュメントです。
 | [critical-features-checklist.md](./critical-features-checklist.md) | 重要機能のチェックリスト |
 | [project-ng-list.md](./project-ng-list.md) | プロジェクトのNG項目リスト |
 | [manual-check.md](./manual-check.md) | 手動チェック項目 |
+| [RELEASE-LOGIN-CHECK.md](./RELEASE-LOGIN-CHECK.md) | リリース前のログイン確認（アプリと Web のつながり・全アプリ共通） |
 
 ---
 

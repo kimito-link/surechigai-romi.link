@@ -1252,6 +1252,45 @@
       "scopePaths": [
         "__tests__/native-auth-not-web-only.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-23T05:46:36.157Z",
+      "responsibility": "auth-guest-cta-wait-policy",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "lib/auth/auth-ready-policy.ts",
+        "lib/auth/__tests__/auth-ready-policy.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-23T05:46:36.180Z",
+      "responsibility": "query-cache-owner-reset",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "lib/auth/query-cache-owner.ts",
+        "lib/auth/__tests__/query-cache-owner.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-23T05:46:36.206Z",
+      "responsibility": "query-cache-owner-guard-component",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "lib/query-cache-owner-guard.tsx"
+      ]
+    },
+    {
+      "at": "2026-12-23T05:46:36.231Z",
+      "responsibility": "in-app-page-link-native",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "lib/navigation/in-app-page-link.ts",
+        "lib/navigation/__tests__/in-app-page-link.test.ts"
+      ]
     }
   ]
 }

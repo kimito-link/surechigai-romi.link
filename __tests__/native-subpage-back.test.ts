@@ -11,10 +11,61 @@ import { resolve } from "node:path";
 const read = (rel: string) => readFileSync(resolve(__dirname, "..", rel), "utf8");
 
 describe("ネイティブのタブ外画面の戻るボタン", () => {
-  it("ScreenContainer がネイティブで戻る帯を出す", () => {
+  it("ScreenContainer がネイティブのタブ外画面にもヘッダー（戻る・メニュー）と下のメニューを既定で出す", () => {
+    // ★2026-12-23: 相手の軌跡 /u/ でヘッダー・下のメニュー・ハンバーガーメニューが無かった（りんくさん実機）
     const src = read("components/organisms/screen-container.tsx");
-    expect(src).toContain("<NativeSubpageBar");
-    expect(src).toMatch(/Platform\.OS !== "web" && !withChrome && !inTabs/);
+    expect(src).toMatch(/Platform\.OS !== "web" && !withChrome && !inTabs && nativeChrome/);
+    expect(src).toMatch(/nativeChrome = true/);
+    expect(src).toContain("<HeaderBackButton onPress={goBackOrHome} />");
+    expect(src).toMatch(/showNativeChrome \? \(\s*<AppHeader/);
+  });
+
+  it("共通の枠を外すのは、画面側で AppHeader を描くログアウト画面だけ", () => {
+    const offenders: string[] = [];
+    for (const f of [
+      "app/premium.tsx",
+      "app/special-thanks.tsx",
+      "app/review.tsx",
+      "app/u/[slug].tsx",
+      "app/zukan/[prefecture].tsx",
+      "components/legal/legal-page.tsx",
+      "components/visit/visit-screen-view.tsx",
+      "components/photo-import/photo-import-screen.tsx",
+    ]) {
+      if (/nativeChrome=\{false\}/.test(read(f))) offenders.push(f);
+    }
+    expect(offenders).toEqual([]);
+    const logout = read("app/logout.tsx");
+    expect(logout).toMatch(/nativeChrome=\{false\}/);
+    expect(logout).toContain("<AppHeader />");
+  });
+
+  it("規約などはアプリで自前の見出しを出さない（共通ヘッダーと二重にしない）。Web の戻るは履歴なしでもホームへ", () => {
+    const src = read("components/legal/legal-page.tsx");
+    expect(src).toMatch(/nativeTitle=\{title\}/);
+    expect(src).toMatch(/Platform\.OS === "web" \? \(\s*<View style=\{styles\.header\}>/);
+    expect(src).toMatch(/onPress=\{goBackOrHome\}/);
+  });
+
+  it("戻るは履歴が無いときホームへ置き換える（navigateBack に1つにまとめる）", () => {
+    expect(read("components/molecules/native-subpage-bar.tsx")).toMatch(/export function goBackOrHome\(\) \{\s*navigateBack\(\);/);
+    expect(read("lib/navigation/app-routes.ts")).toMatch(/if \(router\.canGoBack\(\)\) \{\s*router\.back\(\);\s*return;\s*\}\s*router\.replace\(STATIC_ROUTES\.HOME_ROOT/);
+  });
+
+  it.each([["app/u/[slug].tsx"], ["app/zukan/[prefecture].tsx"]])(
+    "%s は画面名を渡す",
+    (file) => {
+      const src = read(file);
+      expect(src).toMatch(/nativeTitle=|title: "軌跡"/);
+    },
+  );
+
+  it("ネイティブのログイン画面に戻る帯がある", () => {
+    expect(read("components/auth/auth-page-shell.tsx")).toContain("<NativeSubpageBar");
+  });
+
+  it("ログイン済みの人には、呼び出し側が出し分けを忘れても「はじめる」を出さない", () => {
+    expect(read("components/molecules/inline-login-prompt.tsx")).toContain("if (isAuthenticated) return null");
   });
 
   it.each([
