@@ -12,6 +12,7 @@ import { Linking, Pressable, StyleSheet, Text, View, type StyleProp, type ViewSt
 import { CreatorAvatar } from "@/components/molecules/creator-avatar";
 import { FollowersChip } from "@/components/molecules/followers-chip";
 import { normalizeTwitterUsername } from "@/lib/twitter-username";
+import { xProfileHref } from "@/lib/x/person-link";
 import { color } from "@/theme/tokens";
 
 export type PersonIdentityProps = {
@@ -30,9 +31,9 @@ export type PersonIdentityProps = {
   style?: StyleProp<ViewStyle>;
 };
 
+/** X のプロフィール URL は lib/x/person-link.ts の xProfileHref だけで組む（#272 の見張り） */
 export function xProfileUrl(handle: string | null | undefined): string | null {
-  const h = normalizeTwitterUsername(handle);
-  return h ? `https://x.com/${h}` : null;
+  return xProfileHref(normalizeTwitterUsername(handle));
 }
 
 export function PersonIdentity({
