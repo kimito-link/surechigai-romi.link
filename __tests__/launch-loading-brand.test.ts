@@ -10,7 +10,9 @@ const src = readFileSync(join(__dirname, "..", "app/(tabs)/index.tsx"), "utf8");
 describe("app/(tabs)/index.tsx の起動直後の待機画面", () => {
   it("ログイン済みヒントで認証待ちの間は、ブランドの待機画面（BrandLoadingScreen）を出す", () => {
     expect(src).toMatch(/import \{ BrandLoadingScreen \} from "@\/components\/atoms\/brand-loading-screen"/);
-    expect(src).toMatch(/if \(hasClerkSessionHint\(\)\) \{\s*return <BrandLoadingScreen \/>;/);
+    // 2026-12-23: アプリ（印が無い）も待機画面で Clerk を待つ。Web は従来どおり印があるときだけ。
+    expect(src).toMatch(/const mayBeSignedIn = isNative \|\| hasClerkSessionHint\(\);/);
+    expect(src).toMatch(/if \(mayBeSignedIn\) \{\s*return <BrandLoadingScreen \/>;/);
   });
 
   it("灰色の骨組み（ChunkFallback）に戻っていない", () => {

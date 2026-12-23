@@ -440,7 +440,14 @@ toApiUsage: () => {
  */
 export const navigateBack = () => {
   console.log("[Navigation] Going back");
-  router.back();
+  /* ★2026-12-23 全アプリ点検: 通知・共有リンク・ストアから相手のページ（/u/<slug>）を直接開くと
+     前の画面が無く、router.back() は何もしない（矢印を押しても無反応＝「戻りにくい」）。
+     戻る先が無いときはホームへ置き換える。 */
+  if (router.canGoBack()) {
+    router.back();
+    return;
+  }
+  router.replace(STATIC_ROUTES.HOME_ROOT as never);
 };
 
 /**

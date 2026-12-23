@@ -16,6 +16,8 @@ import { AppDownloadCta } from "@/components/molecules/app-download-cta";
 import { trpc } from "@/lib/trpc";
 import { useTrpcReady } from "@/lib/trpc-ready-context";
 import { hasClerkSessionInStorage } from "@/lib/has-clerk-session";
+import { useAuth } from "@/hooks/use-auth";
+import { isSignedInForDisplay, shouldShowGuestCta } from "@/lib/auth/auth-ready-policy";
 import { navigateBack, navigateReplace } from "@/lib/navigation";
 import { openTwitterProfile } from "@/lib/navigation/external-links";
 import {
@@ -121,15 +123,27 @@ function ShareLocationScreenInner() {
   }>();
   const { slug: slugParam } = params;
   const slug = typeof slugParam === "string" ? slugParam : slugParam?.[0] ?? "";
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  // ★2026-12-23 全アプリ点検: 以前は Web の localStorage だけで判定していたため、アプリでは
+  //   ログイン済みでも常に未ログイン扱いになり「はじめる」が出ていた（iPhone 1.0.3 で報告）。
+  //   アプリは useAuth()（Clerk）で判定し、読み込み中は未ログイン向けの案内を出さない。
+  const auth = useAuth();
+  const [webSessionHint, setWebSessionHint] = useState(false);
   // X を開けなかったことをユーザーに伝えるため（無言 false にしない）
   const [xLinkFailed, setXLinkFailed] = useState(false);
 
   useEffect(() => {
     if (Platform.OS === "web") {
-      setIsAuthenticated(hasClerkSessionInStorage());
+      setWebSessionHint(hasClerkSessionInStorage());
     }
   }, []);
+  const authInput = {
+    platformOs: Platform.OS,
+    isAuthenticated: auth.isAuthenticated,
+    isAuthReady: auth.isAuthReady,
+    webSessionHint,
+  };
+  const isAuthenticated = isSignedInForDisplay(authInput);
+  const showGuestCta = shouldShowGuestCta(authInput);
 
   // シェアカード /s/<id> から来た人（?from=share）の流入元を、ログイン完了まで運ぶ（sign-in.tsx が lp_signin で数える）。
   // 未ログインのときだけ覚える。Cookie・ID なし、同じタブの sessionStorage だけ。
@@ -283,7 +297,7 @@ function ShareLocationScreenInner() {
                   />
                 </View>
               )}
-              {!isAuthenticated ? (
+              {showGuestCta ? (
                 <View style={styles.bannerWrap}>
                   <InlineLoginPrompt headline="あなたの足あとも、地図に刻めます" />
                 </View>
@@ -300,7 +314,7 @@ function ShareLocationScreenInner() {
                               （むしろその人が最も獲得に近い）
                AppDownloadCta 側でアプリ内・ストア未配信なら自動で消える。 */
             <>
-              {!isAuthenticated ? (
+              {showGuestCta ? (
                 <View style={styles.bannerWrap}>
                   <InlineLoginPrompt
                     headline={

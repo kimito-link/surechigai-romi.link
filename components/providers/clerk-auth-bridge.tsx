@@ -3,6 +3,7 @@
  */
 import * as Auth from "@/lib/_core/auth";
 import { USER_INFO_KEY } from "@/constants/oauth";
+import { authReadyTimeoutMs } from "@/lib/auth/auth-ready-policy";
 import { isSilentOAuthNoop, OAUTH_NOT_READY_MESSAGE } from "@/lib/auth/oauth-result";
 import { buildNativeOAuthRedirectUrl } from "@/lib/auth/native-redirect";
 import { getApiBaseUrl } from "@/lib/api/config";
@@ -478,7 +479,7 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
   const [authReadyTimeout, setAuthReadyTimeout] = useState(false);
   useEffect(() => {
     if (clerkIsLoaded) return;
-    const t = setTimeout(() => setAuthReadyTimeout(true), 1000);
+    const t = setTimeout(() => setAuthReadyTimeout(true), authReadyTimeoutMs(Platform.OS));
     return () => clearTimeout(t);
   }, [clerkIsLoaded]);
 
