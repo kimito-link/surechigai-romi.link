@@ -348,6 +348,7 @@ function ShareLocationScreenInner() {
               ) : null}
               <View style={styles.bannerWrap}>
                 <AppDownloadCta
+                  place="footer"
                   headline={
                     trailQuery.data.username
                       ? `@${trailQuery.data.username.replace(/^@/, "")} の足あとを、あなたの現在地からたどる`

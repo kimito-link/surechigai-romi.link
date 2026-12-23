@@ -25,6 +25,8 @@ const stores = appConfig.stores as {
   iosPublished?: boolean;
   playAppId?: string;
   playPackageName?: string;
+  /** App Store Connect の会社で1つの provider token（分かったら app.config.json の stores に足す） */
+  appleProviderToken?: string;
 };
 
 export type StoreKind = "ios" | "android";
@@ -40,11 +42,16 @@ export type StoreLink = {
  * ascAppId は審査前から確定しているが、URL が確定していることと
  * 「押して見られる」ことは別。配信開始の印（iosPublished）が立つまで出さない。
  */
-export function iosStoreUrl(): string | null {
+export function iosStoreUrl(place?: string): string | null {
   if (stores.iosPublished !== true) return null;
   const id = (stores.ascAppId || "").trim();
   if (!id) return null;
-  return `https://apps.apple.com/jp/app/id${id}`;
+  const base = `https://apps.apple.com/jp/app/id${id}`;
+  if (!place) return base;
+  // ct は30文字まで（App Store Connect の制限）
+  const ct = `surechigai_web_${place}`.slice(0, 30);
+  const pt = (stores.appleProviderToken || "").trim();
+  return `${base}?ct=${encodeURIComponent(ct)}${pt ? `&pt=${encodeURIComponent(pt)}` : ""}&mt=8`;
 }
 
 /**
@@ -52,20 +59,29 @@ export function iosStoreUrl(): string | null {
  * Play は packageName でURLが決まるが、ストア登録が済んでいない間は
  * 404 になるので playAppId（登録済みの印）が入るまで出さない。
  */
-export function androidStoreUrl(): string | null {
+export function androidStoreUrl(place?: string): string | null {
   const registered = (stores.playAppId || "").trim();
   if (!registered) return null;
   const pkg = (stores.playPackageName || "").trim();
   if (!pkg) return null;
-  return `https://play.google.com/store/apps/details?id=${pkg}`;
+  const base = `https://play.google.com/store/apps/details?id=${pkg}`;
+  if (!place) return base;
+  // referrer は utm_* を URL エンコードして1つの値にする（Play のインストール計測）
+  const referrer = encodeURIComponent(
+    `utm_source=surechigai_web&utm_medium=${place}&utm_campaign=web_install`,
+  );
+  return `${base}&referrer=${referrer}`;
 }
 
-/** 配信中のストアだけを返す。1つも無ければ空配列 */
-export function availableStoreLinks(): StoreLink[] {
+/**
+ * 配信中のストアだけを返す。1つも無ければ空配列。
+ * place を渡すと Web からの流入と置き場所の印（ct / referrer）が付く。
+ */
+export function availableStoreLinks(place?: string): StoreLink[] {
   const links: StoreLink[] = [];
-  const ios = iosStoreUrl();
+  const ios = iosStoreUrl(place);
   if (ios) links.push({ kind: "ios", label: "App Store", url: ios });
-  const android = androidStoreUrl();
+  const android = androidStoreUrl(place);
   if (android) links.push({ kind: "android", label: "Google Play", url: android });
   return links;
 }

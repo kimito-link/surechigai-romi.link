@@ -36,6 +36,8 @@ type AppDownloadCtaProps = {
   headline?: string;
   /** 補足文。省略時は既定のコピー */
   note?: string;
+  /** 置き場所の印（top・footer など）。ストアのリンクに付けて Web からの流入を数える */
+  place?: string;
 };
 
 const DEFAULT_HEADLINE = "この足あとを、あなたの現在地からたどる";
@@ -63,6 +65,7 @@ export function storeLinksForViewer(
 export function AppDownloadCta({
   headline = DEFAULT_HEADLINE,
   note = DEFAULT_NOTE,
+  place = "top",
 }: AppDownloadCtaProps) {
   // ★判定はブラウザで描いた後（useEffect）にする。Web は静的書き出し（app.config.ts web.output=static）で、
   //   書き出し時（Node）には端末も Capacitor も分からない。先に描くと、iPhone で別 OS のバッジが一瞬見えたり、
@@ -75,8 +78,8 @@ export function AppDownloadCta({
       setLinks([]);
       return;
     }
-    setLinks(storeLinksForViewer(availableStoreLinks(), guessViewerPlatform()));
-  }, []);
+    setLinks(storeLinksForViewer(availableStoreLinks(place), guessViewerPlatform()));
+  }, [place]);
   if (!links || links.length === 0) return null;
 
   return (

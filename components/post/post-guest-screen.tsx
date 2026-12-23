@@ -530,6 +530,7 @@ export function PostGuestScreen() {
      ログインの主ボタンより下に置き、最初の画面の「コピー → レーダー → ボタン」は崩さない。 */
   const appDownloadNode = (
     <AppDownloadCta
+      place="top"
       headline="アプリでも、すれ違ひ通信"
       note="ホーム画面のアイコンから、いつでもすぐに開けます"
     />
