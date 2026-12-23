@@ -410,13 +410,13 @@ export function buildMyLocationShareText(areaLabel?: string): {
 /**
  * 共有の種類。"here"=いつもの「〇〇にいるよ」、"food"=「〇〇でおいしいもの食べたよ」、
  * "road"=「〇〇で渋滞してるよ」など道の状況（modules/encounter/core/road-report.ts）、
- * "join"=初めてのチェックインで「すれ違い通信参加したよ！」。
+ * "join"=初めてのチェックインで「すれ違ひ通信参加したよ！」。
  * ★どれもリンクは同じ /s/<id>（地図カード。CLAUDE.md 0.7）。変わるのは本文だけ。
  */
 export type ShareKind = "here" | "food" | "road" | "join";
 
-/** 初めてのチェックインのシェア本文（2026-12-23 りんくさん指定の文言そのまま） */
-export const JOIN_SHARE_TEXT = "すれ違い通信参加したよ！";
+/** 初めてのチェックインのシェア本文（2026-12-23 りんくさん指定。表記はアプリ名に合わせて「すれ違ひ」、りんくさんの了承済み） */
+export const JOIN_SHARE_TEXT = "すれ違ひ通信参加したよ！";
 
 /**
  * 初めてのチェックイン（ホームの「現在地を登録してシェア」）の本文。

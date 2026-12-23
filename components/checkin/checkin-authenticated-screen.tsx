@@ -169,7 +169,7 @@ export default function CheckinAuthenticatedScreen() {
   );
   const [isSharing, setIsSharing] = useState(false);
   // ホームの「現在地を登録してシェア」（初めての人向け）から来たときは、
-  // いつもの「〇〇にいるよ」の代わりに「すれ違い通信参加したよ！」で下書きを開く。
+  // いつもの「〇〇にいるよ」の代わりに「すれ違ひ通信参加したよ！」で下書きを開く。
   // 画像・リンクは同じ地図カード（CLAUDE.md 0.7）。次のチェックインからは通常に戻す。
   const [joinMode, setJoinMode] = useState(false);
   const handleShareLocation = useCallback(async (target: ShareTarget = "x", requestedKind: ShareKind = "here", roadKind?: RoadReportKind) => {
