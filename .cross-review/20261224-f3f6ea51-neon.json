@@ -1,0 +1,77 @@
+{
+  "reviewedSha": "f3f6ea518e0c6a7527c02ca9ba261439c38a071e",
+  "base": "d7ef86551b97f0f1d68810a165873e7bc2029c0a",
+  "fixedBy": "claude",
+  "what": "相手のページ(app/u/[slug].tsx)とホームで、アプリではログイン確認が終わるまで「はじめる」等の未ログイン表示を出さない／認証待ちをアプリ4秒・Web1秒に／戻る矢印は前の画面が無ければホームへ",
+  "why": "iPhone 1.0.3 でログイン済みなのに「はじめる」が出て、相手ページから戻れなかった",
+  "files": [
+    "__tests__/boot-veil-release.test.ts",
+    "__tests__/launch-loading-brand.test.ts",
+    "app/(tabs)/index.tsx",
+    "app/u/[slug].tsx",
+    "components/providers/clerk-auth-bridge.tsx",
+    "docs/INDEX.md",
+    "docs/RELEASE-LOGIN-CHECK.md",
+    "lib/auth/__tests__/auth-ready-policy.test.ts",
+    "lib/auth/auth-ready-policy.ts",
+    "lib/navigation/__tests__/navigation.test.ts",
+    "lib/navigation/app-routes.ts"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "model": "gemini-4-neon-high",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "重大",
+          "file": "app/u/[slug].tsx",
+          "line": 191,
+          "reason": "iOS/Android で相手のページにヘッダーも戻るボタンも描画されない。戻る矢印は ScreenContainer の headerSlot にしか無く、nativeTitle も headerProps も渡されていない。screen-container.tsx はネイティブで headerSlot を無視し NativeSubpageBar も出さない。",
+          "handled": "直した: 両方の ScreenContainer に nativeTitle=\"軌跡\" を渡し、アプリでは NativeSubpageBar（戻る＋画面名、前が無ければホーム）を出す"
+        },
+        {
+          "severity": "高",
+          "file": "app/(tabs)/index.tsx",
+          "line": 24,
+          "reason": "useReleaseBootWhen(showGuestScreen || isNative) でネイティブ初回描画に起動画面が閉じ、その後 Clerk 待ち（最長4秒）の BrandLoadingScreen は isBootVeilReleased() のため無地の空 View になる。",
+          "handled": "直した: アプリは isAuthReadyForUI になってから起動画面を外す（showGuestScreen || (isNative && isAuthReadyForUI)）"
+        },
+        {
+          "severity": "中",
+          "file": "lib/auth/auth-ready-policy.ts",
+          "line": 26,
+          "reason": "isSignedInForDisplay が isAuthReady を見ず、Web で古い __clerk* が残っていると Clerk が未ログインと答えた後もログイン済み扱いになる。",
+          "handled": "直した: Web の印は !isAuthReady の間だけ有効にした。テストを追加"
+        },
+        {
+          "severity": "中",
+          "file": "app/u/[slug].tsx",
+          "line": 136,
+          "reason": "webSessionHint は localStorage だけ・useEffect で設定するため、初回フレームや .kimito.link 共有 cookie だけのログイン済みユーザーで「はじめる」が一瞬出る。",
+          "handled": "直した: hasClerkSessionHint()（cookie も見る）に替え、印を読み終えるまで未ログイン向けの案内を出さない"
+        },
+        {
+          "severity": "中",
+          "file": "lib/navigation/app-routes.ts",
+          "line": 433,
+          "reason": "navigate.back は router.back() を無条件で呼び、navigateBack のホームへのフォールバックと不整合。",
+          "handled": "直した: navigate.back を navigateBack() に"
+        },
+        {
+          "severity": "低",
+          "file": "app/u/[slug].tsx",
+          "line": 197,
+          "reason": "PublicShareHeader の showLoginButton が showGuestCta ではなく !isAuthenticated で判定が不統一。",
+          "handled": "直した: showLoginButton={showGuestCta}"
+        }
+      ]
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "Your workspace is out of credits（追加の課金はしない）"
+    }
+  ],
+  "note": "会社PC（besttrust）の1回目の実行で neon が出した指摘。記録の JSON は grok の走らせ直しで上書きされたため、実行ログからクラウドのスレッドが書き写した。指摘はコードで確かめて対応した"
+}

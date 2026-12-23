@@ -1,0 +1,56 @@
+{
+  "reviewedSha": "f3f6ea518e0c6a7527c02ca9ba261439c38a071e",
+  "base": "d7ef86551b97f0f1d68810a165873e7bc2029c0a",
+  "at": "2026-12-23T22:33:15+00:00",
+  "fixedBy": "claude",
+  "what": "相手のページ(app/u/[slug].tsx)とホームで、アプリではログイン確認が終わるまで「はじめる」等の未ログイン表示を出さない／認証待ちをアプリ4秒・Web1秒に／戻る矢印は前の画面が無ければホームへ",
+  "why": "iPhone 1.0.3 でログイン済みなのに「はじめる」が出て、相手ページから戻れなかった",
+  "files": [
+    "__tests__/boot-veil-release.test.ts",
+    "__tests__/launch-loading-brand.test.ts",
+    "app/(tabs)/index.tsx",
+    "app/u/[slug].tsx",
+    "components/providers/clerk-auth-bridge.tsx",
+    "docs/INDEX.md",
+    "docs/RELEASE-LOGIN-CHECK.md",
+    "lib/auth/__tests__/auth-ready-policy.test.ts",
+    "lib/auth/auth-ready-policy.ts",
+    "lib/navigation/__tests__/navigation.test.ts",
+    "lib/navigation/app-routes.ts"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ（1回目の指摘は 20261224-f3f6ea51-neon.json）"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "Your workspace is out of credits（追加の課金はしない）"
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 716,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "lib/auth/auth-ready-policy.ts",
+          "line": 28,
+          "reason": "isAuthenticated が false でも Web で webSessionHint が true ならログイン済みと返す。hint はマウント時の1回だけで、セッションが切れても更新されず「はじめる」もログインボタンも出ない。",
+          "handled": "直した: Web の印は Clerk が答えるまで（!isAuthReady）だけ有効にした（neon の同じ指摘と同じ変更）。テストを追加"
+        },
+        {
+          "severity": "中",
+          "file": "app/u/[slug].tsx",
+          "line": 142,
+          "reason": "渡している auth.isAuthReady は clerkIsLoaded だけで、4秒の authReadyTimeout は isAuthReadyForUI にしか入らない。Clerk が読み終わらないとアプリでは「はじめる」が出ず、ログイン導線が残らない。",
+          "handled": "直した: アプリでは isAuthReadyForUI（4秒で見切る）を渡す。Web は Clerk が答えたかで印を捨てる"
+        }
+      ]
+    }
+  ],
+  "note": "会社PC（besttrust）で cross_review.py を走らせた結果を、クラウドのスレッドが書き写した。指摘はコードで確かめて対応した"
+}

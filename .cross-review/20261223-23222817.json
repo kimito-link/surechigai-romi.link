@@ -1,0 +1,40 @@
+{
+  "reviewedSha": "232228177e78b6e38d4e5a6d65e966da9c8e4947",
+  "base": "d7ef86551b97f0f1d68810a165873e7bc2029c0a",
+  "at": "2026-12-23T22:34:50+00:00",
+  "fixedBy": "claude",
+  "what": "別 AI レビューの指摘8件への対応（相手のページの戻る帯・起動画面・ログインの印の扱い）",
+  "why": "アプリで相手のページに戻る手段が無い・無地の画面・ログイン導線の出し分けの穴",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    "__tests__/boot-veil-release.test.ts",
+    "__tests__/launch-loading-brand.test.ts",
+    "app/(tabs)/index.tsx",
+    "app/u/[slug].tsx",
+    "components/providers/clerk-auth-bridge.tsx",
+    "docs/INDEX.md",
+    "docs/RELEASE-LOGIN-CHECK.md",
+    "lib/auth/__tests__/auth-ready-policy.test.ts",
+    "lib/auth/auth-ready-policy.ts",
+    "lib/navigation/__tests__/navigation.test.ts",
+    "lib/navigation/app-routes.ts"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
