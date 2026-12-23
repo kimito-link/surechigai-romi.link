@@ -14,6 +14,7 @@
 
 import { trackFunnel } from "@/lib/funnel-track";
 import { View, Text, Platform, Pressable, Alert } from "react-native";
+import { showAlert } from "@/lib/web-alert";
 import { useState, useCallback, useEffect, useRef } from "react";
 import MaterialIcons from "@/lib/icons/material-icons";
 import * as Haptics from "expo-haptics";
@@ -208,7 +209,7 @@ export function MypageAuthenticatedScreen() {
           onError: (err) => {
             // ★失敗したら元に戻す。保存できていないのに保存済みに見せない
             setLocalCategories(prev);
-            Alert.alert("エラー", err.message || "属性の保存に失敗しました");
+            showAlert("エラー", err.message || "属性の保存に失敗しました");
           },
         },
       );
@@ -218,7 +219,14 @@ export function MypageAuthenticatedScreen() {
 
   const handleUnblock = useCallback(
     (userId: number) => {
-      unblockMutation.mutate({ userId });
+      unblockMutation.mutate(
+        { userId },
+        {
+          // 失敗を黙らない（2026-12-23: 押しても何も起きないように見えていた）。
+          // Alert.alert は Web では何も出さないので showAlert（Web は window.alert）を使う。
+          onError: () => showAlert("エラー", "ブロックの解除に失敗しました。時間をおいて再度お試しください。"),
+        },
+      );
     },
     [unblockMutation],
   );
@@ -280,7 +288,7 @@ export function MypageAuthenticatedScreen() {
         {
           onError: () => {
             setSharePrecise(!next);
-            Alert.alert("エラー", "設定の保存に失敗しました。時間をおいて再度お試しください。");
+            showAlert("エラー", "設定の保存に失敗しました。時間をおいて再度お試しください。");
           },
         },
       );
@@ -301,7 +309,7 @@ export function MypageAuthenticatedScreen() {
           },
           onError: () => {
             setTrailVisibilityState(prev);
-            Alert.alert("エラー", "公開範囲の保存に失敗しました。時間をおいて再度お試しください。");
+            showAlert("エラー", "公開範囲の保存に失敗しました。時間をおいて再度お試しください。");
           },
         },
       );
@@ -319,13 +327,18 @@ export function MypageAuthenticatedScreen() {
 
   const handlePauseLocation = useCallback(
     (hours: number) => {
-      pauseLocationMutation.mutate({ hours });
+      pauseLocationMutation.mutate(
+        { hours },
+        { onError: () => showAlert("エラー", "一時停止に失敗しました。時間をおいて再度お試しください。") },
+      );
     },
     [pauseLocationMutation],
   );
 
   const handleResumeLocation = useCallback(() => {
-    resumeLocationMutation.mutate();
+    resumeLocationMutation.mutate(undefined, {
+      onError: () => showAlert("エラー", "再開に失敗しました。時間をおいて再度お試しください。"),
+    });
   }, [resumeLocationMutation]);
 
   const handleViewPublicPage = useCallback(async () => {

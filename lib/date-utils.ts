@@ -4,6 +4,18 @@
 
 import { ONE_DAY_MS } from "@/constants/const";
 
+/**
+ * 端末のいまの暦の日付（YYYY-MM-DD）。<input type="date"> の value・max に使う。
+ * ★toISOString().slice(0, 10) は UTC の日付なので、日本では朝9時まで前日になる
+ *   （2026-12-23: 写真の取り込みで朝9時まで「今日」を選べなかった）。
+ */
+export function localDateKey(date: Date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
 /** ISO日付文字列を日本語表記（例: 2025年6月15日）にフォーマット */
 export function formatJaDate(dateStr: string): string {
   const date = new Date(dateStr);
