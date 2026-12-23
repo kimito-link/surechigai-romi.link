@@ -233,7 +233,7 @@ export function EncounterOpenModal({
               </Text>
 
               {/* @ハンドルとフォロワー数。取れないときは内部IDを出さず、
-                  「X をつないでいない」ことを言葉で示す（黙って欠けると不具合に見える・2026-12-23） */}
+                  X が見つからないことを言葉で示す（黙って欠けると不具合に見える・2026-12-23） */}
               {modalHandle ? (
                 <Text style={styles.modalHandle} numberOfLines={1}>
                   @{modalHandle}
@@ -241,7 +241,7 @@ export function EncounterOpenModal({
                 </Text>
               ) : (
                 <Text style={styles.modalHandle} numberOfLines={2}>
-                  この人はまだ X をつないでいません
+                  この人の X アカウントは見つかりませんでした
                 </Text>
               )}
             </Pressable>
