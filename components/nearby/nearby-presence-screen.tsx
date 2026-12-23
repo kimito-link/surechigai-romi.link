@@ -11,7 +11,9 @@
  *   他の人はリストからもブロックできる（5.1.2(i)「地図に出る相手をブロックできること」）。
  * ★useToast は使わない（ToastProvider の外でも描画されうる。photo-import と同じ理由）。
  */
-import { formatFollowers, xProfileHref } from "@/lib/x/person-link";
+import { DEMO_LABEL, personCard } from "@/lib/x/person-link";
+import { openPersonCard } from "@/lib/x/open-person-card";
+import { useKimitoPages } from "@/hooks/use-kimito-pages";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   View,
@@ -21,7 +23,6 @@ import {
   StyleSheet,
   ActivityIndicator,
   Image,
-  Linking,
   useWindowDimensions,
 } from "react-native";
 import { ScreenContainer } from "@/components/organisms/screen-container";
@@ -217,6 +218,9 @@ export function NearbyPresenceView({
   const range = getNearbyRange(origin && !showcaseFirst ? rangeKey : "all");
   const sorted = useMemo(() => sortByDistance(all, origin), [all, origin]);
   const inRange = useMemo(() => filterByRange(sorted, range), [sorted, range]);
+  // 人の札の行き先（kimito.link の公開ページがあるか）を、出す人でまとめて1回聞く。
+  const inRangeHandles = useMemo(() => inRange.map((p) => p.username), [inRange]);
+  const kimitoPageOf = useKimitoPages(inRangeHandles);
   const lines = characterLines(inRange.length, sorted.length, range, origin != null);
   const wider = origin ? widerRange(range.key) : null;
 
@@ -321,7 +325,17 @@ export function NearbyPresenceView({
       ) : (
         <View>
           {inRange.map((p) => {
-            const name = p.name ?? "ユーザー";
+            // ★人の札（2026-12-23 20:07 JST）: アイコン・名前・@ID・フォロワー数をセットで。
+            //   押した先は kimito.link の公開ページ（このアプリに相手のプロフィール画面は無いので、無い人は押せない）。
+            //   審査用デモの見本（showcase）は【デモ】を付ける。
+            const card = personCard({
+              iconUrl: p.profileImage,
+              name: p.name,
+              username: p.username,
+              followers: p.followersCount,
+              hasKimitoPage: kimitoPageOf(p.username),
+            });
+            const name = `${p.showcase ? DEMO_LABEL : ""}${card.name ?? "ユーザー"}`;
             const isSel = p.userId === selectedId;
             return (
               <View key={p.userId} style={[styles.row, isSel && styles.rowSelected]}>
@@ -336,17 +350,15 @@ export function NearbyPresenceView({
                     <Image source={{ uri: p.profileImage }} style={styles.rowAvatar} />
                   ) : (
                     <View style={[styles.rowAvatar, styles.rowAvatarFallback]}>
-                      <Text style={styles.rowAvatarInitial}>{name.slice(0, 1)}</Text>
+                      <Text style={styles.rowAvatarInitial}>{(card.name ?? "ユーザー").slice(0, 1)}</Text>
                     </View>
                   )}
                   <View style={styles.rowBody}>
                     <Text style={styles.rowName} numberOfLines={1}>
                       {name}
-                      {p.username ? <Text style={styles.rowHandle}>  @{p.username}</Text> : null}
+                      {card.handleLabel ? <Text style={styles.rowHandle}>  {card.handleLabel}</Text> : null}
                     </Text>
-                    {formatFollowers(p.followersCount) ? (
-                      <Text style={styles.rowHandle}>{formatFollowers(p.followersCount)}</Text>
-                    ) : null}
+                    <Text style={styles.rowHandle}>{card.followersLabel}</Text>
                     <Text style={styles.rowPlace} numberOfLines={2}>
                       {p.place ?? "場所名なし"}
                     </Text>
@@ -358,15 +370,15 @@ export function NearbyPresenceView({
                   </View>
                 </Pressable>
                 <View style={styles.rowActions}>
-                  {xProfileHref(p.username) ? (
+                  {card.pressable ? (
                     <Pressable
-                      onPress={() => void Linking.openURL(xProfileHref(p.username)!)}
+                      onPress={() => openPersonCard(card)}
                       accessibilityRole="link"
-                      accessibilityLabel={`${name} さんの X を見る`}
+                      accessibilityLabel={card.ariaLabel ?? `${name} さんのページを見る`}
                       hitSlop={6}
                       style={({ pressed }) => [styles.xButton, pressed && { opacity: 0.85 }]}
                     >
-                      <Text style={styles.xButtonText}>Xを見る</Text>
+                      <Text style={styles.xButtonText}>ページを見る</Text>
                     </Pressable>
                   ) : null}
                   <View style={styles.iconRow}>

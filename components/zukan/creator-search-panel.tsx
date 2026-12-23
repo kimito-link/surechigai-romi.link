@@ -13,6 +13,7 @@ import { View, Text, TextInput, Pressable, StyleSheet } from "react-native";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { trpc } from "@/lib/trpc";
 import { useTrpcReady } from "@/lib/trpc-ready-context";
+import { useKimitoPages } from "@/hooks/use-kimito-pages";
 import { navigate } from "@/lib/navigation";
 import { formatRelativeJa } from "@/lib/date-utils";
 import { PrefectureCreatorCard } from "@/components/molecules/prefecture-creator-card";
@@ -58,6 +59,9 @@ export function CreatorSearchPanel({ viewerCategories, compact = false }: Props)
   const creators = data?.creators ?? [];
   const visible = expanded ? creators : creators.slice(0, compact ? COMPACT_VISIBLE : INITIAL_VISIBLE);
   const hidden = creators.length - visible.length;
+  // 人の札の行き先（kimito.link の公開ページがあるか）を出す人でまとめて1回聞く。
+  const visibleHandles = useMemo(() => visible.map((c) => c.twitterHandle), [visible]);
+  const kimitoPageOf = useKimitoPages(visibleHandles);
   const isFiltered = query !== "" || category !== null;
 
   const heading = useMemo(() => {
@@ -142,6 +146,7 @@ export function CreatorSearchPanel({ viewerCategories, compact = false }: Props)
               creator={c}
               onPress={(slug) => navigate.toPublicTrail(slug)}
               viewerCategories={viewerCategories}
+              hasKimitoPage={kimitoPageOf(c.twitterHandle)}
               stayedText={
                 c.matchedPlace
                   ? `${c.matchedPlace}に足あと・最後の記録 ${formatRelativeJa(c.lastStayedAt)}`

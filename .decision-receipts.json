@@ -1263,6 +1263,25 @@
         "scripts/check-person-display.mjs",
         "scripts/lib/person-display-check.mjs"
       ]
+    },
+    {
+      "at": "2026-12-23T11:31:19.180Z",
+      "responsibility": "person-display-kimito-page-lookup-react-query",
+      "decision": "LOCAL",
+      "canonicalSource": "web-ios-android/templates/person-chip/person-link.mjs",
+      "scopePaths": [
+        "hooks/use-kimito-pages.ts",
+        "lib/x/open-person-card.ts"
+      ]
+    },
+    {
+      "at": "2026-12-23T11:31:19.211Z",
+      "responsibility": "person-display-self-kimito-page-link-mypage",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "components/mypage/self-kimito-page-link.tsx"
+      ]
     }
   ]
 }

@@ -3,8 +3,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type Vie
 import { palette } from "@/theme/tokens";
 import { formatEncounterDate } from "@/lib/post/encounter-shared";
 import { CreatorAvatar } from "@/components/molecules/creator-avatar";
-import { normalizeTwitterUsername } from "@/lib/twitter-username";
 import { toPublicPlaceLabel } from "@/lib/public-place-label";
+import { personCard } from "@/lib/x/person-link";
 
 export type SignalAccountItem = {
   id: number;
@@ -40,12 +40,6 @@ const TIER_GRADE: Record<number, { label: string; color: string }> = {
   1: { label: "D", color: "#94A3B8" },
 };
 
-function formatCount(count?: number | null): string {
-  if (typeof count !== "number" || !Number.isFinite(count)) return "-";
-  if (count >= 10000) return `${(count / 10000).toFixed(count >= 100000 ? 0 : 1)}万`;
-  return count.toLocaleString("ja-JP");
-}
-
 function labelFor(item: SignalAccountItem): string {
   const fromArea = toPublicPlaceLabel(item.areaName);
   if (fromArea) return fromArea;
@@ -58,20 +52,9 @@ function displayNameFor(item: SignalAccountItem): string {
   return item.partnerDisplayName || item.partnerName || item.partnerUsername || "ロミユーザー";
 }
 
-/**
- * @handle 表示。取れないときはカード識別用に ID を出す。
- *
- * ★partnerName（表示名）へフォールバックしてはいけない（2026-08-07）。
- * users.name は表示名（例「君斗りんく@動員ちゃれんじ」）で X ハンドルではないため、
- * 拾うと「@君斗りんく@動員ちゃれんじ」のような不正な表示になり、
- * X プロフィールリンクも必ず404になる。検証は normalizeTwitterUsername に一本化する
- * （ここに正規表現をコピーすると zukan で7回起きた退行の温床になる）。
- */
-function usernameFor(item: SignalAccountItem): string {
-  const handle = normalizeTwitterUsername(item.partnerUsername);
-  if (handle) return `@${handle}`;
-  return `ID ${item.partnerId ?? item.id}`;
-}
+// @handle は personCard（lib/x/person-link.ts の normalizeXUsername）で検証する。
+// ★partnerName（表示名）へフォールバックしない（2026-08-07: 「@君斗りんく@動員ちゃれんじ」のような不正な表示になる）。
+// 取れないときは @ID を出さない（以前は「ID 123」を出していた。内部 ID を他人に見せる意味はない）。
 
 function AccountCard({
   item,
@@ -83,10 +66,15 @@ function AccountCard({
   onPress: () => void;
 }) {
   const grade = TIER_GRADE[item.tier] ?? TIER_GRADE[1];
-  const count =
-    typeof item.partnerFollowersCount === "number"
-      ? formatCount(item.partnerFollowersCount)
-      : `${formatCount(item.partnerTotalEncounters)}回`;
+  // ★人の表示（2026-12-23 20:07 JST）: @ID とフォロワー数は personCard の形で出す。
+  //   フォロワー数が無いときは「フォロワー未取得」（すれ違い回数で埋めない＝取れていない数字を作らない）。
+  //   このカードを押すと封筒（相手のアプリの中のプロフィール）が開く。kimito.link へはそこから。
+  const person = personCard({
+    iconUrl: item.partnerProfileImage,
+    name: displayNameFor(item),
+    username: item.partnerUsername,
+    followers: item.partnerFollowersCount,
+  });
 
   return (
     <Pressable
@@ -128,11 +116,13 @@ function AccountCard({
           </Text>
         </View>
         <View style={styles.subMetaRow}>
-          <Text style={styles.accountHandle} numberOfLines={1}>
-            {usernameFor(item)}
-          </Text>
+          {person.handleLabel ? (
+            <Text style={styles.accountHandle} numberOfLines={1}>
+              {person.handleLabel}
+            </Text>
+          ) : null}
           <Text style={styles.accountCount} numberOfLines={1}>
-            {count}
+            {person.followersLabel}
           </Text>
         </View>
       </View>

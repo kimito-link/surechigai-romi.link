@@ -5,6 +5,8 @@ import type { PrefectureCreatorListRow } from "@/modules/encounter/core/prefectu
 import { CreatorAvatar } from "@/components/molecules/creator-avatar";
 import { CategoryChips } from "@/components/molecules/category-chips";
 import { palette } from "@/theme/tokens";
+import { personCard } from "@/lib/x/person-link";
+import { openPersonCard } from "@/lib/x/open-person-card";
 
 export type PrefectureCreator = PrefectureCreatorListRow;
 
@@ -15,20 +17,37 @@ type PrefectureCreatorCardProps = {
   viewerCategories?: readonly string[];
   /** 最終滞在の行を差し替える（さがす画面の検索結果では「渋谷区・3時間前」のように場所を出す） */
   stayedText?: string;
+  /** kimito.link の公開ページの有無（useKimitoPages の答え。undefined＝まだ分からない） */
+  hasKimitoPage?: boolean;
 };
 
 /**
  * surechigai-nico の CreatorRow 相当。
- * アバター + 表示名 + （任意）@handle + 最終滞在。タップで /u/<shareSlug> へ。
+ * アバター + 表示名 + @handle + フォロワー数 + 最終滞在。
+ * タップ: kimito.link の公開ページがあればそこ、無い・分からなければアプリの中の /u/<shareSlug>
+ * （人の表示ルール 2026-12-23 20:07 JST。X へは直接飛ばない）。
  */
 export function PrefectureCreatorCard({
   creator,
   onPress,
   viewerCategories,
   stayedText,
+  hasKimitoPage,
 }: PrefectureCreatorCardProps) {
   const fallbackInitial = (creator.displayName || creator.twitterHandle || "?").slice(0, 1);
-  const canOpen = Boolean(creator.shareSlug && onPress);
+  const card = personCard({
+    iconUrl: creator.profileImage,
+    name: creator.displayName,
+    username: creator.twitterHandle,
+    followers: creator.followersCount,
+    hasKimitoPage,
+    inAppProfileHref: creator.shareSlug && onPress ? `/u/${creator.shareSlug}` : null,
+  });
+  const canOpen = card.pressable;
+  const handlePress = () => {
+    if (card.target === "in-app" && creator.shareSlug && onPress) onPress(creator.shareSlug);
+    else openPersonCard(card);
+  };
 
   const content = (
     <>
@@ -45,11 +64,14 @@ export function PrefectureCreatorCard({
         <Text style={styles.displayName} numberOfLines={1}>
           {creator.displayName}
         </Text>
-        {creator.twitterHandle ? (
+        {card.handleLabel ? (
           <Text style={styles.handle} numberOfLines={1}>
-            @{creator.twitterHandle.replace(/^@/, "")}
+            {card.handleLabel}
           </Text>
         ) : null}
+        <Text style={styles.followers} numberOfLines={1}>
+          {card.followersLabel}
+        </Text>
         <Text style={styles.stayedMeta}>
           {stayedText ?? `この県に最後に滞在: ${formatRelativeJa(creator.lastStayedAt)}`}
         </Text>
@@ -81,14 +103,14 @@ export function PrefectureCreatorCard({
 
   return (
     <Pressable
-      onPress={() => onPress!(creator.shareSlug!)}
+      onPress={handlePress}
       style={({ pressed }) => [
         styles.card,
         creator.isLive && styles.cardLive,
         pressed && styles.cardPressed,
       ]}
       accessibilityRole="link"
-      accessibilityLabel={`${creator.displayName}の軌跡を見る`}
+      accessibilityLabel={card.target === "kimito" ? card.ariaLabel ?? undefined : `${creator.displayName}の軌跡を見る`}
     >
       {content}
     </Pressable>
@@ -133,6 +155,11 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "700",
     color: "#1D9BF0",
+  },
+  followers: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#4A5568",
   },
   stayedMeta: {
     fontSize: 11,

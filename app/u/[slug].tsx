@@ -19,7 +19,10 @@ import { hasClerkSessionInStorage } from "@/lib/has-clerk-session";
 import { navigateReplace } from "@/lib/navigation";
 import { goBackOrHome } from "@/components/molecules/native-subpage-bar";
 import { useAuth } from "@/hooks/use-auth";
-import { openTwitterProfile } from "@/lib/navigation/external-links";
+import { openTwitterProfile, openExternalUrl } from "@/lib/navigation/external-links";
+import { KIMITO_CREATE_PAGE_LABEL, personCard, type PersonCard } from "@/lib/x/person-link";
+import { openPersonCard } from "@/lib/x/open-person-card";
+import { useKimitoPages } from "@/hooks/use-kimito-pages";
 import {
   featureShareLocationFirst,
   parseShareLocationFromQuery,
@@ -55,7 +58,7 @@ export default function ShareLocationScreen() {
 }
 
 /**
- * プロフィール行の中身（アイコン＋肩書き＋名前＋handle）。
+ * プロフィール行の中身（アイコン＋肩書き＋名前＋@ID＋フォロワー数）。
  * 押下領域は呼び出し側の Pressable が持つので、ここは描画だけを担当する
  * （Pressable の中に Pressable を入れると、内側が押下を食って外側が無反応になる）。
  */
@@ -64,13 +67,13 @@ function ProfileHeaderContent({
   who,
   fallbackInitial,
   username,
-  xLinkFailed,
+  card,
 }: {
   profileImage: string | null;
   who: string;
   fallbackInitial: string;
   username: string | null;
-  xLinkFailed: boolean;
+  card: PersonCard;
 }) {
   return (
     <>
@@ -90,21 +93,12 @@ function ProfileHeaderContent({
         <Text style={styles.whoLine} numberOfLines={2}>
           {who}
         </Text>
-        {username ? (
-          <>
-            {/* X から来た人が X に戻れるようにする（交流は X に委譲する設計原則4）。 */}
-            <Text style={[styles.handle, styles.handleLink]}>
-              @{username.replace(/^@/, "")}
-            </Text>
-            {/* 無言 false を出さない（ホワイトリスト漏れ・ポップアップブロックで
-                「押しても何も起きない」状態にした前科がある） */}
-            {xLinkFailed ? (
-              <Text style={styles.handleError}>
-                X を開けませんでした。もう一度お試しください。
-              </Text>
-            ) : null}
-          </>
+        {card.handleLabel ? (
+          <Text style={[styles.handle, card.pressable && styles.handleLink]}>
+            {card.handleLabel}
+          </Text>
         ) : null}
+        <Text style={styles.followers}>{card.followersLabel}</Text>
       </View>
     </>
   );
@@ -120,19 +114,22 @@ function ProfileHeaderContent({
  * - アプリ: 常に Clerk のプロバイダの中なので、ほかの画面と同じ useAuth() を使う。
  * ready が false の間（確認中）は、ログイン向け・未ログイン向けのどちらも出さない。
  */
-function useWebViewerAuth(): { isAuthenticated: boolean; ready: boolean } {
+type ViewerAuth = { isAuthenticated: boolean; ready: boolean; username?: string | null };
+
+function useWebViewerAuth(): ViewerAuth {
   // 静的に書き出した HTML と食い違わないよう、読むのは描画の後（従来どおり）。
   // ready は最初から true: 静的 HTML にログインの誘いを含めたままにする（後から出すと画面がずれ、集客が落ちる）。
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   useEffect(() => {
     setIsAuthenticated(hasClerkSessionInStorage());
   }, []);
+  // Web の公開 /u/* は Clerk を読まないので、見ている人の @ID（username）は分からない（本人向けの案内は出さない）。
   return { isAuthenticated, ready: true };
 }
 
-function useNativeViewerAuth(): { isAuthenticated: boolean; ready: boolean } {
-  const { isAuthenticated, isAuthReadyForUI } = useAuth();
-  return { isAuthenticated, ready: isAuthReadyForUI };
+function useNativeViewerAuth(): ViewerAuth {
+  const { isAuthenticated, isAuthReadyForUI, user } = useAuth();
+  return { isAuthenticated, ready: isAuthReadyForUI, username: user?.username ?? null };
 }
 
 // Platform.OS はビルドごとに固定なので、フックの呼び順は変わらない。
@@ -189,6 +186,28 @@ function ShareLocationScreenInner() {
     ? displayWho(trailQuery.data.name, trailQuery.data.username)
     : "";
   const fallbackInitial = (trailQuery.data?.name || trailQuery.data?.username || "?").slice(0, 1);
+
+  /**
+   * ★人の表示（りんく 2026-12-23 20:07 JST）: ここはアプリの中のプロフィール画面。
+   * - プロフィール行を押すと、その人の kimito.link の公開ページ（ある人だけ。無い・分からない人は押せない）。
+   * - X へは下の「X で見る」から（X の URL を使ってよいのはこの画面だけ）。
+   * - 本人が見ていて kimito.link のページが無いと分かったときだけ「kimito.link でページを作る」。
+   */
+  const trailUsername = trailQuery.data?.username ?? null;
+  const trailHandles = useMemo(() => [trailUsername], [trailUsername]);
+  const kimitoPageOf = useKimitoPages(trailHandles);
+  const isSelf = Boolean(
+    viewer.username && trailUsername &&
+      viewer.username.replace(/^@/, "").toLowerCase() === trailUsername.replace(/^@/, "").toLowerCase(),
+  );
+  const card = personCard({
+    iconUrl: trailQuery.data?.profileImage,
+    name: trailQuery.data?.name,
+    username: trailUsername,
+    followers: trailQuery.data?.followersCount,
+    hasKimitoPage: kimitoPageOf(trailUsername),
+    isSelf,
+  });
   const explicitShareLocation = useMemo(
     () =>
       parseShareLocationFromQuery({
@@ -287,15 +306,13 @@ function ShareLocationScreenInner() {
           showSavedLocationHint
           topContent={
             <>
-              {/* ★2026-08-16: 押せるのが @handle だけで、共有から来た人が最初に触る
-                  アイコンと名前が無反応だった（「クリックできる箇所が全部でなかった」）。
-                  プロフィール行ごと1つの押下領域にして、顔・名前・handle のどこを押しても
-                  X が開くようにする。押せる範囲を広げるだけで、新しい UI 要素は足さない。 */}
-              {trailQuery.data.username ? (
+              {/* ★2026-08-16: プロフィール行ごと1つの押下領域（顔・名前・@ID のどこを押しても同じ）。
+                  ★2026-12-23 20:07 JST: 押した先は X ではなく kimito.link の公開ページ（ある人だけ）。 */}
+              {card.target === "kimito" ? (
                 <Pressable
-                  onPress={() => handleOpenX(trailQuery.data!.username!)}
+                  onPress={() => openPersonCard(card)}
                   accessibilityRole="link"
-                  accessibilityLabel={`${who}（@${trailQuery.data.username.replace(/^@/, "")}）を X で開く`}
+                  accessibilityLabel={card.ariaLabel ?? undefined}
                   style={({ pressed }) => [styles.profileHeader, pressed && styles.handlePressed]}
                 >
                   <ProfileHeaderContent
@@ -303,7 +320,7 @@ function ShareLocationScreenInner() {
                     who={who}
                     fallbackInitial={fallbackInitial}
                     username={trailQuery.data.username}
-                    xLinkFailed={xLinkFailed}
+                    card={card}
                   />
                 </Pressable>
               ) : (
@@ -312,11 +329,43 @@ function ShareLocationScreenInner() {
                     profileImage={trailQuery.data.profileImage}
                     who={who}
                     fallbackInitial={fallbackInitial}
-                    username={null}
-                    xLinkFailed={false}
+                    username={trailQuery.data.username}
+                    card={card}
                   />
                 </View>
               )}
+              {trailQuery.data.username || card.showCreatePage ? (
+                <View style={styles.profileLinks}>
+                  {trailQuery.data.username ? (
+                    <Pressable
+                      onPress={() => handleOpenX(trailQuery.data!.username!)}
+                      accessibilityRole="link"
+                      accessibilityLabel={`${who}（${card.handleLabel ?? ""}）を X で見る`}
+                      hitSlop={6}
+                      style={({ pressed }) => [styles.profileLinkButton, pressed && styles.handlePressed]}
+                    >
+                      <Text style={styles.profileLinkText}>X で見る</Text>
+                    </Pressable>
+                  ) : null}
+                  {card.showCreatePage && card.createPageHref ? (
+                    <Pressable
+                      onPress={() => void openExternalUrl(card.createPageHref!)}
+                      accessibilityRole="link"
+                      hitSlop={6}
+                      style={({ pressed }) => [styles.profileLinkButton, pressed && styles.handlePressed]}
+                    >
+                      <Text style={styles.profileLinkText}>{KIMITO_CREATE_PAGE_LABEL}</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              ) : null}
+              {/* 無言 false を出さない（ホワイトリスト漏れ・ポップアップブロックで
+                  「押しても何も起きない」状態にした前科がある） */}
+              {xLinkFailed ? (
+                <Text style={styles.handleError}>
+                  X を開けませんでした。もう一度お試しください。
+                </Text>
+              ) : null}
               {showGuestPrompt ? (
                 <View style={styles.bannerWrap}>
                   <InlineLoginPrompt headline="あなたの足あとも、地図に刻めます" />
@@ -457,6 +506,33 @@ const styles = StyleSheet.create({
   // 押せることを示す（Web ではカーソルも変える）
   handleLink: {
     textDecorationLine: "underline",
+  },
+  followers: {
+    color: color.textMuted,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  profileLinks: {
+    width: "100%",
+    maxWidth: contentMaxWidth.standard,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginBottom: 12,
+  },
+  profileLinkButton: {
+    minHeight: 44,
+    paddingHorizontal: 16,
+    justifyContent: "center",
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: palette.kimitoBlue,
+    backgroundColor: color.surface,
+  },
+  profileLinkText: {
+    color: palette.kimitoBlue,
+    fontSize: 14,
+    fontWeight: "800",
   },
   handlePressed: {
     opacity: 0.7,

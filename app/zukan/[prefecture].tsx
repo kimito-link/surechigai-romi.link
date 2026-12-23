@@ -12,7 +12,7 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { useLocalSearchParams } from "expo-router";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { ScreenContainer } from "@/components/organisms/screen-container";
 import { InlineLoginPrompt } from "@/components/molecules/inline-login-prompt";
@@ -20,6 +20,7 @@ import { PrefectureCreatorCard } from "@/components/molecules/prefecture-creator
 import { BrandLoadingScreen } from "@/components/atoms/brand-loading-screen";
 import { useReleaseBootWhen } from "@/components/boot/use-release-boot";
 import { useAuth } from "@/hooks/use-auth";
+import { useKimitoPages } from "@/hooks/use-kimito-pages";
 import { trpc } from "@/lib/trpc";
 import { useTrpcReady } from "@/lib/trpc-ready-context";
 import { navigate } from "@/lib/navigation";
@@ -96,6 +97,9 @@ function PrefectureCreatorsScreenInner() {
   const creators = data?.creators ?? [];
   const count = creators.length;
   const liveCount = creators.filter((c) => c.isLive).length;
+  // 人の札の行き先（kimito.link の公開ページがあるか）を一覧の人でまとめて1回聞く。
+  const creatorHandles = useMemo(() => creators.map((c) => c.twitterHandle), [creators]);
+  const kimitoPageOf = useKimitoPages(creatorHandles);
 
   const onRefresh = useCallback(() => {
     void refetch();
@@ -180,6 +184,7 @@ function PrefectureCreatorsScreenInner() {
                   creator={c}
                   onPress={openTrail}
                   viewerCategories={viewerCategories}
+                  hasKimitoPage={kimitoPageOf(c.twitterHandle)}
                 />
               ))}
             </View>

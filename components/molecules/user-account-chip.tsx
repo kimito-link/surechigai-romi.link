@@ -102,17 +102,8 @@ export function UserAccountChip({ user, compact = false, onPress, style }: UserA
             </View>
           ) : null}
 
-          {/* 数があるときは kimito.link の公開ページと同じ札。無いときは今まで通り「—」。 */}
-          {typeof followersCount === "number" ? (
-            <FollowersChip count={followersCount} compact />
-          ) : (
-            <View style={styles.metaPill}>
-              <MaterialIcons name="groups" size={compact ? 12 : 13} color={palette.kimitoBlue} />
-              <Text style={[styles.metaValue, styles.followersValue, { fontSize: compact ? 11 : 12 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-                フォロワー —
-              </Text>
-            </View>
-          )}
+          {/* kimito.link の公開ページと同じ札。数が無いときは同じ札で「フォロワー未取得」（2026-12-23 人の表示。「—」にしない）。 */}
+          <FollowersChip count={followersCount} compact />
         </View>
       </View>
 
@@ -229,8 +220,5 @@ const styles = StyleSheet.create({
   },
   metaValueShrink: {
     flexShrink: 1,
-  },
-  followersValue: {
-    color: palette.kimitoBlue,
   },
 });

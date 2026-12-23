@@ -3,6 +3,8 @@ import { Image } from "expo-image";
 import Svg, { Circle, Line, Path, Polyline, Rect } from "react-native-svg";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { color, palette } from "@/theme/tokens";
+// 見本の人はゆっくり3人だけ・【デモ】を付ける（りんく 2026-12-23 20:07 JST）。絵のゆっくりりんくの @ID は @yukkurilink。
+import { DEMO_LABEL, DEMO_PEOPLE } from "@/lib/x/person-link";
 
 const AVATAR_RINKU = require("@/assets/images/characters/link/link-yukkuri-smile-mouth-open.png");
 const AVATAR_KONTA = require("@/assets/images/characters/konta/kitsune-yukkuri-smile-mouth-open.png");
@@ -91,7 +93,7 @@ export function CheckinGuestPreview() {
             </View>
             <View style={styles.pinHandlePill}>
               <Text style={styles.pinHandleText} numberOfLines={1}>
-                @kimitolink · #聖地巡礼
+                {DEMO_LABEL}@{DEMO_PEOPLE.rinku.username} · #聖地巡礼
               </Text>
             </View>
           </View>
@@ -133,7 +135,7 @@ export function TrailGuestPreview() {
                 contentFit="cover"
               />
               <Text style={styles.trailUserText} numberOfLines={1}>
-                「東京駅で交差！」 こん太（キャラの見本）
+                「東京駅で交差！」 {DEMO_LABEL}{DEMO_PEOPLE.konta.name}
               </Text>
             </View>
             <View style={styles.trailUserChip}>
@@ -144,7 +146,7 @@ export function TrailGuestPreview() {
                 contentFit="cover"
               />
               <Text style={styles.trailUserText} numberOfLines={1}>
-                「聖地巡礼中！」 たぬ姉（キャラの見本）
+                「聖地巡礼中！」 {DEMO_LABEL}{DEMO_PEOPLE.tanunee.name}
               </Text>
             </View>
           </View>
@@ -321,7 +323,7 @@ export function RadarGuestPreview() {
           </View>
           <View style={styles.radarHandleTagPrimary}>
             <Text style={styles.radarHandleTagPrimaryText} numberOfLines={1}>
-              @kimitolink
+              {DEMO_LABEL}@{DEMO_PEOPLE.rinku.username}
             </Text>
           </View>
         </View>

@@ -5,6 +5,7 @@ import {
   formatKimitoFollowers,
 } from "@/lib/kimito-followers";
 import { color, palette } from "@/theme/tokens";
+import { FOLLOWERS_UNKNOWN_LABEL, hasFollowers } from "@/lib/x/person-link";
 
 /**
  * X のフォロワー数の札。kimito.link の公開ページの札と同じ形（丸い札・太字の数字 → 右に「フォロワー」）。
@@ -13,15 +14,33 @@ import { color, palette } from "@/theme/tokens";
  *
  * - onDark: 濃い地の上に置くとき（白い半透明の札・白い文字）。
  * - compact: ヘッダーなど狭い場所（文字と余白を一回り小さく。形は同じ）。
+ * - count が取れていない（null・負・NaN）ときは同じ形で「フォロワー未取得」（人の表示ルール 2026-12-23。数を作らない・欄を消さない）。
  */
 type FollowersChipProps = {
-  count: number;
+  count: number | null | undefined;
   onDark?: boolean;
   compact?: boolean;
   style?: ViewStyle;
 };
 
 export function FollowersChip({ count, onDark = false, compact = false, style }: FollowersChipProps) {
+  if (!hasFollowers(count)) {
+    return (
+      <View
+        testID="followers-chip"
+        accessible
+        accessibilityLabel={FOLLOWERS_UNKNOWN_LABEL}
+        style={[styles.chip, compact && styles.chipCompact, onDark && styles.chipOnDark, style]}
+      >
+        <Text
+          style={[styles.label, compact && styles.labelCompact, onDark && styles.textOnDark]}
+          numberOfLines={1}
+        >
+          {FOLLOWERS_UNKNOWN_LABEL}
+        </Text>
+      </View>
+    );
+  }
   const value = formatKimitoFollowers(count);
   return (
     <View

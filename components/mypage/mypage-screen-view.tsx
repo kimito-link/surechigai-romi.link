@@ -34,6 +34,7 @@ import { XSharePreview } from "@/components/share/x-share-preview";
 import type { ShareCardPreview } from "@/hooks/use-prefetched-share-card";
 import { color, palette } from "@/theme/tokens";
 import { FollowersChip } from "@/components/molecules/followers-chip";
+import { SelfKimitoPageLink } from "@/components/mypage/self-kimito-page-link";
 import { navigate } from "@/lib/navigation";
 import {
   TRAIL_VISIBILITY_VALUES,
@@ -192,13 +193,13 @@ export function MypageScreenView(props: MypageScreenViewProps) {
               {user.username && (
                 <Text style={styles.profileUsername} numberOfLines={1}>@{user.username}</Text>
               )}
-              {typeof user.followersCount === "number" ? (
-                <FollowersChip count={user.followersCount} style={{ marginTop: 4 }} />
-              ) : null}
+              {/* 数が無いときは同じ札で「フォロワー未取得」（2026-12-23 人の表示。欄を消さない） */}
+              <FollowersChip count={user.followersCount} style={{ marginTop: 4 }} />
             </View>
           </View>
 
           <View style={styles.profileActionsRow}>
+            <SelfKimitoPageLink username={user.username} />
             <Pressable
               onPress={handleViewPublicPage}
               disabled={isSharing}

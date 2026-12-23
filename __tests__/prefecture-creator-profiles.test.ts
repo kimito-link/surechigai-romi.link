@@ -22,6 +22,7 @@ describe("toPrefectureCreatorListProfile", () => {
     expect(profile.displayName).toBe("ストリーマーファンチ");
     expect(profile.twitterHandle).toBe("streamerfunch");
     expect(profile.profileImage).toBe("https://pbs.twimg.com/photo.jpg");
+    expect(profile.followersCount).toBe(728);
   });
 
   it("キャッシュが無いとき users.name を表示名に使う", () => {
@@ -37,6 +38,8 @@ describe("toPrefectureCreatorListProfile", () => {
 
     expect(profile.displayName).toBe("たぬ姉");
     expect(profile.twitterHandle).toBeNull();
+    // フォロワー数は作らない（画面は「フォロワー未取得」）
+    expect(profile.followersCount).toBeNull();
   });
 
   it("kimito / Clerk プロキシのみのとき unavatar を返す", () => {

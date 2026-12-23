@@ -3,8 +3,10 @@
  * LCP: ヘッダー + タグライン + CTA を初回 paint で同期描画。
  * 下部には「使うユーザーが見える」旅人ランキング・X絵札OGPプレビュー・ゆっくり掛け合いを同期描画し、
  * tRPC準備完了後は公開クエリ（activePrefectures）の実データを重ねる。
- * ★偽の数字は出さない（2026-12-05）: 人数・県の順位は実データだけ。キャラ3人は「キャラの見本」と明記し、
- *   架空の @ハンドル・ポイント・順位・割合は持たせない（__tests__/guest-screen-no-fake-numbers.test.ts）。
+ * ★偽の数字は出さない（2026-12-05）: 人数・県の順位は実データだけ。架空の @ハンドル・ポイント・順位・割合は持たせない
+ *   （__tests__/guest-screen-no-fake-numbers.test.ts）。
+ * ★見本の人（2026-12-23 20:07 JST りんく）: 実在するゆっくり3人（@yukkurilink・@yukkurikonta・@yukkuritanunee）だけを
+ *   demoPersonCard で出し、【デモ】を付ける。県の人数・順位には混ぜない。押すと各自の kimito.link のページ。
  */
 import {
   View,
@@ -34,6 +36,8 @@ import {
   GUEST_HOME_HEADER_HEIGHT,
 } from "@/components/post/guest-home-shell-header";
 import { navigate } from "@/lib/navigation";
+import { DEMO_LABEL, DEMO_PEOPLE, demoPersonCard } from "@/lib/x/person-link";
+import { openPersonCard } from "@/lib/x/open-person-card";
 import { trpc } from "@/lib/trpc";
 import { useTrpcReady } from "@/lib/trpc-ready-context";
 import { useWebSideNavActive } from "@/components/organisms/web-side-nav";
@@ -64,10 +68,12 @@ const GUEST_HOME_BENEFITS = [
   },
 ] as const;
 
-/** 使い方を見せるキャラの見本。実在ユーザーではないので @ハンドル・点数・順位は持たせない。 */
+/**
+ * 使い方の見本（【デモ】）。人は DEMO_PEOPLE の3人だけ（名前・@ID は demoPersonCard から取る）。
+ * フォロワー数は作らない（「フォロワー未取得」）。点数・順位は持たせない。
+ */
 type ShowcaseCharacter = {
-  id: string;
-  name: string;
+  id: "rinku" | "konta" | "tanunee";
   prefecture: string;
   categoryLabel: string;
   quote: string;
@@ -77,7 +83,6 @@ type ShowcaseCharacter = {
 const SHOWCASE_CHARACTERS: ShowcaseCharacter[] = [
   {
     id: "rinku",
-    name: "君斗りんく",
     prefecture: "東京都",
     categoryLabel: "#聖地巡礼 #配信・VTuber",
     quote: "秋葉原と渋谷で聖地巡礼中！",
@@ -85,15 +90,13 @@ const SHOWCASE_CHARACTERS: ShowcaseCharacter[] = [
   },
   {
     id: "konta",
-    name: "こん太",
     prefecture: "大阪府",
     categoryLabel: "#推し活 #グルメ",
     quote: "ライブ遠征の足あと記録中！",
     avatarSource: AVATAR_KONTA,
   },
   {
-    id: "tanune",
-    name: "たぬ姉",
+    id: "tanunee",
     prefecture: "愛知県",
     categoryLabel: "#聖地巡礼 #温泉・サウナ",
     quote: "週末ドライブで全国図鑑埋め！",
@@ -243,7 +246,7 @@ function GuestRankingBoardView({
       </View>
 
       <Text style={styles.sectionLeadText}>
-        県の人数は、直近24時間に足あとを公開した実際の人数です。下のりんく・こん太・たぬ姉は使い方を見せるキャラの見本です。
+        県の人数は、直近24時間に足あとを公開した実際の人数です。下の【デモ】の3人（ゆっくりりんく・こん太・たぬ姉）は使い方の見本で、人数には入っていません。
       </Text>
 
       {/* 実データ: いま人が集まる県 TOP3（zukan.activePrefectures） */}
@@ -299,58 +302,59 @@ function GuestRankingBoardView({
         </View>
       </View>
 
-      {/* キャラの見本（実在ユーザーではない。@ハンドル・点数・順位は付けない） */}
+      {/* 使い方の見本（【デモ】のゆっくり3人。点数・順位は付けない。押すと各自の kimito.link のページ） */}
       <View style={[styles.travelerTilesGrid, isSplitLayout && styles.travelerTilesGridRow]}>
-        {SHOWCASE_CHARACTERS.map((t) => (
-          <Pressable
-            key={t.id}
-            accessibilityRole="button"
-            accessibilityLabel={`キャラの見本 ${t.name} ${t.prefecture}`}
-            onPress={() => {
-              navigate.toZukanPrefecture(t.prefecture);
-            }}
-            style={({ pressed, hovered }) => [
-              styles.travelerTile,
-              Platform.OS === "web" && (hovered as boolean) && styles.benefitItemHover,
-              pressed && { opacity: 0.88 },
-            ]}
-          >
-            <View style={styles.travelerTileTop}>
-              <View style={styles.travelerAvatarWrap}>
-                <Image
-                  source={t.avatarSource}
-                  accessibilityLabel={`${t.name}のアイコン`}
-                  style={styles.travelerAvatarImg}
-                  contentFit="cover"
-                />
-              </View>
-              <View style={styles.travelerMetaCol}>
-                <View style={styles.travelerNameRow}>
-                  <Text style={styles.travelerName} numberOfLines={1}>
-                    {t.name}
-                  </Text>
-                  <View style={styles.travelerPrefBadge}>
-                    <Text style={styles.travelerPrefBadgeText} numberOfLines={1}>
-                      {t.prefecture}
-                    </Text>
-                  </View>
+        {SHOWCASE_CHARACTERS.map((t) => {
+          const card = demoPersonCard(t.id);
+          return (
+            <Pressable
+              key={t.id}
+              accessibilityRole="link"
+              accessibilityLabel={card.ariaLabel ?? undefined}
+              onPress={() => openPersonCard(card)}
+              style={({ pressed, hovered }) => [
+                styles.travelerTile,
+                Platform.OS === "web" && (hovered as boolean) && styles.benefitItemHover,
+                pressed && { opacity: 0.88 },
+              ]}
+            >
+              <View style={styles.travelerTileTop}>
+                <View style={styles.travelerAvatarWrap}>
+                  <Image
+                    source={t.avatarSource}
+                    accessibilityLabel={`${card.name}のアイコン`}
+                    style={styles.travelerAvatarImg}
+                    contentFit="cover"
+                  />
                 </View>
-                <Text style={styles.travelerHandle} numberOfLines={1}>
-                  キャラの見本
-                </Text>
-                <Text style={styles.travelerCategory} numberOfLines={1}>
-                  {t.categoryLabel}
+                <View style={styles.travelerMetaCol}>
+                  <View style={styles.travelerNameRow}>
+                    <Text style={styles.travelerName} numberOfLines={1}>
+                      {card.name}
+                    </Text>
+                    <View style={styles.travelerPrefBadge}>
+                      <Text style={styles.travelerPrefBadgeText} numberOfLines={1}>
+                        {t.prefecture}
+                      </Text>
+                    </View>
+                  </View>
+                  <Text style={styles.travelerHandle} numberOfLines={1}>
+                    {card.handleLabel} · {card.followersLabel}
+                  </Text>
+                  <Text style={styles.travelerCategory} numberOfLines={1}>
+                    {t.categoryLabel}
+                  </Text>
+                </View>
+              </View>
+              <View style={styles.travelerQuoteBox}>
+                {/* 375pt 幅で「…」に切れていた（2026-11-21 Guideline 4 却下）。折り返して全文を出す */}
+                <Text style={styles.travelerQuoteText}>
+                  💬 「{t.quote}」
                 </Text>
               </View>
-            </View>
-            <View style={styles.travelerQuoteBox}>
-              {/* 375pt 幅で「…」に切れていた（2026-11-21 Guideline 4 却下）。折り返して全文を出す */}
-              <Text style={styles.travelerQuoteText}>
-                💬 「{t.quote}」
-              </Text>
-            </View>
-          </Pressable>
-        ))}
+            </Pressable>
+          );
+        })}
       </View>
     </View>
   );
@@ -417,7 +421,7 @@ function OfudaShareCardPreview() {
           </View>
           <View style={styles.ofudaHandlePill}>
             <Text style={styles.ofudaHandlePillText} numberOfLines={1}>
-              @kimitolink · #聖地巡礼
+              {DEMO_LABEL}@{DEMO_PEOPLE.rinku.username} · #聖地巡礼
             </Text>
           </View>
         </View>

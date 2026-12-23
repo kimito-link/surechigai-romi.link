@@ -276,6 +276,7 @@ export function toPrefectureCreatorListProfile(
   displayName: string;
   twitterHandle: string | null;
   profileImage: string | null;
+  followersCount: number | null;
 } {
   const twitterHandle =
     normalizeTwitterUsername(cached?.twitterUsername) ??
@@ -293,5 +294,10 @@ export function toPrefectureCreatorListProfile(
     displayName,
     twitterHandle,
     profileImage: resolveListProfileImage(twitterHandle, cached?.profileImage),
+    // 人の表示（2026-12-23）: 既に持っている X キャッシュの数だけを渡す。無ければ null（作らない）。
+    followersCount:
+      typeof cached?.followersCount === "number" && Number.isFinite(cached.followersCount)
+        ? cached.followersCount
+        : null,
   };
 }

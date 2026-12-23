@@ -270,9 +270,8 @@ export function AppHeader({
                     <Text style={styles.accountId} numberOfLines={1}>
                       {user.username ? `@${user.username}` : user.twitterId ? user.twitterId : "ログイン中"}
                     </Text>
-                    {typeof user.followersCount === "number" && (
-                      <FollowersChip count={user.followersCount} compact />
-                    )}
+                    {/* 数が無いときは「フォロワー未取得」（2026-12-23 人の表示。欄を消さない） */}
+                    <FollowersChip count={user.followersCount} compact />
                   </View>
                 </View>
               </Pressable>

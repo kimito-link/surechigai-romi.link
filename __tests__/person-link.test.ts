@@ -1,34 +1,126 @@
-import { describe, expect, it } from "vitest";
-import { formatFollowers, normalizeXUsername, xProfileHref } from "../lib/x/person-link";
-import { buildCreatorXUrl } from "../lib/event-creator-url";
+// 人の表示の部品（lib/x/person-link.ts）の試験。
+// 正本: web-ios-android templates/person-chip/person-link.test.mjs（import 先だけ直して写した）。
+// ルール: docs/ai-rules/25_PERSON_DISPLAY.md（りんく 2026-12-23 20:07 JST 改定: 札を押すと kimito.link のページ。X へはそのページから）。
+import { expect, test } from 'vitest';
+import {
+  DEMO_PEOPLE, FOLLOWERS_UNKNOWN_LABEL, KIMITO_CREATE_PAGE_HREF, demoPersonCard, detectShell, fetchKimitoPages,
+  formatFollowers, kimitoProfileHref, normalizeXUsername, personCard, personHref, xProfileHref,
+} from '../lib/x/person-link';
+import { buildCreatorXUrl } from '../lib/event-creator-url';
 
-// 人の表示（2026-12-23 りんく「押すと、その人のアカウントに直接飛べるようにする」）。
-// 正本: web-ios-android templates/person-chip/person-link.mjs。X の URL は lib/x/person-link.ts だけで組む。
-describe("person-link（人の札と X への直リンク）", () => {
-  it("x.com に統一し、@ は外し、正しくない名前はリンクにしない", () => {
-    expect(xProfileHref("@kimito_link")).toBe("https://x.com/kimito_link");
-    expect(xProfileHref("../evil")).toBeNull();
-    expect(xProfileHref(null)).toBeNull();
-    expect(normalizeXUsername("x".repeat(16))).toBeNull();
-  });
-  it("フォロワー数は分かるときだけ文字にする", () => {
-    expect(formatFollowers(1234)).toBe("フォロワー 1,234人");
-    expect(formatFollowers(23456)).toBe("フォロワー 2.3万人");
-    expect(formatFollowers(0)).toBe("フォロワー 0人");
-    expect(formatFollowers(null)).toBeNull();
-    expect(formatFollowers(Number.NaN)).toBeNull();
-  });
-  it("主催者の X も同じ部品で組む（ID しか無いときは i/user のまま）", () => {
-    expect(buildCreatorXUrl("@host_a")).toBe("https://x.com/host_a");
-    expect(buildCreatorXUrl(null, "123")).toBe("https://x.com/i/user/123");
-  });
+test('ユーザー名は @ を外し、正しい形だけ通す', () => {
+  expect(normalizeXUsername('@Kimito_Link')).toBe('Kimito_Link');
+  expect(normalizeXUsername('a b')).toBe(null);
+  expect(normalizeXUsername('x'.repeat(16))).toBe(null);
+  expect(normalizeXUsername(undefined)).toBe(null);
 });
 
-describe("見張り: 画面で X の URL を直に組んでいない（キットの lint CHECK 44 と同じ判定）", () => {
-  it("person-link.ts の外で x.com / twitter.com のプロフィール URL を組んでいない", async () => {
-    const { personDisplayReport } = await import("../scripts/check-person-display.mjs");
-    const r = personDisplayReport(process.cwd());
-    expect(r.status, r.detail).not.toBe("fail");
-    expect(r.detail).toContain("lib/x/person-link.ts");
-  });
+test('kimito.link の公開ページは小文字・末尾 / （本体の buildPublicProfileUrl と同じ形）', () => {
+  expect(kimitoProfileHref('@Kimito_Link')).toBe('https://kimito.link/kimito_link/');
+  expect(kimitoProfileHref('../evil')).toBe(null);
+});
+
+test('X のリンクは場所ごとに決まる（Capacitor の Android だけ twitter://）', () => {
+  expect(xProfileHref('@abc')).toBe('https://x.com/abc');
+  expect(xProfileHref('abc', 'capacitor-ios')).toBe('https://x.com/abc');
+  expect(xProfileHref('abc', 'capacitor-android')).toBe('twitter://user?screen_name=abc');
+  expect(xProfileHref('../evil')).toBe(null);
+});
+
+test('Capacitor の殻を見分ける', () => {
+  expect(detectShell({ Capacitor: { getPlatform: () => 'android' } })).toBe('capacitor-android');
+  expect(detectShell({ Capacitor: { getPlatform: () => 'ios' } })).toBe('capacitor-ios');
+  expect(detectShell({})).toBe('web');
+  expect(detectShell(undefined)).toBe('web');
+});
+
+test('フォロワー数は取れていなければ「フォロワー未取得」（0人・「—」・欄を消す、にしない）', () => {
+  expect(formatFollowers(1234)).toBe('フォロワー 1,234人');
+  expect(formatFollowers(12345)).toBe('フォロワー 1.2万人');
+  expect(formatFollowers(0)).toBe('フォロワー 0人');
+  expect(formatFollowers(undefined)).toBe(FOLLOWERS_UNKNOWN_LABEL);
+  expect(formatFollowers(null)).toBe('フォロワー未取得');
+  expect(formatFollowers(-1)).toBe('フォロワー未取得');
+});
+
+test('札の行き先: ページがあれば kimito.link、無い・分からなければアプリの中のプロフィール。X へは行かない', () => {
+  expect(personHref({ username: 'Abc', hasKimitoPage: true, inAppProfileHref: '/u/abc' }))
+    .toEqual({ href: 'https://kimito.link/abc/', target: 'kimito', external: true });
+  expect(personHref({ username: 'abc', hasKimitoPage: false, inAppProfileHref: '/u/abc' }))
+    .toEqual({ href: '/u/abc', target: 'in-app', external: false });
+  expect(personHref({ username: 'abc', inAppProfileHref: '/u/abc' }).target).toBe('in-app');
+  expect(personHref({ username: 'abc', hasKimitoPage: false }).href).toBe(null);
+  for (const hasKimitoPage of [true, false, undefined]) {
+    const { href } = personHref({ username: 'abc', hasKimitoPage, inAppProfileHref: '/u/abc' });
+    expect(href).not.toMatch(/x\.com|twitter/);
+  }
+});
+
+test('4つそろった札と、足りないもの', () => {
+  const full = personCard({ iconUrl: 'https://pbs.twimg.com/a.jpg', name: 'りんく', username: 'Kimito_Link', followers: 100, hasKimitoPage: true });
+  expect(full.missing).toEqual([]);
+  expect(full.href).toBe('https://kimito.link/kimito_link/');
+  expect(full.pressable).toBe(true);
+  expect(full.ariaLabel).toBe('りんく（@Kimito_Link）の kimito.link のページを開く');
+  const thin = personCard({ username: 'abc', inAppProfileHref: '/u/abc' });
+  expect(thin.missing).toEqual(['iconUrl']);
+  expect(thin.name).toBe('@abc');
+  expect(thin.followersLabel).toBe('フォロワー未取得');
+  expect(thin.followersKnown).toBe(false);
+});
+
+test('「kimito.link でページを作る」は、ページが無いと分かった本人にだけ', () => {
+  expect(personCard({ username: 'me', isSelf: true, hasKimitoPage: false }).createPageHref).toBe(KIMITO_CREATE_PAGE_HREF);
+  expect(personCard({ username: 'me', isSelf: true, hasKimitoPage: true }).showCreatePage).toBe(false);
+  expect(personCard({ username: 'me', isSelf: true }).showCreatePage).toBe(false); // まだ分からない
+  expect(personCard({ username: 'other', hasKimitoPage: false }).showCreatePage).toBe(false);
+});
+
+test('ゲスト・退会した人は押せない。@ID・画像・数を出さない', () => {
+  for (const status of ['guest', 'deleted']) {
+    const c = personCard({ status, username: 'abc', iconUrl: 'https://pbs.twimg.com/a.jpg', followers: 10, hasKimitoPage: true });
+    expect(c.pressable).toBe(false);
+    expect(c.href).toBe(null);
+    expect(c.handleLabel).toBe(null);
+    expect(c.iconUrl).toBe(null);
+    expect(c.followersLabel).toBe(null);
+  }
+  expect(personCard({ status: 'deleted' }).name).toBe('退会したユーザー');
+});
+
+test('見本はゆっくり3人だけ。【デモ】を付ける', () => {
+  expect(Object.keys(DEMO_PEOPLE)).toEqual(['rinku', 'konta', 'tanunee']);
+  const d = demoPersonCard('konta');
+  expect(d.name).toBe('【デモ】こん太');
+  expect(d.demo).toBe(true);
+  expect(d.href).toBe('https://kimito.link/yukkurikonta/');
+  expect(d.followersLabel).toBe('フォロワー未取得');
+  expect(() => demoPersonCard('taro')).toThrow();
+});
+
+test('公開ページの有無をまとめて聞く。聞けなかった名前は分からないまま', async () => {
+  const calls: string[] = [];
+  const fake = async (url: string) => {
+    calls.push(url);
+    return { ok: true, json: async () => ({ pages: { abc: true, def: false } }) };
+  };
+  const m = await fetchKimitoPages(['@ABC', 'def', 'ghi', 'bad name'], fake);
+  expect(calls).toEqual(['https://kimito.link/api/public-page/exists?u=abc,def,ghi']);
+  expect(m.get('abc')).toBe(true);
+  expect(m.get('def')).toBe(false);
+  expect(m.has('ghi')).toBe(false);
+  const down = await fetchKimitoPages(['abc'], async () => { throw new Error('offline'); });
+  expect(down.size).toBe(0);
+});
+
+test('主催者の X も同じ部品で組む（ID しか無いときは i/user のまま）', () => {
+  expect(buildCreatorXUrl('@host_a')).toBe('https://x.com/host_a');
+  expect(buildCreatorXUrl(null, '123')).toBe('https://x.com/i/user/123');
+});
+
+test('見張り: 部品が今の版で、画面で X の URL を直に組んでいない（キットの lint CHECK 44 と同じ判定）', async () => {
+  const { personDisplayReport } = await import('../scripts/check-person-display.mjs');
+  const r = personDisplayReport(process.cwd());
+  expect(r.status, r.detail).not.toBe('fail');
+  expect(r.detail).toContain('lib/x/person-link.ts');
 });

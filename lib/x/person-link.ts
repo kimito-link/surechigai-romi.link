@@ -1,11 +1,44 @@
-// person-link: canonical — X のプロフィールの URL はこのファイルの中だけで組む。
-// 人の表示（アイコン・名前・@ID・フォロワー数）と、押すとその人の X へ直接飛ぶリンクの決まった作り方。
+// 人の表示（アイコン・名前・@ID・フォロワー数）と、押したときの行き先の決まった作り方。
 // 正本: web-ios-android templates/person-chip/person-link.mjs（docs/ai-rules/25_PERSON_DISPLAY.md・lint CHECK 44）。
-// りんく 2026-12-23「人を出すところは全部、アイコン・アカウント名・@ID・フォロワー数をセットで出す。押すと、その人のアカウントに直接飛べるようにする」。
-// ★このアプリは Expo（React Native）。Linking に https://x.com/<名前> を渡せば、X アプリが入っていれば X アプリが開く。
-//   Capacitor の殻ではないので、shell は常に 'web' で使う（Android の twitter:// への切り替えは要らない）。
+//   中身と関数名は正本と同じ。TypeScript の型だけ足した。
+// ルール本文（りんく 2026-12-23 20:07 JST、kimito.link シリーズ共通）:
+//   「人を出すところは全部、アイコン・アカウント名・@ID・フォロワー数をセットで出す。
+//    押すと、その人の kimito.link のプロフィールページを開く。X などへは、そのページから飛ぶ。いきなり X へは飛ばさない。
+//    kimito.link の公開ページがまだ無い人は、アプリの中のプロフィール画面を出す。本人にだけ『kimito.link でページを作る』を見せる。
+//    取れていない数字は作らない。フォロワー数が無いときは『フォロワー未取得』と出す。
+//    ゲストや退会した人は、押せない形にする。@ID や画像は出さない。」
+//   見本（デモ）の人: 「存在しない人や、架空の @ID を出さない。見本には、ゆっくり3人（りんく・こん太・たぬ姉）を使う。
+//    見本には【デモ】と付け、本物の人数や順位には混ぜない。」
+// ★X のプロフィールの URL はこのファイルの中だけで組む（scripts/check-person-display.mjs が、ほかの場所で組むと赤にする）。
+//   X の URL を使ってよいのは、プロフィール画面（アプリの中の人のページ /u/<slug>・すれ違いの封筒）の「X で見る」だけ。人の札からは使わない。
+// ★このアプリは Expo（React Native）。Capacitor の殻ではないので xProfileHref は常に shell 'web' で使う。
+// person-link: canonical
 
 export type XLinkShell = "web" | "capacitor-ios" | "capacitor-android";
+export type PersonStatus = "active" | "guest" | "deleted";
+export type PersonTarget = "kimito" | "in-app" | null;
+
+export const KIMITO_ORIGIN = "https://kimito.link";
+/** 公開ページがあるかを聞く口（GET ?u=a,b,c → { pages: { a: true, b: false } }。名前は小文字で返る）。 */
+export const KIMITO_PAGE_LOOKUP_URL = `${KIMITO_ORIGIN}/api/public-page/exists`;
+/** 本人にだけ見せる「kimito.link でページを作る」の行き先（ログインしてマイページで作る。こちらから勝手に作らない）。 */
+export const KIMITO_CREATE_PAGE_HREF = `${KIMITO_ORIGIN}/dashboard/`;
+export const KIMITO_CREATE_PAGE_LABEL = "kimito.link でページを作る";
+export const FOLLOWERS_UNKNOWN_LABEL = "フォロワー未取得";
+export const DEMO_LABEL = "【デモ】";
+
+export type DemoPerson = { readonly name: string; readonly username: string; readonly iconUrl: string };
+export type DemoPersonKey = "rinku" | "konta" | "tanunee";
+
+/**
+ * 見本（デモ）に出してよい人は、この3人だけ（実在する X アカウントで、kimito.link の公開ページもある）。
+ * アイコンは kimito.link の公開ページと同じ画像。フォロワー数は作らない（取れていれば渡す、無ければ「フォロワー未取得」）。
+ */
+export const DEMO_PEOPLE: Readonly<Record<DemoPersonKey, DemoPerson>> = Object.freeze({
+  rinku: Object.freeze({ name: "ゆっくりりんく", username: "yukkurilink", iconUrl: `${KIMITO_ORIGIN}/promo/yukkurilink.jpg` }),
+  konta: Object.freeze({ name: "こん太", username: "yukkurikonta", iconUrl: `${KIMITO_ORIGIN}/promo/yukkurikonta.jpg` }),
+  tanunee: Object.freeze({ name: "たぬ姉", username: "yukkuritanunee", iconUrl: `${KIMITO_ORIGIN}/promo/yukkuritanunee.jpg` }),
+});
 
 /** X のユーザー名として正しい形（英数字と _、1〜15文字）。先頭の @ は外して見る。 */
 export function normalizeXUsername(raw: unknown): string | null {
@@ -13,7 +46,21 @@ export function normalizeXUsername(raw: unknown): string | null {
   return /^[A-Za-z0-9_]{1,15}$/.test(s) ? s : null;
 }
 
-/** その人の X のプロフィールへのリンク先。名前が正しくなければ null（リンクにしない）。 */
+/** その人の kimito.link の公開ページ（kimito.link 本体の buildPublicProfileUrl と同じ形: 小文字・末尾 /）。 */
+export function kimitoProfileHref(rawUsername: unknown): string | null {
+  const u = normalizeXUsername(rawUsername);
+  return u ? `${KIMITO_ORIGIN}/${encodeURIComponent(u.toLowerCase())}/` : null;
+}
+
+/**
+ * その人の X のプロフィール。★人の札からは使わない（札は kimito.link のページかアプリの中のプロフィールへ）。
+ * 使ってよいのは、アプリの中のプロフィール画面に置く「X で見る」だけ。
+ * shell:
+ *   'web'              … ふつうのブラウザ・React Native の Linking（X アプリが入っていればそちらが開く）
+ *   'capacitor-ios'    … Capacitor の iOS。target="_blank" で開く
+ *   'capacitor-android'… Capacitor の Android。x.com を allowNavigation に入れているとアプリの中で X の Web が開き
+ *                        戻れないので twitter:// で X アプリへ渡す
+ */
 export function xProfileHref(rawUsername: unknown, shell: XLinkShell = "web"): string | null {
   const u = normalizeXUsername(rawUsername);
   if (!u) return null;
@@ -21,12 +68,175 @@ export function xProfileHref(rawUsername: unknown, shell: XLinkShell = "web"): s
   return `https://x.com/${encodeURIComponent(u)}`;
 }
 
-/** フォロワー数の見せ方。数が分からないときは null（「0人」「—」と出さない）。 */
-export function formatFollowers(n: number | null | undefined): string | null {
-  if (typeof n !== "number" || !Number.isFinite(n) || n < 0) return null;
+type ShellWindow = { Capacitor?: { getPlatform?: () => string } } | null | undefined;
+
+/** Capacitor の殻の中かどうかから shell を決める（ブラウザで呼ぶ）。 */
+export function detectShell(
+  win: ShellWindow = (globalThis as { window?: ShellWindow }).window,
+): XLinkShell {
+  try {
+    const p = win?.Capacitor?.getPlatform?.();
+    if (p === "android") return "capacitor-android";
+    if (p === "ios") return "capacitor-ios";
+  } catch {
+    /* 読めなければ Web 扱い */
+  }
+  return "web";
+}
+
+/** フォロワー数が本当に取れているか（0 は取れている数。null・負・NaN は取れていない）。 */
+export function hasFollowers(n: unknown): n is number {
+  return typeof n === "number" && Number.isFinite(n) && n >= 0;
+}
+
+/** フォロワー数の見せ方。取れていないときは「フォロワー未取得」（0人・「—」・欄を消す、にしない）。 */
+export function formatFollowers(n: unknown): string {
+  if (!hasFollowers(n)) return FOLLOWERS_UNKNOWN_LABEL;
   if (n >= 10000) {
     const man = Math.floor(n / 1000) / 10;
     return `フォロワー ${man.toLocaleString("ja-JP")}万人`;
   }
   return `フォロワー ${Math.floor(n).toLocaleString("ja-JP")}人`;
+}
+
+export type PersonLink = { href: string | null; target: PersonTarget; external: boolean };
+
+/**
+ * 札を押したときの行き先。
+ *   公開ページがある（hasKimitoPage === true）→ kimito.link の公開ページ
+ *   無い・まだ分からない → アプリの中のプロフィール画面（inAppProfileHref。アプリが渡す）
+ *   どちらも無い → null（押せない形）
+ * ★X へは返さない。
+ */
+export function personHref({
+  username,
+  hasKimitoPage,
+  inAppProfileHref,
+}: { username?: unknown; hasKimitoPage?: boolean; inAppProfileHref?: string | null } = {}): PersonLink {
+  if (hasKimitoPage === true) {
+    const k = kimitoProfileHref(username);
+    if (k) return { href: k, target: "kimito", external: true };
+  }
+  if (typeof inAppProfileHref === "string" && inAppProfileHref) {
+    return { href: inAppProfileHref, target: "in-app", external: false };
+  }
+  return { href: null, target: null, external: false };
+}
+
+const GONE_NAMES = { guest: "ゲスト", deleted: "退会したユーザー" } as const;
+
+export type PersonInput = {
+  iconUrl?: string | null;
+  name?: string | null;
+  username?: string | null;
+  followers?: number | null;
+  /** true / false / undefined（まだ分からない）。fetchKimitoPages の答え */
+  hasKimitoPage?: boolean;
+  /** アプリの中のその人のプロフィール画面（無いときは渡さない） */
+  inAppProfileHref?: string | null;
+  status?: PersonStatus | string | null;
+  /** 自分の札か（「kimito.link でページを作る」は本人にだけ出す） */
+  isSelf?: boolean;
+};
+
+export type PersonCard = {
+  status: PersonStatus;
+  name: string | null;
+  iconUrl: string | null;
+  handleLabel: string | null;
+  followersLabel: string | null;
+  followersKnown: boolean;
+  href: string | null;
+  target: PersonTarget;
+  external: boolean;
+  pressable: boolean;
+  showCreatePage: boolean;
+  createPageHref: string | null;
+  ariaLabel: string | null;
+  missing: string[];
+  demo?: true;
+};
+
+/**
+ * 1人分の札に出すもの。足りないものを missing に返す（試験と画面の確認で使う）。
+ * 取れていない値は null のまま渡す（作らない）。
+ */
+export function personCard(person: PersonInput = {}): PersonCard {
+  const status: PersonStatus = person.status === "guest" || person.status === "deleted" ? person.status : "active";
+  if (status !== "active") {
+    // ゲスト・退会した人: 押せない。@ID・画像・フォロワー数は出さない。
+    return {
+      status, name: GONE_NAMES[status], iconUrl: null, handleLabel: null, followersLabel: null, followersKnown: false,
+      href: null, target: null, external: false, pressable: false, showCreatePage: false, createPageHref: null,
+      ariaLabel: null, missing: [],
+    };
+  }
+  const handle = normalizeXUsername(person.username);
+  const link = personHref({ username: handle, hasKimitoPage: person.hasKimitoPage, inAppProfileHref: person.inAppProfileHref });
+  const name = typeof person.name === "string" && person.name.trim() ? person.name.trim() : (handle ? `@${handle}` : null);
+  const showCreatePage = person.isSelf === true && person.hasKimitoPage === false;
+  const card: PersonCard = {
+    status,
+    iconUrl: typeof person.iconUrl === "string" && person.iconUrl ? person.iconUrl : null,
+    name,
+    handleLabel: handle ? `@${handle}` : null,
+    followersLabel: formatFollowers(person.followers),
+    followersKnown: hasFollowers(person.followers),
+    ...link,
+    pressable: link.href != null,
+    showCreatePage,
+    createPageHref: showCreatePage ? KIMITO_CREATE_PAGE_HREF : null,
+    ariaLabel: null,
+    missing: [],
+  };
+  card.ariaLabel = card.name && card.href
+    ? `${card.name}（${card.handleLabel ?? ""}）の${link.target === "kimito" ? " kimito.link のページ" : "プロフィール"}を開く`
+    : null;
+  card.missing = (["iconUrl", "name", "handleLabel", "href"] as const).filter((k) => card[k] == null);
+  return card;
+}
+
+/**
+ * 見本（デモ）の札。DEMO_PEOPLE の3人だけ。名前の頭に【デモ】を付け、demo: true を立てる
+ * （本物の人数・順位・集計には数えない。数えるところで demo を見て外す）。
+ */
+export function demoPersonCard(key: string, extra: { followers?: number | null } = {}): PersonCard & { demo: true } {
+  const p = (DEMO_PEOPLE as Record<string, DemoPerson | undefined>)[key];
+  if (!p) throw new Error(`見本に出してよいのはゆっくり3人（${Object.keys(DEMO_PEOPLE).join("・")}）だけ: ${key}`);
+  const card = personCard({ ...p, followers: extra.followers, hasKimitoPage: true });
+  return { ...card, name: `${DEMO_LABEL}${p.name}`, ariaLabel: `${DEMO_LABEL}${card.ariaLabel}`, demo: true };
+}
+
+type FetchLike = (url: string) => Promise<{ ok: boolean; json: () => Promise<unknown> } | null | undefined>;
+
+/**
+ * kimito.link の公開ページがあるかをまとめて聞く。答え: Map<小文字の名前, boolean>。
+ * 聞けなかった名前は Map に入らない（＝まだ分からない。札はアプリの中のプロフィールへ）。
+ */
+export async function fetchKimitoPages(
+  usernames: readonly unknown[] | null | undefined,
+  fetchImpl: FetchLike = globalThis.fetch as unknown as FetchLike,
+): Promise<Map<string, boolean>> {
+  const names = [
+    ...new Set(
+      (usernames ?? [])
+        .map(normalizeXUsername)
+        .filter((u): u is string => Boolean(u))
+        .map((u) => u.toLowerCase()),
+    ),
+  ];
+  const out = new Map<string, boolean>();
+  for (let i = 0; i < names.length; i += 50) {
+    const chunk = names.slice(i, i + 50);
+    try {
+      const res = await fetchImpl(`${KIMITO_PAGE_LOOKUP_URL}?u=${chunk.map(encodeURIComponent).join(",")}`);
+      if (!res?.ok) continue;
+      const body = (await res.json()) as { pages?: unknown } | null;
+      const pages = body && typeof body.pages === "object" && body.pages ? (body.pages as Record<string, unknown>) : {};
+      for (const n of chunk) if (typeof pages[n] === "boolean") out.set(n, pages[n] as boolean);
+    } catch {
+      /* 聞けなければ分からないまま */
+    }
+  }
+  return out;
 }

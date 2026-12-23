@@ -1,7 +1,7 @@
 /**
  * 封筒開封モーダル（reanimated 込み — 開封時のみ lazy load）。
  */
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   View,
   Text,
@@ -29,7 +29,9 @@ import {
   formatEncounterDate,
 } from "@/lib/post/encounter-shared";
 import { buildXFollowUrl } from "@/lib/x-follow";
-import { formatFollowers, xProfileHref } from "@/lib/x/person-link";
+import { personCard, xProfileHref } from "@/lib/x/person-link";
+import { openPersonCard } from "@/lib/x/open-person-card";
+import { useKimitoPages } from "@/hooks/use-kimito-pages";
 import { color, palette } from "@/theme/tokens";
 import { CreatorAvatar } from "@/components/molecules/creator-avatar";
 import { CategoryChips } from "@/components/molecules/category-chips";
@@ -141,6 +143,10 @@ export function EncounterOpenModal({
     }
   };
 
+  // 人の札の行き先（相手の kimito.link の公開ページがあるか）。フックなので early return より前で呼ぶ。
+  const partnerHandles = useMemo(() => [item?.partnerUsername ?? null], [item?.partnerUsername]);
+  const kimitoPageOf = useKimitoPages(partnerHandles);
+
   if (!item) return null;
 
   const tierColor = TIER_COLORS[item.tier] || color.accentPrimary;
@@ -161,8 +167,17 @@ export function EncounterOpenModal({
     parseCategories(meQuery.data?.categories),
   );
   const followUrl = buildXFollowUrl(modalHandle);
-  // ★人の札はアイコン・名前・@ID・フォロワー数をセットで（2026-12-23 りんく）。数が分からなければ出さない。
-  const followersLabel = formatFollowers(item.partnerFollowersCount);
+  // ★人の札はアイコン・名前・@ID・フォロワー数をセットで（2026-12-23 20:07 JST りんく）。
+  //   数が分からなければ「フォロワー未取得」。札を押すと kimito.link の公開ページ（無い人は押せない。
+  //   この封筒が、すれ違った相手のアプリの中のプロフィールにあたる）。
+  const card = personCard({
+    iconUrl: item.partnerProfileImage,
+    name: modalDisplayName,
+    username: modalHandle,
+    followers: item.partnerFollowersCount,
+    hasKimitoPage: kimitoPageOf(modalHandle),
+  });
+  // 「X で見る」はアプリの中のプロフィール（この封筒）にだけ置いてよい（25_PERSON_DISPLAY.md）。
   const profileHref = xProfileHref(modalHandle);
   const dateLabel = formatEncounterDate(item.occurredAt);
 
@@ -197,6 +212,13 @@ export function EncounterOpenModal({
                 以前は MaterialIcons のプレースホルダーをハードコードしており、
                 item.partnerProfileImage が届いているのに描画していなかった。
                 twitterHandle を必ず渡すこと（渡さないと unavatar フォールバックが消える）。 */}
+            <Pressable
+              disabled={!card.pressable}
+              onPress={() => openPersonCard(card)}
+              accessibilityRole={card.pressable ? "link" : undefined}
+              accessibilityLabel={card.ariaLabel ?? undefined}
+              style={({ pressed }) => [pressed && card.pressable && { opacity: 0.85 }]}
+            >
             <View style={styles.modalAvatarWrap}>
               <View style={[styles.modalAvatar, { borderColor: tierColor }]}>
                 <CreatorAvatar
@@ -220,9 +242,8 @@ export function EncounterOpenModal({
                 @{modalHandle}
               </Text>
             )}
-            {modalHandle && followersLabel ? (
-              <Text style={styles.modalHandle}>{followersLabel}</Text>
-            ) : null}
+            <Text style={styles.modalHandle}>{card.followersLabel}</Text>
+            </Pressable>
 
             <View style={styles.modalLocationBadge}>
               <MaterialIcons name="place" size={15} color={palette.kimitoOrange} />

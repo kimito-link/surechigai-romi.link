@@ -6,6 +6,8 @@ export type PrefectureCreatorListRow = {
   displayName: string;
   twitterHandle: string | null;
   profileImage: string | null;
+  /** X のフォロワー数（twitterUserCache にあるものだけ。無ければ null＝「フォロワー未取得」） */
+  followersCount?: number | null;
   shareSlug: string | null;
   lastStayedAt: Date;
   isLive: boolean;

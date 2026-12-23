@@ -1392,6 +1392,7 @@ export async function getCreatorsByPrefecture(
       displayName: profile.displayName,
       twitterHandle: profile.twitterHandle,
       profileImage: profile.profileImage,
+      followersCount: profile.followersCount,
       shareSlug: isValidShareSlug(user.shareSlug) ? user.shareSlug : null,
       lastStayedAt,
       isLive: now - lastStayedAt.getTime() < LIVE_WINDOW_MS,
@@ -1728,6 +1729,8 @@ export type PublicTrailResult = {
   name: string | null;
   username: string | null;
   profileImage: string | null;
+  /** X のフォロワー数（既存キャッシュで @ID が一致したときだけ。無ければ null＝「フォロワー未取得」） */
+  followersCount: number | null;
   shareSlug: string;
   paused: boolean;
   precise: boolean;
@@ -1778,11 +1781,25 @@ export async function getPublicTrailByShareSlug(
   }
 
   let profileImage: string | null = null;
+  // 人の表示（2026-12-23）: フォロワー数は既にある X キャッシュの数だけ。
+  // 表示名のあいまい一致なので、キャッシュの @ID がこの人の @ID と同じときだけ使う（別人の数を出さない）。
+  let followersCount: number | null = null;
   if (u.name) {
     const { lookupCacheByDisplayNameFuzzy } = await import(
       "../../../server/creator-profile-enricher.js"
     );
-    profileImage = (await lookupCacheByDisplayNameFuzzy(db, u.name))?.profileImage ?? null;
+    const cached = await lookupCacheByDisplayNameFuzzy(db, u.name);
+    profileImage = cached?.profileImage ?? null;
+    const cachedHandle = normalizeTwitterUsername(cached?.twitterUsername);
+    if (
+      username &&
+      cachedHandle &&
+      cachedHandle.toLowerCase() === username.toLowerCase() &&
+      typeof cached?.followersCount === "number" &&
+      Number.isFinite(cached.followersCount)
+    ) {
+      followersCount = cached.followersCount;
+    }
   }
 
   const settingsRows = await db
@@ -1822,6 +1839,7 @@ export async function getPublicTrailByShareSlug(
       name: u.name,
       username,
       profileImage,
+      followersCount,
       shareSlug: slug,
       paused: true,
       precise,
@@ -1889,6 +1907,7 @@ export async function getPublicTrailByShareSlug(
     name: u.name,
     username,
     profileImage,
+    followersCount,
     shareSlug: slug,
     paused: false,
     precise,
