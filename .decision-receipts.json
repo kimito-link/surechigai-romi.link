@@ -1409,6 +1409,25 @@
       "scopePaths": [
         "__tests__/lost-item.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-23T04:43:19.259Z",
+      "responsibility": "まだ足あとが無い人のホーム最上部に出す『現在地を登録してシェア』カード。押すと既存の start パラメータで現在地タブの測位を始め、join=1 でシェア本文を切り替える。CheckinCtaButton(丸い浮きボタン)とは見た目と文脈が違うため別部品",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "components/post/first-checkin-share-card.tsx"
+      ]
+    },
+    {
+      "at": "2026-12-23T04:43:19.287Z",
+      "responsibility": "参加シェア本文とカード表示条件の回帰テスト。テストは __tests__/ に集約する既存慣習に従う",
+      "decision": "REUSE",
+      "canonicalSource": "lib/share.ts",
+      "scopePaths": [
+        "__tests__/join-share-text.test.ts",
+        "__tests__/first-checkin-share-card.test.ts"
+      ]
     }
   ]
 }
