@@ -112,7 +112,7 @@ export function RoadPublicScreen() {
   };
 
   return (
-    <ScreenContainer containerClassName="bg-background" headerProps={{ showLoginButton: !isAuthenticated }}>
+    <ScreenContainer containerClassName="bg-background" headerProps={{ showLoginButton: !isAuthenticated }} nativeTitle="道の状況">
       <ScrollView contentContainerStyle={styles.scroll} testID="road-public-screen">
         <View style={styles.page}>
           <Text style={styles.title} accessibilityRole="header">

@@ -28,7 +28,6 @@ import { color, palette, contentMaxWidth } from "@/theme/tokens";
 import { useReleaseBootWhen } from "@/components/boot/use-release-boot";
 import { rememberLpSource } from "@/lib/funnel/lp-signin-source";
 import { PublicYearSummary } from "@/components/molecules/public-year-summary";
-import { useAuth } from "@/hooks/use-auth";
 import { useLoginGuide } from "@/hooks/use-login-guide";
 import { navigate } from "@/lib/navigation/app-routes";
 import { jstYear } from "@/modules/encounter/core/year-review";
@@ -166,10 +165,10 @@ function ShareLocationScreenInner() {
 
   // 年まとめ: 1月前半は前の年（年末にシェアされた /u を年明けに開く人が多い）。それ以外は今年
   const summaryYear = yearReviewSeasonYear() ?? jstYear();
-  const { isAuthenticated: authContextSignedIn } = useAuth();
   const openLoginGuide = useLoginGuide();
   const handleCreateOwnYear = () => {
-    if (isAuthenticated || authContextSignedIn) {
+    // isAuthenticated は useAuth()＋Web の保存セッションを合わせたもの（上で定義）
+    if (isAuthenticated) {
       navigate.toReview("public_year", summaryYear);
       return;
     }
