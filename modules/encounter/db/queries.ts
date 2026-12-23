@@ -75,7 +75,7 @@ function clerkProfileAsCache(profile: ClerkTwitterProfile | undefined) {
     twitterId: profile.twitterId,
     displayName: profile.displayName,
     profileImage: profile.profileImage,
-    followersCount: null as number | null,
+    followersCount: (profile.followersCount ?? null) as number | null,
   };
 }
 
@@ -1436,6 +1436,7 @@ export async function getCreatorsByPrefecture(
       displayName: profile.displayName,
       twitterHandle: profile.twitterHandle,
       profileImage: profile.profileImage,
+      followersCount: profile.followersCount,
       shareSlug: isValidShareSlug(user.shareSlug) ? user.shareSlug : null,
       lastStayedAt,
       isLive: now - lastStayedAt.getTime() < LIVE_WINDOW_MS,
@@ -1811,6 +1812,8 @@ export type PublicTrailResult = {
   name: string | null;
   username: string | null;
   profileImage: string | null;
+  /** X のフォロワー数。分からないときは null（数字は作らない） */
+  followersCount: number | null;
   shareSlug: string;
   paused: boolean;
   precise: boolean;
@@ -1845,12 +1848,14 @@ export async function getPublicTrailByShareSlug(
   if (u.isSuspended) return null;
 
   let username = usernameFromName(u.name);
+  let clerkFollowers: number | null = null;
   if (!username && u.openId.startsWith("clerk:")) {
     const { fetchClerkTwitterProfiles } = await import(
       "../../../server/clerk-profile-sync.js"
     );
     const profiles = await fetchClerkTwitterProfiles([u.openId]);
     username = normalizeTwitterUsername(profiles.get(u.openId)?.twitterUsername);
+    clerkFollowers = profiles.get(u.openId)?.followersCount ?? null;
   }
   if (!username && u.name) {
     const { lookupCacheByDisplayNameFuzzy } = await import(
@@ -1867,6 +1872,24 @@ export async function getPublicTrailByShareSlug(
     );
     profileImage = (await lookupCacheByDisplayNameFuzzy(db, u.name))?.profileImage ?? null;
   }
+
+  // 表示名でも Clerk でも見つからない人は、本人の X ログイン記録から @ID を引く（2026-12-23）。
+  // フォロワー数はキャッシュ（同じ @ID）→ kimito.link 共通アカウントの値の順。無ければ null。
+  const tw = await resolvePresenceTwitter(db, u.id, u.name);
+  if (!username) username = tw.username;
+  if (!profileImage && username === tw.username) profileImage = tw.profileImage;
+  let followersCount: number | null =
+    username && username === tw.username ? tw.followersCount : null;
+  if (followersCount === null && username) {
+    const [hit] = await db
+      .select({ followersCount: twitterUserCache.followersCount })
+      .from(twitterUserCache)
+      .where(sql`lower(${twitterUserCache.twitterUsername}) = ${username.toLowerCase()}`)
+      .limit(1);
+    const n = hit?.followersCount;
+    followersCount = typeof n === "number" && n > 0 ? n : null;
+  }
+  if (followersCount === null && clerkFollowers && clerkFollowers > 0) followersCount = clerkFollowers;
 
   const settingsRows = await db
     .select()
@@ -1905,6 +1928,7 @@ export async function getPublicTrailByShareSlug(
       name: u.name,
       username,
       profileImage,
+      followersCount,
       shareSlug: slug,
       paused: true,
       precise,
@@ -1972,6 +1996,7 @@ export async function getPublicTrailByShareSlug(
     name: u.name,
     username,
     profileImage,
+    followersCount,
     shareSlug: slug,
     paused: false,
     precise,
@@ -2608,6 +2633,8 @@ export type LivePresenceMarker = {
   profileImage: string | null;
   /** X のハンドル（@ なし）。キャッシュから引けて形式が正しいときだけ。「みんなの居場所」の「Xを見る」用 */
   username: string | null;
+  /** X のフォロワー数。キャッシュに無い・0 なら null（数字は作らない） */
+  followersCount: number | null;
   lat: number;
   lng: number;
   place: string | null;
@@ -2659,6 +2686,57 @@ export async function updateLivePresencePosition(
   return { ok: true, masked };
 }
 
+/**
+ * 居場所マーカー用に X の @ID・アイコン・フォロワー数を引く。
+ * 表示名の一致（あいまい）→ 本人の X ログイン記録（twitter_follow_status）の @ID の順。
+ * 表示名だけだと、X の名前を変えた人・Apple 名で登録した人が「X を見る」から消えていた（2026-12-23）。
+ */
+export async function resolvePresenceTwitter(
+  db: DB,
+  userId: number,
+  name: string | null,
+): Promise<{ profileImage: string | null; username: string | null; followersCount: number | null }> {
+  type Cached = {
+    twitterUsername: string | null;
+    profileImage: string | null;
+    followersCount: number | null;
+  };
+  let cached: Cached | null = null;
+  if (name) {
+    const { lookupCacheByDisplayNameFuzzy } = await import(
+      "../../../server/creator-profile-enricher.js"
+    );
+    cached = await lookupCacheByDisplayNameFuzzy(db, name);
+  }
+  let username = normalizeTwitterUsername(cached?.twitterUsername);
+  if (!username) {
+    const [follow] = await db
+      .select({ twitterUsername: twitterFollowStatus.twitterUsername })
+      .from(twitterFollowStatus)
+      .where(eq(twitterFollowStatus.userId, userId))
+      .limit(1);
+    username = normalizeTwitterUsername(follow?.twitterUsername);
+    if (username) {
+      const [byName] = await db
+        .select({
+          twitterUsername: twitterUserCache.twitterUsername,
+          profileImage: twitterUserCache.profileImage,
+          followersCount: twitterUserCache.followersCount,
+        })
+        .from(twitterUserCache)
+        .where(sql`lower(${twitterUserCache.twitterUsername}) = ${username.toLowerCase()}`)
+        .limit(1);
+      cached = byName ?? null;
+    }
+  }
+  const n = cached?.followersCount;
+  return {
+    profileImage: username ? resolveListProfileImage(username, cached?.profileImage) : null,
+    username,
+    followersCount: typeof n === "number" && n > 0 ? n : null,
+  };
+}
+
 export async function listLivePresenceForViewer(
   db: DB,
   viewerUserId: number,
@@ -2707,16 +2785,11 @@ export async function listLivePresenceForViewer(
       if (blockSet.has(`${a}-${b}`)) continue;
     }
 
-    let profileImage: string | null = null;
-    let username: string | null = null;
-    if (row.name) {
-      const { lookupCacheByDisplayNameFuzzy } = await import(
-        "../../../server/creator-profile-enricher.js"
-      );
-      const cached = await lookupCacheByDisplayNameFuzzy(db, row.name);
-      profileImage = cached?.profileImage ?? null;
-      username = normalizeTwitterUsername(cached?.twitterUsername);
-    }
+    const { profileImage, username, followersCount } = await resolvePresenceTwitter(
+      db,
+      row.userId,
+      row.name,
+    );
 
     const { latGrid, lngGrid } = toGrid(row.livePresenceLat, row.livePresenceLng);
     const h3R8 = toH3Cell(latGrid, lngGrid, 8);
@@ -2728,6 +2801,7 @@ export async function listLivePresenceForViewer(
       name: row.name,
       profileImage,
       username,
+      followersCount,
       lat: row.livePresenceLat,
       lng: row.livePresenceLng,
       place: row.livePresenceMunicipality ?? null,

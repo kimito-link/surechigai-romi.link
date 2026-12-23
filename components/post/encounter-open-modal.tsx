@@ -30,7 +30,7 @@ import {
 } from "@/lib/post/encounter-shared";
 import { buildXFollowUrl } from "@/lib/x-follow";
 import { color, palette } from "@/theme/tokens";
-import { CreatorAvatar } from "@/components/molecules/creator-avatar";
+import { PersonIdentity } from "@/components/molecules/person-identity";
 import { CategoryChips } from "@/components/molecules/category-chips";
 import { normalizeTwitterUsername } from "@/lib/twitter-username";
 import {
@@ -62,12 +62,6 @@ function FloatingEmoji({ emoji, offsetX }: { emoji: string; offsetX: number }) {
       {emoji}
     </Animated.Text>
   );
-}
-
-/** フォロワー数を短く（1.2万 / 3,456） */
-function formatFollowers(n: number): string {
-  if (n >= 10000) return `${(Math.floor(n / 1000) / 10).toFixed(1).replace(/\.0$/, "")}万`;
-  return n.toLocaleString("ja-JP");
 }
 
 export type EncounterOpenModalProps = {
@@ -166,11 +160,6 @@ export function EncounterOpenModal({
     parseCategories(meQuery.data?.categories),
   );
   const followUrl = buildXFollowUrl(modalHandle);
-  const profileUrl = modalHandle ? `https://x.com/${modalHandle}` : null;
-  const followersLabel =
-    typeof item.partnerFollowersCount === "number" && item.partnerFollowersCount > 0
-      ? formatFollowers(item.partnerFollowersCount)
-      : null;
   const dateLabel = formatEncounterDate(item.occurredAt);
 
   return (
@@ -200,51 +189,20 @@ export function EncounterOpenModal({
               </Text>
             </View>
 
-            {/* アイコンは CreatorAvatar に委譲する（2026-08-07）。
-                以前は MaterialIcons のプレースホルダーをハードコードしており、
-                item.partnerProfileImage が届いているのに描画していなかった。
-                twitterHandle を必ず渡すこと（渡さないと unavatar フォールバックが消える）。 */}
-            {/* アイコン・名前・@ID を押すと X のプロフィールが開く（2026-12-23 りんくさん:
-                「そこから X アカウントに飛べない」）。ハンドルが無いときは押せない普通の表示。 */}
-            <Pressable
-              disabled={!profileUrl}
-              onPress={() => profileUrl && Linking.openURL(profileUrl)}
-              accessibilityRole={profileUrl ? "link" : undefined}
-              accessibilityLabel={
-                profileUrl ? `${modalDisplayName}（@${modalHandle}）の X プロフィールを開く` : undefined
-              }
-              style={({ pressed }) => [pressed && profileUrl ? { opacity: 0.7 } : null]}
-            >
-              <View style={styles.modalAvatarWrap}>
-                <View style={[styles.modalAvatar, { borderColor: tierColor }]}>
-                  <CreatorAvatar
-                    src={item.partnerProfileImage}
-                    alt={modalDisplayName}
-                    fallbackInitial={modalDisplayName.slice(0, 1)}
-                    size={72}
-                    twitterHandle={item.partnerUsername}
-                    recyclingKey={String(item.partnerId ?? item.id)}
-                  />
-                </View>
-              </View>
-
-              <Text style={styles.modalName} numberOfLines={2}>
-                {modalDisplayName}
-              </Text>
-
-              {/* @ハンドルとフォロワー数。取れないときは内部IDを出さず、
-                  X が見つからないことを言葉で示す（黙って欠けると不具合に見える・2026-12-23） */}
-              {modalHandle ? (
-                <Text style={styles.modalHandle} numberOfLines={1}>
-                  @{modalHandle}
-                  {followersLabel ? `  ·  フォロワー ${followersLabel}` : ""}
-                </Text>
-              ) : (
-                <Text style={styles.modalHandle} numberOfLines={2}>
-                  この人の X アカウントは見つかりませんでした
-                </Text>
-              )}
-            </Pressable>
+            {/* 人の表示は PersonIdentity に寄せる（アイコン・名前・@ID・フォロワー数のセット、
+                押すと X が開く。2026-12-23 りんくさんの決まり）。
+                twitterHandle は PersonIdentity が CreatorAvatar に渡す（unavatar フォールバック）。 */}
+            <PersonIdentity
+              layout="center"
+              displayName={modalDisplayName}
+              handle={item.partnerUsername}
+              profileImage={item.partnerProfileImage}
+              followersCount={item.partnerFollowersCount}
+              avatarSize={72}
+              recyclingKey={String(item.partnerId ?? item.id)}
+              avatarFrameStyle={[styles.modalAvatar, { borderColor: tierColor }]}
+              style={styles.modalIdentity}
+            />
 
             <View style={styles.modalLocationBadge}>
               <MaterialIcons name="place" size={15} color={palette.kimitoOrange} />
@@ -396,8 +354,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "800",
   },
-  modalAvatarWrap: {
-    alignItems: "center",
+  modalIdentity: {
     marginBottom: 10,
   },
   modalAvatar: {
@@ -408,20 +365,6 @@ const styles = StyleSheet.create({
     backgroundColor: color.surfaceAlt,
     alignItems: "center",
     justifyContent: "center",
-  },
-  modalName: {
-    color: color.textPrimary,
-    fontSize: 20,
-    fontWeight: "bold",
-    textAlign: "center",
-    marginBottom: 4,
-  },
-  /** @ハンドル。表示名の下に控えめに置く（主役は表示名・DESIGN.md の階層に従う） */
-  modalHandle: {
-    color: color.textMuted,
-    fontSize: 13,
-    textAlign: "center",
-    marginBottom: 8,
   },
   modalLocationBadge: {
     alignSelf: "center",

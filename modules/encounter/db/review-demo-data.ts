@@ -385,22 +385,19 @@ export async function buildReviewDemoShowcaseMarker(
   const [place] = await loadShowcasePlaces(db, showcaseUserId);
   if (!place) return null;
 
-  let profileImage: string | null = null;
-  let username: string | null = null;
-  if (row.name) {
-    const { lookupCacheByDisplayNameFuzzy } = await import(
-      "../../../server/creator-profile-enricher.js"
-    );
-    const cached = await lookupCacheByDisplayNameFuzzy(db, row.name);
-    profileImage = cached?.profileImage ?? null;
-    username = normalizeTwitterUsername(cached?.twitterUsername);
-  }
+  const { resolvePresenceTwitter } = await import("./queries.js");
+  const { profileImage, username, followersCount } = await resolvePresenceTwitter(
+    db,
+    showcaseUserId,
+    row.name,
+  );
 
   return {
     userId: showcaseUserId,
     name: row.name,
     profileImage,
     username,
+    followersCount,
     lat: place.lat,
     lng: place.lng,
     place: shortPlaceLabel(place.municipality, place.prefecture),

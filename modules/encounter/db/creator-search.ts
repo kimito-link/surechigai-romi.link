@@ -239,6 +239,7 @@ export async function searchPublicCreators(
       displayName: profile.displayName,
       twitterHandle: profile.twitterHandle,
       profileImage: profile.profileImage,
+      followersCount: profile.followersCount,
       shareSlug: isValidShareSlug(user.shareSlug) ? user.shareSlug : null,
       lastStayedAt: agg.lastStayedAt,
       isLive: now - agg.lastStayedAt.getTime() < LIVE_WINDOW_MS,
