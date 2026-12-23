@@ -2425,6 +2425,8 @@ export type LivePresenceMarker = {
   profileImage: string | null;
   /** X のハンドル（@ なし）。キャッシュから引けて形式が正しいときだけ。「みんなの居場所」の「Xを見る」用 */
   username: string | null;
+  /** X のフォロワー数（キャッシュに有るときだけ。X は呼ばない）。人の札に出す（2026-12-23） */
+  followersCount: number | null;
   lat: number;
   lng: number;
   place: string | null;
@@ -2526,6 +2528,7 @@ export async function listLivePresenceForViewer(
 
     let profileImage: string | null = null;
     let username: string | null = null;
+    let followersCount: number | null = null;
     if (row.name) {
       const { lookupCacheByDisplayNameFuzzy } = await import(
         "../../../server/creator-profile-enricher.js"
@@ -2533,6 +2536,7 @@ export async function listLivePresenceForViewer(
       const cached = await lookupCacheByDisplayNameFuzzy(db, row.name);
       profileImage = cached?.profileImage ?? null;
       username = normalizeTwitterUsername(cached?.twitterUsername);
+      followersCount = typeof cached?.followersCount === "number" ? cached.followersCount : null;
     }
 
     const { latGrid, lngGrid } = toGrid(row.livePresenceLat, row.livePresenceLng);
@@ -2545,6 +2549,7 @@ export async function listLivePresenceForViewer(
       name: row.name,
       profileImage,
       username,
+      followersCount,
       lat: row.livePresenceLat,
       lng: row.livePresenceLng,
       place: row.livePresenceMunicipality ?? null,

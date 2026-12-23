@@ -387,6 +387,7 @@ export async function buildReviewDemoShowcaseMarker(
 
   let profileImage: string | null = null;
   let username: string | null = null;
+  let followersCount: number | null = null;
   if (row.name) {
     const { lookupCacheByDisplayNameFuzzy } = await import(
       "../../../server/creator-profile-enricher.js"
@@ -394,6 +395,7 @@ export async function buildReviewDemoShowcaseMarker(
     const cached = await lookupCacheByDisplayNameFuzzy(db, row.name);
     profileImage = cached?.profileImage ?? null;
     username = normalizeTwitterUsername(cached?.twitterUsername);
+    followersCount = typeof cached?.followersCount === "number" ? cached.followersCount : null;
   }
 
   return {
@@ -401,6 +403,7 @@ export async function buildReviewDemoShowcaseMarker(
     name: row.name,
     profileImage,
     username,
+    followersCount,
     lat: place.lat,
     lng: place.lng,
     place: shortPlaceLabel(place.municipality, place.prefecture),

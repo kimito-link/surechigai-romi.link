@@ -35,6 +35,7 @@
     "improve:record": "node scripts/record-improvement.mjs --auto",
     "improve:check": "node scripts/check-improvement.mjs --check && node scripts/check-instrument-ran.mjs --stamp improvement",
     "postinstall": "node scripts/strip-import-meta.cjs",
+    "person-display:check": "node scripts/check-person-display.mjs",
     "lint": "expo lint app components lib hooks modules features server api --max-warnings 9999",
     "format": "prettier --write .",
     "test": "vitest run",
