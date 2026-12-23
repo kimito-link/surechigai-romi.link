@@ -40,6 +40,8 @@ const PRIMARY_ITEMS = [
   { icon: "groups", label: "訪問申告", path: "/visit" },
   { icon: "traffic", label: "道の状況（直近3時間）", path: "/road?from=menu" },
   { icon: "event", label: "会場のいま", path: "/events?from=event_menu" },
+  // 忘れ物さがし（app/lost.tsx、2026-12-23）
+  { icon: "search", label: "忘れ物さがし", path: "/lost" },
 ] as const;
 
 export function GlobalMenu({ isVisible, onClose }: GlobalMenuProps) {
