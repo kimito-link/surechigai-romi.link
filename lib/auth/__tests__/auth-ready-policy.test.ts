@@ -21,8 +21,11 @@ describe("shouldShowGuestCta", () => {
   it("アプリで読み込み後に未ログインなら出す", () => {
     expect(shouldShowGuestCta({ ...base, platformOs: "ios" })).toBe(true);
   });
-  it("Web はログインの印があれば出さない", () => {
-    expect(shouldShowGuestCta({ ...base, platformOs: "web", webSessionHint: true })).toBe(false);
+  it("Web はログインの印があれば、Clerk の答えが出るまで出さない", () => {
+    expect(shouldShowGuestCta({ ...base, platformOs: "web", webSessionHint: true, isAuthReady: false })).toBe(false);
+  });
+  it("Web で Clerk が未ログインと答えたら、古い印が残っていても出す", () => {
+    expect(shouldShowGuestCta({ ...base, platformOs: "web", webSessionHint: true, isAuthReady: true })).toBe(true);
   });
   it("Web は印が無ければ Clerk を待たずに出す（公開ページは Clerk を読まない）", () => {
     expect(shouldShowGuestCta({ ...base, platformOs: "web", isAuthReady: false })).toBe(true);

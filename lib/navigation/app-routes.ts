@@ -429,10 +429,8 @@ toApiUsage: () => {
   },
   
   // 戻る
-  back: () => {
-    console.log("[Navigation] Going back");
-    router.back();
-  },
+  // 前の画面が無いときはホームへ（navigateBack と同じ。2026-12-24 別 AI レビューの指摘）
+  back: () => navigateBack(),
 };
 
 /**

@@ -20,8 +20,9 @@ export default function PostScreen() {
   const isNative = Platform.OS !== "web";
   const mayBeSignedIn = isNative || hasClerkSessionHint();
   const showGuestScreen = !isAuthenticated && (!mayBeSignedIn || isAuthReadyForUI);
-  // アプリの起動画面は従来どおり最初の描画で外す（待機画面は起動画面と同じ見た目）。
-  useReleaseBootWhen(showGuestScreen || isNative);
+  // アプリは Clerk の答えが出てから起動画面を外す。先に外すと、待機画面（BrandLoadingScreen）は
+  // 起動後は地色だけの面になるので、最長 4 秒の無地の画面が見える（2026-12-24 別 AI レビューの指摘）。
+  useReleaseBootWhen(showGuestScreen || (isNative && isAuthReadyForUI));
 
   if (!isAuthReadyForUI) {
     // ログイン済みヒントがあるのにゲスト用ヒーローを一瞬見せると

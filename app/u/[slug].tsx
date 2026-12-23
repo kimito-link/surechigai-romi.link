@@ -16,6 +16,7 @@ import { AppDownloadCta } from "@/components/molecules/app-download-cta";
 import { trpc } from "@/lib/trpc";
 import { useTrpcReady } from "@/lib/trpc-ready-context";
 import { hasClerkSessionInStorage } from "@/lib/has-clerk-session";
+import { hasClerkSessionHint } from "@/lib/clerk-public-routes";
 import { useAuth } from "@/hooks/use-auth";
 import { isSignedInForDisplay, shouldShowGuestCta } from "@/lib/auth/auth-ready-policy";
 import { navigateBack, navigateReplace } from "@/lib/navigation";
@@ -46,7 +47,7 @@ export default function ShareLocationScreen() {
   useReleaseBootWhen(trpcReady);
   if (!trpcReady) {
     return (
-      <ScreenContainer containerClassName="bg-background" showFooter={false}>
+      <ScreenContainer containerClassName="bg-background" showFooter={false} nativeTitle="軌跡">
         <BrandLoadingScreen />
       </ScreenContainer>
     );
@@ -128,13 +129,18 @@ function ShareLocationScreenInner() {
   //   アプリは useAuth()（Clerk）で判定し、読み込み中は未ログイン向けの案内を出さない。
   const auth = useAuth();
   const [webSessionHint, setWebSessionHint] = useState(false);
+  // 印を読み終えるまでは未ログイン向けの案内を出さない（最初の1フレームで「はじめる」が光るのを防ぐ）
+  const [sessionHintChecked, setSessionHintChecked] = useState(false);
   // X を開けなかったことをユーザーに伝えるため（無言 false にしない）
   const [xLinkFailed, setXLinkFailed] = useState(false);
 
   useEffect(() => {
     if (Platform.OS === "web") {
-      setWebSessionHint(hasClerkSessionInStorage());
+      // .kimito.link 共有 cookie（__client_uat）も見る（_layout と同じ判定。localStorage だけだと
+      // 本家などでログインした人を見落とす。2026-12-24 別 AI レビューの指摘）
+      setWebSessionHint(hasClerkSessionHint());
     }
+    setSessionHintChecked(true);
   }, []);
   const authInput = {
     platformOs: Platform.OS,
@@ -143,7 +149,7 @@ function ShareLocationScreenInner() {
     webSessionHint,
   };
   const isAuthenticated = isSignedInForDisplay(authInput);
-  const showGuestCta = shouldShowGuestCta(authInput);
+  const showGuestCta = sessionHintChecked && shouldShowGuestCta(authInput);
 
   // シェアカード /s/<id> から来た人（?from=share）の流入元を、ログイン完了まで運ぶ（sign-in.tsx が lp_signin で数える）。
   // 未ログインのときだけ覚える。Cookie・ID なし、同じタブの sessionStorage だけ。
@@ -202,10 +208,13 @@ function ShareLocationScreenInner() {
     <ScreenContainer
       containerClassName="bg-background"
       showFooter={false}
+      // ★アプリでは headerSlot（Web 用ヘッダー）は描かれない。戻る矢印は nativeTitle の帯で出す
+      //   （2026-12-24 別 AI レビューの指摘。これが無いと iPhone で相手のページに戻る手段が無かった）
+      nativeTitle="軌跡"
       headerSlot={
         <PublicShareHeader
           title="軌跡"
-          showLoginButton={!isAuthenticated}
+          showLoginButton={showGuestCta}
           returnTo={`/u/${slug}`}
           leftElement={
             <Pressable onPress={() => navigateBack()} style={{ padding: 4 }}>

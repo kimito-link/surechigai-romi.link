@@ -25,7 +25,9 @@ export type GuestCtaInput = {
 /** ログイン済みとみなすか。 */
 export function isSignedInForDisplay(input: GuestCtaInput): boolean {
   if (input.isAuthenticated) return true;
-  return input.platformOs === "web" && input.webSessionHint;
+  // Web の印は「Clerk の答えが出るまで」の目安。Clerk が読み込み済みで未ログインなら、
+  // localStorage に古い __clerk* が残っていても未ログインとして扱う（2026-12-24 別 AI レビューの指摘）。
+  return input.platformOs === "web" && input.webSessionHint && !input.isAuthReady;
 }
 
 /**

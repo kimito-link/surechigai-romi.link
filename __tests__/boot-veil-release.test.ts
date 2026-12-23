@@ -107,7 +107,7 @@ describe("releaseBootVeil", () => {
 describe("呼び出し箇所", () => {
   it("トップ画面（/）が自分で外す", () => {
     const src = read("app/(tabs)/index.tsx");
-    expect(src).toMatch(/useReleaseBootWhen\(showGuestScreen( \|\| isNative)?\)/);
+    expect(src).toMatch(/useReleaseBootWhen\(showGuestScreen( \|\| \(isNative && isAuthReadyForUI\))?\)/);
     expect(src).not.toMatch(/useEffect\(\(\) => \{\s*releaseBootVeil\(\);\s*\}, \[\]\)/);
   });
 
