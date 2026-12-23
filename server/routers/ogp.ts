@@ -8,7 +8,7 @@ import { z } from "zod";
 import { publicProcedure, protectedProcedure, router } from "../_core/trpc.js";
 import { getDb } from "../db/connection.js";
 import { getEventById } from "../../modules/event/db/queries.js";
-import { getOrCreateUserShareSlug, getUserShareSlug, getShareInfoBySlug, getPublicTrailByShareSlug } from "../../modules/encounter/db/queries.js";
+import { getOrCreateUserShareSlug, getUserShareSlug, getShareInfoBySlug, getPublicTrailByShareSlug, getOwnLocationForShare } from "../../modules/encounter/db/queries.js";
 import { resolveShareDetailedPlace, buildPublicSharePageUrl, featureShareLocationFirst, buildOgRedirectImageTarget } from "../../lib/ogp/share-meta.js";
 import { createFrozenShareCard } from "../../lib/ogp/create-share-card.js";
 import { uploadShareCardImage } from "../../lib/ogp/upload-share-card-image.js";
@@ -263,7 +263,18 @@ export const ogpRouter = router({
    * 番地・郵便番号・生座標はカードにも外部サービスにも渡さない。
    */
   createShareCard: protectedProcedure
-    .input(z.object({ prefetch: z.boolean().optional() }).optional())
+    .input(
+      z
+        .object({
+          prefetch: z.boolean().optional(),
+          /**
+           * 最新ではなく、この足あとでカードを作る（忘れ物さがしの「ここで落としました」2026-12-23）。
+           * 本人の足あとでなければ NOT_FOUND（別の場所のカードで投稿させない）。
+           */
+          locationId: z.number().int().positive().optional(),
+        })
+        .optional(),
+    )
     .mutation(async ({ ctx, input: options }) => {
     const db = await getDb();
     let address: string | null = null;
@@ -308,6 +319,31 @@ export const ogpRouter = router({
       } catch {
         // 地点が取れなくても、既定カードで共有は続ける
       }
+    }
+    if (options?.locationId != null) {
+      // 選んだ足あとで描く。見つからないときに最新の場所へ落とすと、違う場所で「ここで落としました」に
+      // なってしまうので、共有自体を止める。
+      const fp = db ? await getOwnLocationForShare(db, ctx.user.id, options.locationId) : null;
+      if (!fp) throw new TRPCError({ code: "NOT_FOUND", message: "その足あとが見つかりません" });
+      address = fp.address;
+      area = fp.municipality;
+      prefecture = fp.prefecture;
+      hasLocation = true;
+      mapImageUrl = buildOgRedirectImageTarget({
+        origin: APP_ORIGIN,
+        location: {
+          area: fp.municipality,
+          prefecture: fp.prefecture,
+          address: fp.address,
+          lat: fp.lat,
+          lng: fp.lng,
+          hasLocation: true,
+          zoom: 14,
+          recordedAt: fp.recordedAt,
+        },
+        username: null,
+        version: fp.recordedAt.getTime(),
+      });
     }
     const card = await createFrozenShareCard(
       {

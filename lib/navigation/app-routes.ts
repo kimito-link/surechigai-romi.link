@@ -35,6 +35,8 @@ export const STATIC_ROUTES = {
   PREMIUM: "/premium",
   REVIEW: "/review",
   TERMS: "/terms",
+  /** 忘れ物さがし（app/lost.tsx、2026-12-23） */
+  LOST: "/lost",
   
   // 設定関連
   SETTINGS: "/settings",
@@ -260,6 +262,11 @@ export const navigate = {
     router.push((from ? { pathname: "/events", params: { from } } : "/events") as never);
   },
   
+  /** 忘れ物さがし（app/lost.tsx） */
+  toLost: () => {
+    router.push(STATIC_ROUTES.LOST as never);
+  },
+
   // 設定関連
   toSettings: () => {
     console.log("[Navigation] Navigating to settings");

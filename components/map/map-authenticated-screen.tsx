@@ -24,6 +24,7 @@ import { useRouter, useLocalSearchParams } from "expo-router";
 import { AUTHENTICATED_QUERY_OPTIONS } from "@/lib/authenticated-query-options";
 import { useTrailLocationActions } from "@/hooks/use-trail-location-actions";
 import { navigate } from "@/lib/navigation/app-routes";
+import { LostEntry } from "@/components/lost/lost-entry";
 
 export function MapAuthenticatedScreen() {
   const { isDesktop } = useResponsive();
@@ -159,7 +160,11 @@ export function MapAuthenticatedScreen() {
                 ]}
               />
             </View>
-          ) : undefined
+          ) : (
+            <View style={styles.bannerWrap}>
+              <LostEntry />
+            </View>
+          )
         }
       />
 

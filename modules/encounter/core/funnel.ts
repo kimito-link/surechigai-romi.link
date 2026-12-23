@@ -46,6 +46,8 @@ export const FUNNEL_ENTRIES = [
   // map_share をどの画面から出したか
   "checkin",
   "mypage",
+  // 忘れ物さがしの「ここで落としました」（app/lost.tsx）
+  "lost_item",
   // アプリ説明ページの流入元。配る URL に ?from=x 等を付ける。許可外は "none" に寄せる（public/lp/simple/）
   "from_x",
   "from_line",
