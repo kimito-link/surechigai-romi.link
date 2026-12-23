@@ -15,10 +15,9 @@ import { InlineLoginPrompt } from "@/components/molecules/inline-login-prompt";
 import { AppDownloadCta } from "@/components/molecules/app-download-cta";
 import { trpc } from "@/lib/trpc";
 import { useTrpcReady } from "@/lib/trpc-ready-context";
-import { hasClerkSessionInStorage } from "@/lib/has-clerk-session";
 import { navigateReplace } from "@/lib/navigation";
 import { goBackOrHome } from "@/components/molecules/native-subpage-bar";
-import { useAuth } from "@/hooks/use-auth";
+import { useViewerAuth } from "@/hooks/use-viewer-auth";
 import { openTwitterProfile } from "@/lib/navigation/external-links";
 import {
   featureShareLocationFirst,
@@ -110,34 +109,6 @@ function ProfileHeaderContent({
   );
 }
 
-/**
- * 見ている人がログインしているか。
- *
- * ★2026-12-23 全アプリ点検で発見（iPhone 1.0.3「ログイン済みなのに はじめる が出る」）:
- *   以前は `Platform.OS === "web"` のときだけ localStorage を見て、アプリでは常に「未ログイン」だった。
- *   この画面はアプリでは Web 版ではなくアプリの画面なのに、ログインの確認だけが Web 用の作りだった。
- * - Web: 公開 `/u/*` は Clerk を読まない軽いシェルなので、従来どおり保存された印で判定する。
- * - アプリ: 常に Clerk のプロバイダの中なので、ほかの画面と同じ useAuth() を使う。
- * ready が false の間（確認中）は、ログイン向け・未ログイン向けのどちらも出さない。
- */
-function useWebViewerAuth(): { isAuthenticated: boolean; ready: boolean } {
-  // 静的に書き出した HTML と食い違わないよう、読むのは描画の後（従来どおり）。
-  // ready は最初から true: 静的 HTML にログインの誘いを含めたままにする（後から出すと画面がずれ、集客が落ちる）。
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  useEffect(() => {
-    setIsAuthenticated(hasClerkSessionInStorage());
-  }, []);
-  return { isAuthenticated, ready: true };
-}
-
-function useNativeViewerAuth(): { isAuthenticated: boolean; ready: boolean } {
-  const { isAuthenticated, isAuthReadyForUI } = useAuth();
-  return { isAuthenticated, ready: isAuthReadyForUI };
-}
-
-// Platform.OS はビルドごとに固定なので、フックの呼び順は変わらない。
-const useViewerAuth = Platform.OS === "web" ? useWebViewerAuth : useNativeViewerAuth;
-
 function ShareLocationScreenInner() {
   const params = useLocalSearchParams<{
     slug: string;
@@ -151,8 +122,9 @@ function ShareLocationScreenInner() {
   }>();
   const { slug: slugParam } = params;
   const slug = typeof slugParam === "string" ? slugParam : slugParam?.[0] ?? "";
+  // Web・アプリ共通（lib/auth-state）。サーバーに聞いて signed-out と決まるまでゲストの入口は出さない。
   const viewer = useViewerAuth();
-  const showGuestPrompt = viewer.ready && !viewer.isAuthenticated;
+  const showGuestPrompt = viewer.showGuestCta;
   // X を開けなかったことをユーザーに伝えるため（無言 false にしない）
   const [xLinkFailed, setXLinkFailed] = useState(false);
 
@@ -160,9 +132,9 @@ function ShareLocationScreenInner() {
   // 未ログインのときだけ覚える。Cookie・ID なし、同じタブの sessionStorage だけ。
   const fromParam = params.from;
   useEffect(() => {
-    if (Platform.OS !== "web" || hasClerkSessionInStorage()) return;
+    if (Platform.OS !== "web" || viewer.state.status !== "signed-out") return;
     rememberLpSource(fromParam);
-  }, [fromParam]);
+  }, [fromParam, viewer.state.status]);
 
   /**
    * 投稿者の X プロフィールを開く。
