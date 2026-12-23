@@ -6,10 +6,10 @@ vi.mock("expo-clipboard", () => ({ setStringAsync: vi.fn() }));
 
 const { buildJoinShareText, buildMyLocationShareText, shareMyLocation, JOIN_SHARE_TEXT } = await import("@/lib/share");
 
-describe("初めてのチェックインのシェア（すれ違い通信参加したよ！）", () => {
-  it("りんくさん指定の文言をそのまま使う", () => {
-    expect(JOIN_SHARE_TEXT).toBe("すれ違い通信参加したよ！");
-    expect(buildJoinShareText().text).toBe("すれ違い通信参加したよ！");
+describe("初めてのチェックインのシェア（すれ違ひ通信参加したよ！）", () => {
+  it("りんくさん指定の文言（表記はアプリ名の「すれ違ひ」）", () => {
+    expect(JOIN_SHARE_TEXT).toBe("すれ違ひ通信参加したよ！");
+    expect(buildJoinShareText().text).toBe("すれ違ひ通信参加したよ！");
     expect(buildJoinShareText().hashtags).toEqual(["君斗りんくのすれ違ひ通信"]);
   });
 
@@ -19,7 +19,7 @@ describe("初めてのチェックインのシェア（すれ違い通信参加�
     const ok = await shareMyLocation("https://surechigai.kimito.link/s/abc123", "茅野市", { kind: "join" });
     expect(ok).toBe(true);
     const url = new URL(opened[0]);
-    expect(url.searchParams.get("text")).toBe("すれ違い通信参加したよ！");
+    expect(url.searchParams.get("text")).toBe("すれ違ひ通信参加したよ！");
     expect(url.searchParams.get("url")).toBe("https://surechigai.kimito.link/s/abc123");
     vi.unstubAllGlobals();
   });
