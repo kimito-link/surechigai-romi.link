@@ -19,7 +19,7 @@
  *
  * 2026-12-23:
  * - なりすまし対策: URL の area・lat・lng だけで「〇〇にいるよ」のカードが描かれ凍結されていた。
- *   場所は必ずその人の本物の足あと（DB）から取る（lib/ogp/verify-share-location.ts）。
+ *   場所はいつもその人の本物の足あと（DB）から取る（lib/ogp/verify-share-location.ts）。
  * - 上の先回り描画は、send の後の await だったため Vercel に止められて走りきっていなかった
  *   （本番実測: HTML の12秒後でも画像の1回目 2.7 秒＝描き直しと同じ）。waitUntil で最後まで走らせる。
  */
