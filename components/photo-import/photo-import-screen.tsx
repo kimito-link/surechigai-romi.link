@@ -32,6 +32,7 @@ import { useTrpcReady } from "@/lib/trpc-ready-context";
 import { color } from "@/theme/tokens";
 import { navigate } from "@/lib/navigation";
 import type { PhotoExifResult } from "@/lib/photo-exif";
+import { localDateKey } from "@/lib/date-utils";
 
 /** 1回に扱う上限。サーバー側の IMPORT_MAX_ITEMS と一致させること。 */
 const MAX_PHOTOS = 20;
@@ -449,7 +450,7 @@ function PhotoImportBody() {
                       ? React.createElement("input", {
                           type: "date",
                           value: row.manualDate,
-                          max: new Date().toISOString().slice(0, 10),
+                          max: localDateKey(),
                           onChange: (e: { target: { value: string } }) =>
                             setRowField(index, { manualDate: e.target.value }),
                           "aria-label": "撮影した日",
