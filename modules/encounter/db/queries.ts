@@ -2279,6 +2279,106 @@ export async function getSharedFootprintAt(
   };
 }
 
+/**
+ * その人が本当に（公開で）記録した足あとのうち、指定の座標に重なるものを引く。2026-12-23。
+ *
+ * 経緯: /u/<slug>?v=<足あとの無い時刻>&area=x&lat=..&lng=.. のように URL の値だけで、
+ * 他人のページに「x にいるよ」のカードを描けてしまった（なりすまし）。URL の地点は
+ * 「この足あとを指している」という手がかりとしてだけ使い、地名・座標はこの行から取る。
+ *
+ * 正確な座標（lat/lng）が無い古い行は、OGP と同じく丸め座標（latGrid/lngGrid）で照合する。
+ * toleranceDeg は緯度経度の差の上限（0.0005 ≒ 50m）。いちばん近い行を返す。
+ */
+export async function findSharedFootprintNear(
+  db: DB,
+  slug: string,
+  lat: number,
+  lng: number,
+  toleranceDeg: number,
+): Promise<SharedFootprintLookup> {
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || !(toleranceDeg > 0)) {
+    return { status: "missing" };
+  }
+  const userRows = await db
+    .select({ id: users.id, isSuspended: users.isSuspended })
+    .from(users)
+    .where(eq(users.shareSlug, slug))
+    .limit(1);
+  const u = userRows[0];
+  if (!u) return { status: "missing" };
+  if (u.isSuspended) return { status: "hidden" };
+
+  const settingsRows = await db
+    .select({ locationPausedUntil: userSettings.locationPausedUntil })
+    .from(userSettings)
+    .where(eq(userSettings.userId, u.id))
+    .limit(1);
+  const pausedUntil = settingsRows[0]?.locationPausedUntil;
+  if (pausedUntil && pausedUntil.getTime() > Date.now()) return { status: "hidden" };
+
+  const latLo = lat - toleranceDeg;
+  const latHi = lat + toleranceDeg;
+  const lngLo = lng - toleranceDeg;
+  const lngHi = lng + toleranceDeg;
+  const rows = await db
+    .select({
+      lat: locations.lat,
+      lng: locations.lng,
+      latGrid: locations.latGrid,
+      lngGrid: locations.lngGrid,
+      municipality: locations.municipality,
+      prefecture: locations.prefecture,
+      address: locations.address,
+      recordedAt: locations.recordedAt,
+      visibility: locations.visibility,
+    })
+    .from(locations)
+    .where(
+      and(
+        eq(locations.userId, u.id),
+        isNull(locations.deletedAt),
+        or(
+          and(
+            gte(locations.lat, latLo),
+            lte(locations.lat, latHi),
+            gte(locations.lng, lngLo),
+            lte(locations.lng, lngHi),
+          ),
+          and(
+            isNull(locations.lat),
+            gte(locations.latGrid, latLo),
+            lte(locations.latGrid, latHi),
+            gte(locations.lngGrid, lngLo),
+            lte(locations.lngGrid, lngHi),
+          ),
+        ),
+      ),
+    )
+    .orderBy(desc(locations.recordedAt))
+    .limit(50);
+
+  let best: { row: (typeof rows)[number]; lat: number; lng: number; dist: number } | null = null;
+  for (const row of rows) {
+    if (!isLocationVisibleToOthers(row.visibility)) continue;
+    const pLat = row.lat ?? row.latGrid;
+    const pLng = row.lng ?? row.lngGrid;
+    if (pLat == null || pLng == null) continue;
+    const dist = Math.max(Math.abs(pLat - lat), Math.abs(pLng - lng));
+    if (dist > toleranceDeg) continue;
+    if (!best || dist < best.dist) best = { row, lat: pLat, lng: pLng, dist };
+  }
+  if (!best) return { status: "missing" };
+  return {
+    status: "found",
+    area: best.row.municipality,
+    prefecture: best.row.prefecture,
+    address: best.row.lat != null ? best.row.address : null,
+    lat: best.lat,
+    lng: best.lng,
+    recordedAt: best.row.recordedAt,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // sweep: 48h超 locations 削除
 // ---------------------------------------------------------------------------

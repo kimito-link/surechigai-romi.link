@@ -5,13 +5,17 @@
  */
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { getDb } from "../../server/db/connection.js";
-import { getShareInfoBySlug } from "../../modules/encounter/db/queries.js";
+import {
+  findSharedFootprintNear,
+  getShareInfoBySlug,
+  getSharedFootprintAt,
+} from "../../modules/encounter/db/queries.js";
 import {
   buildOgRedirectImageTarget,
   parseShareLocationFromQuery,
-  preferExplicitShareLocation,
   type ShareLocationInfo,
 } from "../../lib/ogp/share-meta.js";
+import { resolveVerifiedShareLocation } from "../../lib/ogp/verify-share-location.js";
 
 const ORIGIN = "https://surechigai.kimito.link";
 
@@ -77,7 +81,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       username = info?.username ?? null;
       avatarUrl = info?.profileImage ?? null;
       const queryHint = parseShareLocationFromQuery(req.query);
-      location = preferExplicitShareLocation(info ? toShareLocation(info) : null, queryHint);
+      // URL の地名・座標はそのまま使わず、その人の本物の足あとに限る（2026-12-23 なりすまし対策）
+      location = await resolveVerifiedShareLocation({
+        info: info ? toShareLocation(info) : null,
+        queryHint,
+        lookups: {
+          at: (recordedAt) => getSharedFootprintAt(db, slug, recordedAt),
+          near: (lat, lng, tol) => findSharedFootprintNear(db, slug, lat, lng, tol),
+        },
+      });
     }
   } catch {
     // DB 失敗時は汎用 OGP へ

@@ -203,7 +203,10 @@ function ShareLocationScreenInner() {
   const displayedLocations = useMemo(
     () =>
       trailQuery.data
-        ? featureShareLocationFirst(trailQuery.data.locations, explicitShareLocation)
+        ? // URL の地点は誰でも書き換えられるので、一覧に無い地点は補わない（なりすまし対策）
+          featureShareLocationFirst(trailQuery.data.locations, explicitShareLocation, {
+            insertIfMissing: false,
+          })
         : [],
     [trailQuery.data, explicitShareLocation],
   );

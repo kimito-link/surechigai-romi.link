@@ -1428,6 +1428,24 @@
         "__tests__/join-share-text.test.ts",
         "__tests__/first-checkin-share-card.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-23T04:33:48.482Z",
+      "responsibility": "シェアURLの地点ヒントを本人の足あと(DB)で照合する OGP なりすまし対策(地点の型と組み立ては lib/ogp/share-meta を再利用)",
+      "decision": "REUSE",
+      "canonicalSource": "lib/ogp/share-meta.ts",
+      "scopePaths": [
+        "lib/ogp/verify-share-location.ts"
+      ]
+    },
+    {
+      "at": "2026-12-23T04:33:48.505Z",
+      "responsibility": "OGP なりすまし対策・返した後の凍結の回帰テスト",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/verify-share-location.test.ts"
+      ]
     }
   ]
 }
