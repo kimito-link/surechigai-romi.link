@@ -121,8 +121,9 @@ export default function LogoutScreen() {
         ? "ログアウトを完了できませんでした"
         : "ログアウトしています";
 
+  // ログアウト中は画面側で AppHeader を出す。タブバーで別画面へ飛ばれないよう、ネイティブの共通枠は付けない
   return (
-    <ScreenContainer style={{ backgroundColor: color.bg }} edges={["top", "bottom"]}>
+    <ScreenContainer style={{ backgroundColor: color.bg }} edges={["top", "bottom"]} nativeChrome={false}>
       <AppHeader />
 
       <View style={styles.center}>

@@ -4,6 +4,7 @@ import MaterialIcons from "@/lib/icons/material-icons";
 import { loginCtaNote } from "@/lib/native-app-shell";
 import { KimitoLoginCta } from "@/components/molecules/kimito-login-cta";
 import { useLoginGuide } from "@/hooks/use-login-guide";
+import { useAuth } from "@/hooks/use-auth";
 import { buildSignInAutoXHref } from "@/lib/clerk-route";
 import { color, palette } from "@/theme/tokens";
 
@@ -39,6 +40,11 @@ export function InlineLoginPrompt({
   const pathname = usePathname();
   const openLoginGuide = useLoginGuide();
   const resolvedReturnTo = returnTo ?? normalizeReturnTo(pathname);
+  const { isAuthenticated } = useAuth();
+
+  // ★2026-12-23: ログイン済みの人に「はじめる」を出すと、押した先が「別のアカウントを追加」の
+  //   ログイン画面になり混乱させた（iOS 実機）。呼び出し側が出し分けを忘れても、ここで消す。
+  if (isAuthenticated) return null;
 
   return (
     <View style={styles.wrap}>
