@@ -145,7 +145,9 @@ function ShareLocationScreenInner() {
   const authInput = {
     platformOs: Platform.OS,
     isAuthenticated: auth.isAuthenticated,
-    isAuthReady: auth.isAuthReady,
+    // アプリは 4 秒で見切る isAuthReadyForUI を使う（Clerk が読み込めないままだとログイン導線が
+    // 一つも出なくなるため。2026-12-24 別 AI レビュー grok の指摘）。Web は「Clerk が答えたか」で印を捨てる。
+    isAuthReady: Platform.OS === "web" ? auth.isAuthReady : auth.isAuthReadyForUI,
     webSessionHint,
   };
   const isAuthenticated = isSignedInForDisplay(authInput);
