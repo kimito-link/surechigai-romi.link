@@ -35,6 +35,8 @@ type CheckinSuccessPanelProps = {
   recheckDisabled?: boolean;
   /** 共有先を渡す。既定は X（省略時の互換のため）。 */
   onShare: (target?: ShareTarget) => void;
+  /** X ボタンの文言（初めてのチェックインは「参加をXでシェア」）。省略時は「Xでシェア」 */
+  shareLabel?: string;
   /** Instagram 用にリンクをコピー（未指定なら導線を出さない） */
   onCopyInstagram?: () => void;
   isSharing: boolean;
@@ -56,6 +58,7 @@ export function CheckinSuccessPanel({
   onRecheck,
   recheckDisabled = false,
   onShare,
+  shareLabel = "Xでシェア",
   onCopyInstagram,
   isSharing,
   sharePreview,
@@ -167,12 +170,12 @@ export function CheckinSuccessPanel({
             isSharing && { opacity: 0.6 },
           ]}
           accessibilityRole="button"
-          accessibilityLabel="Xでシェア"
+          accessibilityLabel={shareLabel}
           testID="checkin-share-button"
         >
           <MaterialIcons name="ios-share" size={18} color={color.textPrimary} />
           <Text style={styles.exitButtonSecondaryText}>
-            {isSharing ? "準備中…" : "Xでシェア"}
+            {isSharing ? "準備中…" : shareLabel}
           </Text>
         </Pressable>
       </View>

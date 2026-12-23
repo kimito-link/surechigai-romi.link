@@ -388,6 +388,8 @@ export async function shareMyLocation(
         ? buildRoadShareText(options.roadKind ?? "jam", areaLabel)
         : options?.kind === "lost"
           ? buildLostShareText(areaLabel)
+        : options?.kind === "join"
+          ? buildJoinShareText()
           : buildMyLocationShareText(areaLabel);
   const share = options?.target === "threads" ? shareToThreads : shareToTwitter;
   return share(text, shareUrl, hashtags, { popup: options?.popup });
@@ -412,9 +414,24 @@ export function buildMyLocationShareText(areaLabel?: string): {
  * 共有の種類。"here"=いつもの「〇〇にいるよ」、"food"=「〇〇でおいしいもの食べたよ」、
  * "road"=「〇〇で渋滞してるよ」など道の状況（modules/encounter/core/road-report.ts）、
  * "lost"=「〇〇で忘れ物をしました」（忘れ物さがし。modules/encounter/core/lost-item.ts）。
+ * "join"=初めてのチェックインで「すれ違ひ通信参加したよ！」。
  * ★どれもリンクは同じ /s/<id>（地図カード。CLAUDE.md 0.7）。変わるのは本文だけ。
  */
-export type ShareKind = "here" | "food" | "road" | "lost";
+export type ShareKind = "here" | "food" | "road" | "lost" | "join";
+
+/** 初めてのチェックインのシェア本文（2026-12-23 りんくさん指定。表記はアプリ名に合わせて「すれ違ひ」、りんくさんの了承済み） */
+export const JOIN_SHARE_TEXT = "すれ違ひ通信参加したよ！";
+
+/**
+ * 初めてのチェックイン（ホームの「現在地を登録してシェア」）の本文。
+ * ★リンクは同じ /s/<id>。カードは地図全面＋ピン＋「〇〇にいるよ」のまま（CLAUDE.md 0.7）。
+ */
+export function buildJoinShareText(): { text: string; hashtags: string[] } {
+  return {
+    text: JOIN_SHARE_TEXT,
+    hashtags: ["君斗りんくのすれ違ひ通信"],
+  };
+}
 
 /** グルメ共有のハッシュタグ（X で「すれ違ひグルメ」を検索すると、みんなのお店が見られる） */
 export const FOOD_HASHTAG = "すれ違ひグルメ";
