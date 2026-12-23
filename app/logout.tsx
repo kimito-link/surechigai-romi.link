@@ -122,7 +122,7 @@ export default function LogoutScreen() {
         : "ログアウトしています";
 
   return (
-    <ScreenContainer style={{ backgroundColor: color.bg }} edges={["top", "bottom"]}>
+    <ScreenContainer style={{ backgroundColor: color.bg }} edges={["top", "bottom"]} showFooter={false}>
       <AppHeader />
 
       <View style={styles.center}>

@@ -1,6 +1,10 @@
 /**
- * タブ外ルート用の固定フッターナビ（Web）。
+ * タブ外ルート用の下のメニュー（Web・iOS・Android 共通）。
  * (tabs) レイアウトと同じ6タブへリンクする。
+ *
+ * ★2026-12-23: 以前は Web 専用で、アプリのタブ外の画面（相手の軌跡 /u/・県別一覧など）には
+ *   下のメニューが1つも無かった（iPhone 1.0.3 で「メニューが無く戻りにくい」）。
+ *   ScreenContainer がタブ外の画面に既定で付けるので、新しい画面にも最初から付く。
  */
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { usePathname, type Href } from "expo-router";
@@ -69,13 +73,11 @@ function isTabActive(pathname: string, tab: TabItem): boolean {
   return tab.activePaths.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
-export function WebFixedTabBar() {
+export function AppFixedTabBar() {
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
   const prefetchTab = usePrefetchTab();
   const bottomPad = Platform.OS === "web" ? 12 : Math.max(insets.bottom, 8);
-
-  if (Platform.OS !== "web") return null;
 
   return (
     <View
@@ -83,6 +85,7 @@ export function WebFixedTabBar() {
       accessibilityRole="tablist"
       style={[
         styles.bar,
+        Platform.OS === "web" ? styles.barWebFixed : null,
         {
           paddingBottom: bottomPad,
           height: TAB_BAR_BODY_HEIGHT + bottomPad,
@@ -116,12 +119,15 @@ export function WebFixedTabBar() {
 }
 
 const styles = StyleSheet.create({
-  bar: {
+  // Web は画面の下に固定。アプリは画面の一番下に普通に並べる（固定配置は RN に無い）。
+  barWebFixed: {
     position: "fixed" as unknown as "absolute",
     left: 0,
     right: 0,
     bottom: 0,
     zIndex: 100,
+  },
+  bar: {
     flexDirection: "row",
     alignItems: "flex-start",
     justifyContent: "space-around",

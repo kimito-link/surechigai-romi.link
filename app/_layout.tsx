@@ -2,6 +2,8 @@
 // ここに書いても間に合わない＝ルート走査で先に h3-js が読まれるため。
 import "@/lib/bootstrap/global-css";
 import "@/lib/bootstrap/reanimated-init";
+// アプリのログイン済みの印を、最初の画面を描く前に登録する（Web では何もしない）。
+import "@/lib/auth/native-session-hint";
 /**
  * ★2026-08-16: この _layout チャンクが CDN_CACHE_EPOCH を（間接にも）参照して
  * いなかったため、エポックを上げても _layout だけ内容が変わらず**改名されず**、

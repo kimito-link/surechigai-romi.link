@@ -35,6 +35,13 @@ import {
 //   require するので、ClerkProvider と同じ context を使う。
 import { useSignIn } from "@clerk/expo/legacy";
 import { openKimitoAuthSession } from "@/lib/auth/open-kimito-auth-session";
+import { hasClerkSessionHint } from "@/lib/clerk-public-routes";
+import { rememberNativeSession } from "@/lib/auth/native-session-hint";
+
+/** ログイン済みの印が無い人に、ゲスト画面を出すまで待つ時間。 */
+const GUEST_WAIT_MS = 1000;
+/** ログイン済みの印がある人に、Clerk の確認を待つ上限（これを過ぎたら通信不調とみてゲスト扱い）。 */
+const SIGNED_IN_HINT_WAIT_MS = 8000;
 import { readKimitoFollowers } from "@/lib/kimito-followers";
 import { parseTicketFromCallback } from "@/shared/kimito-native-auth";
 import {
@@ -478,9 +485,21 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
   const [authReadyTimeout, setAuthReadyTimeout] = useState(false);
   useEffect(() => {
     if (clerkIsLoaded) return;
-    const t = setTimeout(() => setAuthReadyTimeout(true), 1000);
+    // ★ログイン済みの印がある人は、Clerk の確認が終わるまで長めに待つ（2026-12-23）。
+    //   1秒で切ると、ログイン済みなのにゲスト向けの「はじめる」が出る（iPhone 1.0.3 の実損）。
+    //   印が無い人（初めての人・ログアウト済み）は従来どおり1秒でゲスト画面を出す。
+    const t = setTimeout(
+      () => setAuthReadyTimeout(true),
+      hasClerkSessionHint() ? SIGNED_IN_HINT_WAIT_MS : GUEST_WAIT_MS,
+    );
     return () => clearTimeout(t);
   }, [clerkIsLoaded]);
+
+  // Clerk の確認が終わったら、結果をアプリの印に残す（次の起動の待ち方を決める）。
+  useEffect(() => {
+    if (!clerkIsLoaded) return;
+    rememberNativeSession(isAuthenticated);
+  }, [clerkIsLoaded, isAuthenticated]);
 
   const value = useMemo<AuthState>(
     () => ({

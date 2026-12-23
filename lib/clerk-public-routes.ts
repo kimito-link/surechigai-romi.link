@@ -117,8 +117,27 @@ function hasLiveClerkUatCookie(): boolean {
 }
 
 /** localStorage / cookie の Clerk セッション hint（Guest シェル誤適用の防止）。 */
+/**
+ * ネイティブの「たぶんログイン済み」の印の読み手（lib/auth/native-session-hint.ts が起動時に登録する）。
+ * ★Web 用の cookie / localStorage はアプリには無いので、アプリではこちらを見る（2026-12-23）。
+ *   このファイルは Web のゲストシェルでも読むので、react-native や SecureStore を直接 import しない。
+ */
+let nativeHintReader: (() => boolean) | null = null;
+
+export function registerNativeSessionHintReader(reader: (() => boolean) | null): void {
+  nativeHintReader = reader;
+}
+
+function callNativeHint(): boolean {
+  try {
+    return nativeHintReader ? nativeHintReader() : false;
+  } catch {
+    return false;
+  }
+}
+
 export function hasClerkSessionHint(): boolean {
-  if (typeof window === "undefined") return false;
+  if (nativeHintReader || typeof window === "undefined") return callNativeHint();
   try {
     // ★2026-09-29追加: 他の kimito-link 系サービス（kimito.link本体・exosome等）で
     //   ログイン済みの場合、このドメインの localStorage には何も書かれていないため

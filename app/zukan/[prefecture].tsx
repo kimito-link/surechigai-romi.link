@@ -73,7 +73,9 @@ export default function PrefectureCreatorsScreen() {
 
 function PrefectureCreatorsScreenInner() {
   const { prefecture } = useLocalSearchParams<{ prefecture: string }>();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isAuthReadyForUI } = useAuth();
+  // ★ログインの確認が終わるまでは未ログイン向けの案内を出さない（2026-12-23。確認中に「はじめる」が一瞬出ていた）。
+  const showGuestPrompt = isAuthReadyForUI && !isAuthenticated;
 
   const prefName = typeof prefecture === "string" ? prefecture : prefecture?.[0] ?? "";
 
@@ -127,9 +129,9 @@ function PrefectureCreatorsScreenInner() {
   return (
     <ScreenContainer
       containerClassName="bg-background"
-      headerProps={{ showLoginButton: !isAuthenticated }}
+      headerProps={{ showLoginButton: showGuestPrompt }}
     >
-      {!isAuthenticated ? (
+      {showGuestPrompt ? (
         <View style={styles.loginPromptWrap}>
           <InlineLoginPrompt headline="あなたの記録も、この都道府県に残せます" />
         </View>

@@ -1234,6 +1234,24 @@
         "modules/play-in-app-update/android/src/main/java/expo/modules/playinappupdate/PlayInAppUpdateModule.kt",
         "modules/play-in-app-update/expo-module.config.json"
       ]
+    },
+    {
+      "at": "2026-12-23T05:06:34.856Z",
+      "responsibility": "native-signed-in-hint-for-auth-wait",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "lib/auth/native-session-hint.ts"
+      ]
+    },
+    {
+      "at": "2026-12-23T05:06:34.890Z",
+      "responsibility": "guard-native-auth-not-web-only",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/native-auth-not-web-only.test.ts"
+      ]
     }
   ]
 }
