@@ -43,6 +43,8 @@ const config: ExpoConfig = {
     supportsTablet: false,
     backgroundColor: "#E2EDF7",
     bundleIdentifier: env.iosBundleId,
+    // 共有 URL（/u/<slug>）を押したらアプリの同じ画面が開く（public/.well-known/apple-app-site-association と対）
+    associatedDomains: [`applinks:${appConfigJson.identity.productionDomain}`],
     infoPlist: {
       // 「記録」だけでなく「他の利用者に市区町村粒度で共有される」ことまで書く。
       // 実態より狭い説明は Guideline 5.1.2(目的外利用)の指摘余地になるため。
@@ -77,6 +79,18 @@ const config: ExpoConfig = {
           {
             scheme: env.scheme,
             host: "*",
+          },
+        ],
+        category: ["BROWSABLE", "DEFAULT"],
+      },
+      {
+        action: "VIEW",
+        autoVerify: true,
+        data: [
+          {
+            scheme: "https",
+            host: appConfigJson.identity.productionDomain,
+            pathPrefix: "/u/",
           },
         ],
         category: ["BROWSABLE", "DEFAULT"],
