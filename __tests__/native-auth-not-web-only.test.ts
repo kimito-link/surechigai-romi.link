@@ -90,10 +90,13 @@ describe("タブ外の画面にも下のメニュー（Web・アプリ共通）"
     expect(u).toMatch(/showFooter=\{Platform\.OS !== "web"\}/);
   });
 
-  it("/u/[slug] はアプリで戻るボタン付きの上のバーを出し、Web はログインの誘いを静的 HTML に残す", () => {
+  it("/u/[slug] はアプリで戻るボタン付きの上のバーを出し、ログイン判定は Web・アプリ共通の部品1つで決める", () => {
     const u = readFileSync(join(ROOT, "app/u/[slug].tsx"), "utf8");
     expect(u).toMatch(/nativeTitle="軌跡"/);
-    expect(u).toMatch(/return \{ isAuthenticated, ready: true \}/);
+    expect(u).toMatch(/useViewerAuth\(\)/);
+    expect(u).not.toMatch(/useWebViewerAuth|useNativeViewerAuth|hasClerkSessionInStorage/);
+    const hook = readFileSync(join(ROOT, "hooks/use-viewer-auth.ts"), "utf8");
+    expect(hook).toMatch(/resolveAuthState\(\{ fetchMe \}\)/);
   });
 
   it("下のメニューはアプリでタブを積み重ねない（dismissTo で戻る）", () => {
