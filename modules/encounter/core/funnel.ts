@@ -68,6 +68,8 @@ export const FUNNEL_ENTRIES = [
   // 「会場のいま」画面への入口（メニュー／ホームのライブ中バナー）
   "event_menu",
   "event_banner",
+  // イベントの当日公式ページ /e/<id>（app/e/[id].tsx、2026-12-23）。events_view と map_share に付ける
+  "event_page",
   "none",
 ] as const;
 

@@ -1475,6 +1475,24 @@
       "scopePaths": [
         "__tests__/verify-share-location.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-23T23:45:29.493Z",
+      "responsibility": "イベント当日公式ページのクローラー向けメタHTML。/u 用の api/u/[slug].ts は足あとの照合と凍結が主で責務が別",
+      "decision": "KEEP_SEPARATE",
+      "canonicalSource": "api/u/[slug].ts",
+      "scopePaths": [
+        "api/e/[id].ts"
+      ]
+    },
+    {
+      "at": "2026-12-23T23:45:29.517Z",
+      "responsibility": "イベント当日公式ページの画面。カードは会場のいまの EventCard を再利用",
+      "decision": "REUSE",
+      "canonicalSource": "components/events/events-screen.tsx",
+      "scopePaths": [
+        "app/e/[id].tsx"
+      ]
     }
   ]
 }
