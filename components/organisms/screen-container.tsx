@@ -4,7 +4,7 @@ import { SafeAreaView, type Edge } from "react-native-safe-area-context";
 
 import { cn } from "@/lib/utils";
 import { AppHeader, type AppHeaderProps } from "@/components/organisms/app-header";
-import { WebFixedTabBar } from "@/components/organisms/web-fixed-tab-bar";
+import { AppFixedTabBar } from "@/components/organisms/web-fixed-tab-bar";
 import { useAppChromeInset } from "@/hooks/use-app-chrome-inset";
 import { NativeSubpageBar } from "@/components/molecules/native-subpage-bar";
 
@@ -17,6 +17,10 @@ export interface ScreenContainerProps extends ViewProps {
   withChrome?: boolean;
   headerProps?: AppHeaderProps;
   headerSlot?: React.ReactNode;
+  /**
+   * タブ外の画面に下のメニューを付けるか。既定はタブ外なら付ける（Web・アプリとも）。
+   * ★外すのはログイン途中など、メニューを押すと流れが壊れる画面だけにする。
+   */
   showFooter?: boolean;
   /**
    * ネイティブのタブ外画面で、上に「戻る＋画面名」の帯を出すときの画面名。
@@ -43,7 +47,8 @@ export function ScreenContainer({
   const segments = useSegments();
   const inTabs = segments[0] === "(tabs)";
   const chrome = useAppChromeInset();
-  const showFooterBar = showFooter ?? (withChrome && !inTabs);
+  // ★2026-12-23: アプリのタブ外の画面にも既定で下のメニューを付ける（以前は Web だけだった）。
+  const showFooterBar = showFooter ?? !inTabs;
   const embedHeader = withChrome && !inTabs;
   const subpageTitle = nativeTitle ?? headerProps?.title;
   const showNativeSubpageBar =
@@ -54,7 +59,7 @@ export function ScreenContainer({
       edges={
         withChrome
           ? edges
-          : ["top", "left", "right", ...(inTabs ? [] : (["bottom"] as Edge[]))]
+          : ["top", "left", "right", ...(inTabs || showFooterBar ? [] : (["bottom"] as Edge[]))]
       }
       className={cn("flex-1", safeAreaClassName)}
       style={[
@@ -83,6 +88,7 @@ export function ScreenContainer({
         {...props}
       >
         {content}
+        {showFooterBar ? <AppFixedTabBar /> : null}
       </View>
     );
   }
@@ -95,7 +101,7 @@ export function ScreenContainer({
     >
       {embedHeader ? headerSlot ?? <AppHeader {...headerProps} /> : null}
       {content}
-      {showFooterBar ? <WebFixedTabBar /> : null}
+      {showFooterBar ? <AppFixedTabBar /> : null}
     </View>
   );
 }

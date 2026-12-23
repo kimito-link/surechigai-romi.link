@@ -16,7 +16,9 @@ import { AppDownloadCta } from "@/components/molecules/app-download-cta";
 import { trpc } from "@/lib/trpc";
 import { useTrpcReady } from "@/lib/trpc-ready-context";
 import { hasClerkSessionInStorage } from "@/lib/has-clerk-session";
-import { navigateBack, navigateReplace } from "@/lib/navigation";
+import { navigateReplace } from "@/lib/navigation";
+import { goBackOrHome } from "@/components/molecules/native-subpage-bar";
+import { useAuth } from "@/hooks/use-auth";
 import { openTwitterProfile } from "@/lib/navigation/external-links";
 import {
   featureShareLocationFirst,
@@ -108,6 +110,34 @@ function ProfileHeaderContent({
   );
 }
 
+/**
+ * 見ている人がログインしているか。
+ *
+ * ★2026-12-23 全アプリ点検で発見（iPhone 1.0.3「ログイン済みなのに はじめる が出る」）:
+ *   以前は `Platform.OS === "web"` のときだけ localStorage を見て、アプリでは常に「未ログイン」だった。
+ *   この画面はアプリでは Web 版ではなくアプリの画面なのに、ログインの確認だけが Web 用の作りだった。
+ * - Web: 公開 `/u/*` は Clerk を読まない軽いシェルなので、従来どおり保存された印で判定する。
+ * - アプリ: 常に Clerk のプロバイダの中なので、ほかの画面と同じ useAuth() を使う。
+ * ready が false の間（確認中）は、ログイン向け・未ログイン向けのどちらも出さない。
+ */
+function useWebViewerAuth(): { isAuthenticated: boolean; ready: boolean } {
+  // 静的に書き出した HTML と食い違わないよう、読むのは描画の後（従来どおり）。
+  // ready は最初から true: 静的 HTML にログインの誘いを含めたままにする（後から出すと画面がずれ、集客が落ちる）。
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  useEffect(() => {
+    setIsAuthenticated(hasClerkSessionInStorage());
+  }, []);
+  return { isAuthenticated, ready: true };
+}
+
+function useNativeViewerAuth(): { isAuthenticated: boolean; ready: boolean } {
+  const { isAuthenticated, isAuthReadyForUI } = useAuth();
+  return { isAuthenticated, ready: isAuthReadyForUI };
+}
+
+// Platform.OS はビルドごとに固定なので、フックの呼び順は変わらない。
+const useViewerAuth = Platform.OS === "web" ? useWebViewerAuth : useNativeViewerAuth;
+
 function ShareLocationScreenInner() {
   const params = useLocalSearchParams<{
     slug: string;
@@ -121,15 +151,10 @@ function ShareLocationScreenInner() {
   }>();
   const { slug: slugParam } = params;
   const slug = typeof slugParam === "string" ? slugParam : slugParam?.[0] ?? "";
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const viewer = useViewerAuth();
+  const showGuestPrompt = viewer.ready && !viewer.isAuthenticated;
   // X を開けなかったことをユーザーに伝えるため（無言 false にしない）
   const [xLinkFailed, setXLinkFailed] = useState(false);
-
-  useEffect(() => {
-    if (Platform.OS === "web") {
-      setIsAuthenticated(hasClerkSessionInStorage());
-    }
-  }, []);
 
   // シェアカード /s/<id> から来た人（?from=share）の流入元を、ログイン完了まで運ぶ（sign-in.tsx が lp_signin で数える）。
   // 未ログインのときだけ覚える。Cookie・ID なし、同じタブの sessionStorage だけ。
@@ -187,14 +212,23 @@ function ShareLocationScreenInner() {
   return (
     <ScreenContainer
       containerClassName="bg-background"
-      showFooter={false}
+      // アプリでは下のメニューを付ける（Web の公開 /u/ は Clerk を読まない軽いシェルなので従来どおり外す）。
+      showFooter={Platform.OS !== "web"}
+      // アプリでは headerSlot が出ないので、戻るボタン付きの上のバーをこの題で出す。
+      nativeTitle="軌跡"
       headerSlot={
         <PublicShareHeader
           title="軌跡"
-          showLoginButton={!isAuthenticated}
+          showLoginButton={showGuestPrompt}
           returnTo={`/u/${slug}`}
           leftElement={
-            <Pressable onPress={() => navigateBack()} style={{ padding: 4 }}>
+            <Pressable
+              onPress={goBackOrHome}
+              accessibilityRole="button"
+              accessibilityLabel="戻る"
+              hitSlop={8}
+              style={{ padding: 4 }}
+            >
               <MaterialIcons name="arrow-back" size={24} color={palette.kimitoBlue} />
             </Pressable>
           }
@@ -283,7 +317,7 @@ function ShareLocationScreenInner() {
                   />
                 </View>
               )}
-              {!isAuthenticated ? (
+              {showGuestPrompt ? (
                 <View style={styles.bannerWrap}>
                   <InlineLoginPrompt headline="あなたの足あとも、地図に刻めます" />
                 </View>
@@ -300,7 +334,7 @@ function ShareLocationScreenInner() {
                               （むしろその人が最も獲得に近い）
                AppDownloadCta 側でアプリ内・ストア未配信なら自動で消える。 */
             <>
-              {!isAuthenticated ? (
+              {showGuestPrompt ? (
                 <View style={styles.bannerWrap}>
                   <InlineLoginPrompt
                     headline={
