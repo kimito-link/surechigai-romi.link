@@ -64,6 +64,12 @@ function FloatingEmoji({ emoji, offsetX }: { emoji: string; offsetX: number }) {
   );
 }
 
+/** フォロワー数を短く（1.2万 / 3,456） */
+function formatFollowers(n: number): string {
+  if (n >= 10000) return `${(Math.floor(n / 1000) / 10).toFixed(1).replace(/\.0$/, "")}万`;
+  return n.toLocaleString("ja-JP");
+}
+
 export type EncounterOpenModalProps = {
   item: EncounterItem | null;
   visible: boolean;
@@ -160,6 +166,11 @@ export function EncounterOpenModal({
     parseCategories(meQuery.data?.categories),
   );
   const followUrl = buildXFollowUrl(modalHandle);
+  const profileUrl = modalHandle ? `https://x.com/${modalHandle}` : null;
+  const followersLabel =
+    typeof item.partnerFollowersCount === "number" && item.partnerFollowersCount > 0
+      ? formatFollowers(item.partnerFollowersCount)
+      : null;
   const dateLabel = formatEncounterDate(item.occurredAt);
 
   return (
@@ -193,29 +204,47 @@ export function EncounterOpenModal({
                 以前は MaterialIcons のプレースホルダーをハードコードしており、
                 item.partnerProfileImage が届いているのに描画していなかった。
                 twitterHandle を必ず渡すこと（渡さないと unavatar フォールバックが消える）。 */}
-            <View style={styles.modalAvatarWrap}>
-              <View style={[styles.modalAvatar, { borderColor: tierColor }]}>
-                <CreatorAvatar
-                  src={item.partnerProfileImage}
-                  alt={modalDisplayName}
-                  fallbackInitial={modalDisplayName.slice(0, 1)}
-                  size={72}
-                  twitterHandle={item.partnerUsername}
-                  recyclingKey={String(item.partnerId ?? item.id)}
-                />
+            {/* アイコン・名前・@ID を押すと X のプロフィールが開く（2026-12-23 りんくさん:
+                「そこから X アカウントに飛べない」）。ハンドルが無いときは押せない普通の表示。 */}
+            <Pressable
+              disabled={!profileUrl}
+              onPress={() => profileUrl && Linking.openURL(profileUrl)}
+              accessibilityRole={profileUrl ? "link" : undefined}
+              accessibilityLabel={
+                profileUrl ? `${modalDisplayName}（@${modalHandle}）の X プロフィールを開く` : undefined
+              }
+              style={({ pressed }) => [pressed && profileUrl ? { opacity: 0.7 } : null]}
+            >
+              <View style={styles.modalAvatarWrap}>
+                <View style={[styles.modalAvatar, { borderColor: tierColor }]}>
+                  <CreatorAvatar
+                    src={item.partnerProfileImage}
+                    alt={modalDisplayName}
+                    fallbackInitial={modalDisplayName.slice(0, 1)}
+                    size={72}
+                    twitterHandle={item.partnerUsername}
+                    recyclingKey={String(item.partnerId ?? item.id)}
+                  />
+                </View>
               </View>
-            </View>
 
-            <Text style={styles.modalName} numberOfLines={2}>
-              {modalDisplayName}
-            </Text>
-
-            {/* @ハンドル。取れないときは何も出さない（内部IDを他人に見せる意味はない） */}
-            {modalHandle && (
-              <Text style={styles.modalHandle} numberOfLines={1}>
-                @{modalHandle}
+              <Text style={styles.modalName} numberOfLines={2}>
+                {modalDisplayName}
               </Text>
-            )}
+
+              {/* @ハンドルとフォロワー数。取れないときは内部IDを出さず、
+                  「X をつないでいない」ことを言葉で示す（黙って欠けると不具合に見える・2026-12-23） */}
+              {modalHandle ? (
+                <Text style={styles.modalHandle} numberOfLines={1}>
+                  @{modalHandle}
+                  {followersLabel ? `  ·  フォロワー ${followersLabel}` : ""}
+                </Text>
+              ) : (
+                <Text style={styles.modalHandle} numberOfLines={2}>
+                  この人はまだ X をつないでいません
+                </Text>
+              )}
+            </Pressable>
 
             <View style={styles.modalLocationBadge}>
               <MaterialIcons name="place" size={15} color={palette.kimitoOrange} />
