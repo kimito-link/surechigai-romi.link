@@ -218,9 +218,11 @@ export function EncounterOpenModal({
             {modalHandle && (
               <Text style={styles.modalHandle} numberOfLines={1}>
                 @{modalHandle}
-                {followersLabel ? `　${followersLabel}` : ""}
               </Text>
             )}
+            {modalHandle && followersLabel ? (
+              <Text style={styles.modalHandle}>{followersLabel}</Text>
+            ) : null}
 
             <View style={styles.modalLocationBadge}>
               <MaterialIcons name="place" size={15} color={palette.kimitoOrange} />

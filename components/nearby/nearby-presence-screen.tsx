@@ -343,8 +343,10 @@ export function NearbyPresenceView({
                     <Text style={styles.rowName} numberOfLines={1}>
                       {name}
                       {p.username ? <Text style={styles.rowHandle}>  @{p.username}</Text> : null}
-                      {formatFollowers(p.followersCount) ? <Text style={styles.rowHandle}>  {formatFollowers(p.followersCount)}</Text> : null}
                     </Text>
+                    {formatFollowers(p.followersCount) ? (
+                      <Text style={styles.rowHandle}>{formatFollowers(p.followersCount)}</Text>
+                    ) : null}
                     <Text style={styles.rowPlace} numberOfLines={2}>
                       {p.place ?? "場所名なし"}
                     </Text>
