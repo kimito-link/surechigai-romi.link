@@ -28,6 +28,7 @@ import appConfig from "@/app.config.json";
 import {
   buildEventReportMailto,
   canJoinNow,
+  eventDescriptionForDisplay,
   extractVenueCoordinates,
   formatEventWhenJst,
   mergeLiveAndUpcoming,
@@ -157,6 +158,11 @@ export function EventCard({
         <Text style={styles.when}>{formatEventWhenJst(event.startAt, event.endAt)}</Text>
       </View>
       <Text style={styles.cardTitle}>{event.title}</Text>
+      {eventDescriptionForDisplay(event.description) ? (
+        <Text style={styles.description} testID={`event-description-${event.id}`}>
+          {eventDescriptionForDisplay(event.description)}
+        </Text>
+      ) : null}
       {place ? (
         <View style={styles.metaRow}>
           <MaterialIcons name="place" size={16} color={color.accentPrimary} />
@@ -282,6 +288,7 @@ const styles = StyleSheet.create({
   },
   intro: { gap: 4 },
   title: { fontSize: 20, fontWeight: "700", color: color.textPrimary },
+  description: { fontSize: 13, lineHeight: 20, color: color.textSecondary },
   lead: { fontSize: 14, lineHeight: 21, color: color.textSecondary },
   sections: { gap: 20 },
   section: { gap: 12 },
