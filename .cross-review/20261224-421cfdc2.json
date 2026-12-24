@@ -1,0 +1,58 @@
+{
+  "reviewedSha": "421cfdc27fabc00991eb5b7e4e911af4231c1073",
+  "base": "10077b86907f62218deea35ce16d58db6eea095e",
+  "at": "2026-12-24T04:12:23+00:00",
+  "fixedBy": "claude",
+  "what": "イベントの当日ページ /e/<番号>（前回の指摘4件の直し込み: 限定公開はピンを描かない・ゲスト経路に /e・ログイン後は /e/<番号> に戻る・行の途中の地図 URL を消す）",
+  "why": "コミケ会場で、アプリを入れていない人にも当日の案内を見せるため。前回の記録の外の lib/clerk-public-routes.ts を触ったので取り直す",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".cross-review/20261224-534e2315.json",
+    ".decision-receipts.json",
+    "__tests__/event-day.test.ts",
+    "api/e/[id].ts",
+    "app/e/[id].tsx",
+    "components/events/events-screen.tsx",
+    "lib/clerk-public-routes.ts",
+    "middleware.ts",
+    "modules/encounter/core/funnel.ts",
+    "modules/event/core/event-day.ts"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 125h37m)"
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 11,
+      "status": "unavailable",
+      "reason": "rc=1 Your workspace is out of credits. Add credits to continue."
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1049,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "apps/web/components/SurechigaiClerkProvider.tsx",
+          "line": 48,
+          "reason": "`signInForceRedirectUrl` が `afterAuthPath`（apps/web/lib/auth-brand.config.ts:78 の `\"/\"`）で、Clerk の force redirect はクエリの `redirect_url` を上書きする。当日ページは `returnTo={`/e/${event.id}`}` を渡し（app/e/[id].tsx:91）、未ログインの「いまここにいる」は `openLoginGuide({ returnTo })` を呼ぶ（components/events/events-screen.tsx:266、セッション切れは同256行）。Web では hooks/use-login-guide.ts:66-68 が `/sign-in?redirect_url=...` へ遷移し、vercel.json:304 がこの URL を Next.js の sign-in に渡す。その `<SignIn>` は `redirect_url` を読んでいない（apps/web/app/(auth)/sign-in/[[...sign-in]]/page.tsx:82）。ログイン後の着地は `/` になる。",
+          "handled": "見送り: 283 の前からある、returnTo を使う画面すべてに共通の問題で、Clerk の satellite 構成（CLAUDE.md 0.5、primary の SignIn を書き換えない）に関わる。Issue #289 に分けて別 PR で直す"
+        },
+        {
+          "severity": "低",
+          "file": "app/e/[id].tsx",
+          "line": 81,
+          "reason": "シェア文が常に「会場はここ」。同じ関数は `visibility === \"public\"` のときだけ座標を取り（70行）、道順ボタンは座標があるときだけ出す（93行）。シェアボタンはこの条件を見ない（104-112行）。限定公開では会場名もピンも無いページを「会場はここ」として投稿する。",
+          "handled": "直した: 説明文に会場の座標が無いとき（限定公開を含む）は、シェア文を「〇〇 の当日ページ」にした（app/e/[id].tsx）"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
