@@ -192,7 +192,7 @@ export function EncounterOpenModal({
             </View>
 
             {/* 人の表示は PersonIdentity に寄せる（アイコン・名前・@ID・フォロワー数のセット、
-                押すと X が開く。2026-12-23 りんくさんの決まり）。
+                押すと kimito.link かアプリの中の人のページ。2026-12-23 りんくさんの決まり）。
                 twitterHandle は PersonIdentity が CreatorAvatar に渡す（unavatar フォールバック）。 */}
             <PersonIdentity
               layout="center"

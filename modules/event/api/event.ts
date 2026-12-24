@@ -45,7 +45,7 @@ import {
 import { lookupCacheByDisplayNames } from "../../../server/creator-profile-enricher.js";
 import { getParticipationSummaries } from "../db/participation-queries.js";
 import { resolveUserParticipationProfile } from "../core/participation-profile.js";
-import { buildCreatorXUrl } from "./creator-x-url.js";
+import { buildCreatorXUrl } from "../../../server/event-creator-x-url.js";
 
 /** openId "twitter:12345" から X 数値ID "12345" を取り出す。それ以外は null。 */
 function extractXId(openId: string | null | undefined): string | null {

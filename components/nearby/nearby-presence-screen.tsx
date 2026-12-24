@@ -328,7 +328,7 @@ export function NearbyPresenceView({
               <View key={p.userId} style={[styles.row, isSel && styles.rowSelected]}>
                 {/* ★行全体を Pressable にしない（Web で button の入れ子になり、hydration エラーになる） */}
                 <View style={styles.rowMain}>
-                  {/* 人の部分は PersonIdentity（アイコン・名前・@ID・フォロワー数、押すと X） */}
+                  {/* 人の部分は PersonIdentity（アイコン・名前・@ID・フォロワー数、押すと kimito.link かアプリの中の人のページ） */}
                   <PersonIdentity
                     displayName={name}
                     handle={p.username}
