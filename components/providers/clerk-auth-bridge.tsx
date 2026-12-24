@@ -249,10 +249,10 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
   const { signIn, setActive: setActiveFromSignIn, isLoaded: signInLoaded } = useSignIn();
   const clerk = useClerk();
 
-  /* App Review 用デモのセッション（Clerk を通さない。server/review-demo-login.ts）。
-     トークンは Auth.setSessionToken（SecureStore）に置き、tRPC は Clerk のトークンが無いとき
-     それを Bearer に使う（lib/auth-token.ts）。ユーザー情報は Auth.setUserInfo に loginMethod 付きで残し、
-     次の起動で戻す。Web には入口が無いので読まない。 */
+  // App Review 用デモのセッション（Clerk を通さない。server/review-demo-login.ts）。
+  // トークンは Auth.setSessionToken（SecureStore）に置き、tRPC は Clerk のトークンが無いとき
+  // それを Bearer に使う（lib/auth-token.ts）。ユーザー情報は Auth.setUserInfo に loginMethod 付きで残し、
+  // 次の起動で戻す。Web には入口が無いので読まない。
   const [demoUser, setDemoUser] = useState<Auth.User | null>(null);
   const [demoChecked, setDemoChecked] = useState(Platform.OS === "web");
   useEffect(() => {
@@ -483,9 +483,9 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated, getToken, clerkUser?.id]);
 
-  /* App Review 用デモアカウント（ID＋パスワード）。サーバーが照合してアプリのセッションを返す。
-     Clerk の ticket は使わない（共有の Clerk で識別子が全部無効なため通らない。2026-12-25）。
-     セッションはログに出さない。失敗は画面に出す文言を Error にして投げる。 */
+  // App Review 用デモアカウント（ID＋パスワード）。サーバーが照合してアプリのセッションを返す。
+  // Clerk の ticket は使わない（共有の Clerk で識別子が全部無効なため通らない。2026-12-25）。
+  // セッションはログに出さない。失敗は画面に出す文言を Error にして投げる。
   const loginWithReviewDemo = useCallback(
     async (loginId: string, password: string) => {
       const input = normalizeReviewDemoInput({ loginId, password });
