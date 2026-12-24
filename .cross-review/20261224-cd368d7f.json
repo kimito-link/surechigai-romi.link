@@ -1,0 +1,16 @@
+{
+  "reviewedSha": "cd368d7f0896cae70090779f073402432f11a974",
+  "base": "3c6165718ddc84dddc650a8a304e3e8342160e21",
+  "at": "2026-12-24T14:39:54+00:00",
+  "fixedBy": "claude",
+  "what": "ユーザー目線の点検（1.0.5 提出前）で見つけた小さな直し: /u/ の見えないログインボタン、タブ外 Web 画面の上の空白、PC 幅のタブ外画面のサイドナビ、狭い画面で切れる画面名、当日ページの開始前の案内とシェア前の見え方、未ログイン画面の押せない枠と灰色の棒",
+  "why": "りんくさんの全アプリ共通ルール「ユーザー目線の点検」（ストアに出す前）。12/29 のコミケで当日ページ /e/13 が SNS から初めて来る人の入口になる",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": ["__tests__/first-visitor-inspection-2026-12-24.test.ts", "app/e/[id].tsx", "app/u/[slug].tsx", "components/brand/brand-home-link.tsx", "components/events/events-screen.tsx", "components/molecules/inline-login-prompt.tsx", "components/organisms/app-header.tsx", "components/organisms/one-tap-guest-previews.tsx", "components/organisms/one-tap-guest-shell.tsx", "components/organisms/public-share-header.tsx", "components/organisms/screen-container.tsx", "hooks/use-app-chrome-inset.ts"],
+  "reviewers": [
+    { "name": "neon", "status": "unavailable", "reason": "Antigravity の枠切れ（12-29 頃まで）" },
+    { "name": "codex", "status": "unavailable", "reason": "クレジット切れ（12-24 時点）" },
+    { "name": "grok", "status": "unavailable", "reason": "会社 PC でしか回せず、このクラウドのスレッドは PC に未接続" }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
