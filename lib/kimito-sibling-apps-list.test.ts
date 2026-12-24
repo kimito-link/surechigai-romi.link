@@ -12,3 +12,18 @@ describe("kimito.link のほかのアプリ（すれ違ひから）", () => {
     for (const a of resolveKimitoSiblingApps("surechigai", "android")) expect(a.href).toMatch(/^https:\/\/play\.google\.com\//);
   });
 });
+
+describe("ほかのアプリのアイコンが CSP で止められない", () => {
+  it("vercel.json の img-src が全アプリのアイコンのホストを許す", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { KIMITO_SIBLING_APPS } = await import("./kimito-sibling-apps-list");
+    const imgSrc = /img-src[^;]*/.exec(readFileSync("vercel.json", "utf8"))?.[0] ?? "";
+    for (const a of KIMITO_SIBLING_APPS) {
+      const host = new URL(a.iconUrl).host;
+      const ok =
+        imgSrc.includes(`https://${host}`) ||
+        (host.endsWith(".kimito.link") && imgSrc.includes("https://*.kimito.link"));
+      expect(ok, host).toBe(true);
+    }
+  });
+});
