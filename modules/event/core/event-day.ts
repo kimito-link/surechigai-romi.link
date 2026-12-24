@@ -46,7 +46,14 @@ export function eventDescriptionForDisplay(description: string | null | undefine
     .map((l) => l.trim())
     .filter((l) => l.length > 0)
     .filter((l) => !/^(?:会場の座標|座標|会場)\s*[:：]/.test(l))
-    .filter((l) => !/^https?:\/\/\S*(?:google\.[a-z.]+\/maps|maps\.google\.[a-z.]+)\S*$/i.test(l))
+    // 行の途中の Google マップ URL も消す（座標入りのため。地図で見せる）。消して空になった行は落とす
+    .map((l) =>
+      l
+        .replace(/https?:\/\/\S*(?:google\.[a-z.]+\/maps|maps\.google\.[a-z.]+)\S*/gi, "")
+        .replace(/\s{2,}/g, " ")
+        .trim(),
+    )
+    .filter((l) => l.length > 0)
     .join("\n");
 }
 

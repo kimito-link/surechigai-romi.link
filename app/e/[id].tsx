@@ -88,7 +88,7 @@ function EventDayBody({ id, isAuthenticated }: { id: number; isAuthenticated: bo
           <Text style={styles.endedText}>このイベントは終了しました</Text>
         </View>
       ) : null}
-      <EventCard event={event} isAuthenticated={isAuthenticated} />
+      <EventCard event={event} isAuthenticated={isAuthenticated} returnTo={`/e/${event.id}`} />
       <View style={styles.actions}>
         {coords && !ended ? (
           <Pressable

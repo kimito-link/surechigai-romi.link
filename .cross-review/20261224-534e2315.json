@@ -1,0 +1,70 @@
+{
+  "reviewedSha": "534e2315b1562f8e24feb2b6a38462cd26d0994d",
+  "base": "10077b86907f62218deea35ce16d58db6eea095e",
+  "at": "2026-12-24T03:11:14+00:00",
+  "fixedBy": "claude",
+  "what": "イベントの当日ページ /e/<番号> を足す（無料・アプリ無しで開ける・X に貼ると会場の地図カード・非公式の断り書き）",
+  "why": "コミケ会場で、アプリを入れていない人にも当日の案内を見せるため",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".decision-receipts.json",
+    "__tests__/event-day.test.ts",
+    "api/e/[id].ts",
+    "app/e/[id].tsx",
+    "components/events/events-screen.tsx",
+    "middleware.ts",
+    "modules/encounter/core/funnel.ts",
+    "modules/event/core/event-day.ts"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 126h27m)"
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 5,
+      "status": "unavailable",
+      "reason": "rc=1 ... Your workspace is out of credits. Add credits to continue."
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 449,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "重大",
+          "file": "components/events/events-screen.tsx",
+          "line": 141,
+          "reason": "`extractVenueCoordinates(event.description)` が `visibility` を見ずにピンと座標を描く（177行以降）。`app/e/[id].tsx:96` はこのカードに `event.getById` の結果を渡す。`getById` は public 手続きで unlisted も返し、`description` はマスクしない（modules/event/api/event.ts:78, 387行）。同じ画面の道順（app/e/[id].tsx:72）とメタ HTML の地図（api/e/[id].ts:54）は `visibility === \"public\"` のときだけ座標を使う。",
+          "handled": "直した: EventCard は visibility === \"public\" のときだけ説明文から座標を読む（components/events/events-screen.tsx）。テスト追加"
+        },
+        {
+          "severity": "高",
+          "file": "lib/clerk-public-routes.ts",
+          "line": 43,
+          "reason": "ゲスト用のパスは `/events` までで `/e/` が無い。未登録だと `shouldUseGuestWebShell` は false（67–75行）になり、`app/_layout.tsx:370` と `376` で親が入れ替わって stack が再マウントされる（405–407行）。`__tests__/road-public.test.ts:144` は、この切り替えで `/` に戻るのを防ぐために `/events` を入れたと書いてある。一覧の「当日ページ・共有」（components/events/events-screen.tsx:206）は、ゲストシェルの `/events` から `/e/[id]` へ進む。",
+          "handled": "直した: lib/clerk-public-routes.ts のゲスト経路に /e を足した。shouldUseGuestWebShell(\"/e/7\") が true のテスト追加"
+        },
+        {
+          "severity": "高",
+          "file": "components/events/events-screen.tsx",
+          "line": 254,
+          "reason": "未ログイン時の `openLoginGuide` は `returnTo: \"/events\"` 固定。セッション切れの UNAUTHORIZED も 244行で同じ。`useLoginGuide` は `returnTo` があるとき現在のパスを使わない（hooks/use-login-guide.ts:56）。このボタンは `app/e/[id].tsx:96` の当日ページでも出る。",
+          "handled": "直した: EventCard に returnTo を足し、当日ページは /e/<番号> を渡す。JoinButton の固定 /events を外した。テスト追加"
+        },
+        {
+          "severity": "低",
+          "file": "modules/event/core/event-day.ts",
+          "line": 49,
+          "reason": "地図 URL を消す条件が行全体一致（`^https?…$`）だけ。`extractVenueCoordinates`（29行）は行の途中の Google マップ URL からも座標を取る。途中に URL がある行は、画面の説明とメタの description に座標付き URL が残る。",
+          "handled": "直した: eventDescriptionForDisplay が行の途中の Google マップ URL も消す（消して空になった行は落とす）。テスト追加"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

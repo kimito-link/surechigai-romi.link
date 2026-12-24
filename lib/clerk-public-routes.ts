@@ -42,6 +42,8 @@ const GUEST_APP_TAB_ROUTES = [
   // シェルが切り替わってナビゲーションが作り直されるため /road と同じく入れる。2026-12-23 別 AI レビュー）
   "/events",
   "/lost",
+  // イベントの当日ページ /e/<番号>（ゲストが X や一覧から来る。/events と同じ理由。2026-12-24 別 AI レビュー）
+  "/e",
 ] as const;
 
 export function isPublicWebRoute(pathname: string | null | undefined): boolean {

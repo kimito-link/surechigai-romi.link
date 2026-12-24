@@ -132,13 +132,17 @@ export function EventCard({
   event,
   isAuthenticated,
   showPageLink = false,
+  returnTo = "/events",
 }: {
   event: EventView;
   isAuthenticated: boolean;
   /** 一覧では当日公式ページ /e/<id> への入口を出す（ページ自身では出さない） */
   showPageLink?: boolean;
+  /** 「いまここにいる」でログインへ行ったあとに戻る先（当日ページでは /e/<番号>） */
+  returnTo?: string;
 }) {
-  const coords = extractVenueCoordinates(event.description);
+  // 限定公開（unlisted）は会場を伏せる約束。説明文に座標があってもピンは描かない（2026-12-24 別 AI レビュー）
+  const coords = event.visibility === "public" ? extractVenueCoordinates(event.description) : null;
   const isLive = canJoinNow(event);
   const place = [event.venueName, event.prefecture].filter(Boolean).join("・");
 
@@ -200,7 +204,7 @@ export function EventCard({
       ) : null}
 
       <View style={styles.actions}>
-        {isLive ? <JoinButton eventId={event.id} isAuthenticated={isAuthenticated} /> : null}
+        {isLive ? <JoinButton eventId={event.id} isAuthenticated={isAuthenticated} returnTo={returnTo} /> : null}
         {showPageLink ? (
           <Pressable
             onPress={() => router.navigate({ pathname: "/e/[id]", params: { id: String(event.id) } } as never)}
@@ -228,7 +232,15 @@ export function EventCard({
   );
 }
 
-function JoinButton({ eventId, isAuthenticated }: { eventId: number; isAuthenticated: boolean }) {
+function JoinButton({
+  eventId,
+  isAuthenticated,
+  returnTo,
+}: {
+  eventId: number;
+  isAuthenticated: boolean;
+  returnTo: string;
+}) {
   const openLoginGuide = useLoginGuide();
   const [error, setError] = useState<string | null>(null);
   const join = trpc.eventParticipation.create.useMutation({
@@ -241,7 +253,7 @@ function JoinButton({ eventId, isAuthenticated }: { eventId: number; isAuthentic
       // セッション切れは英語のサーバー文言を出さず、ログインへ案内する（2026-12-23 別 AI レビュー）
       if (e.data?.code === "UNAUTHORIZED") {
         setError("ログインが切れました。もう一度ログインしてから参加してください。");
-        openLoginGuide({ returnTo: "/events" });
+        openLoginGuide({ returnTo });
         return;
       }
       setError(e.message || "参加表明できませんでした");
@@ -251,7 +263,7 @@ function JoinButton({ eventId, isAuthenticated }: { eventId: number; isAuthentic
   const onPress = () => {
     setError(null);
     if (!isAuthenticated) {
-      openLoginGuide({ returnTo: "/events" });
+      openLoginGuide({ returnTo });
       return;
     }
     join.mutate({ eventId });
