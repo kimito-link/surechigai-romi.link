@@ -1,0 +1,66 @@
+{
+  "reviewedSha": "333eebc7eac74c9623b4926c8c307fba7cb1a0e3",
+  "base": "ad62139052ce390c98f62856ec86cc1ea44e924d",
+  "at": "2026-12-24T05:51:57+00:00",
+  "fixedBy": "claude",
+  "what": "1.0.5 のリリースノート・審査メモを前回の指摘6件に合わせて直し、scripts/improvement-history.mjs に本番の共有カードの計測値（measure-ogp 5回）を足した",
+  "why": "文面が実際の動きより言い過ぎていたため。版上げの PR で改善の台帳に記録する決まり（CLAUDE.md 0.7）",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".cross-review/20261224-ad621390.json",
+    "release-notes/CURRENT-ja.txt",
+    "scripts/improvement-history.mjs",
+    "store-assets/appstore/review-notes-en.txt"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 123h51m)"
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 5,
+      "status": "unavailable",
+      "reason": "rc=1 Your workspace is out of credits. Add credits to continue."
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 786,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "store-assets/appstore/review-notes-en.txt",
+          "line": 32,
+          "reason": "「A gathering with an end time is shown as live between its start and end times」は、`isEventLiveAt` の結果と合わない。`status` が `live` で `liveCheckinAt` があれば開始前でも true（`modules/event/core/event-day.ts:111`、`__tests__/event-day.test.ts:85`）。`canceled` と `ended` は期間中でも false（同112行、テスト92–93行）。`liveCheckinAt` が null の `live` も期間中 false（同111行、テスト88行）。",
+          "handled": "直した: 「Scheduled gatherings with an end time can switch to live automatically.」に弱めた（手動のライブ・中止・終了を含めて言い切らない）"
+        },
+        {
+          "severity": "低",
+          "file": "release-notes/CURRENT-ja.txt",
+          "line": 21,
+          "reason": "「終了時刻のある集まりは、開始の時刻に自動で『ライブ中』になり」は、`upcoming` で終了時刻があるときだけ自動でライブになる（`modules/event/core/event-day.ts:112-116`）。`canceled` と `ended` は開始後でもライブにならない（`__tests__/event-day.test.ts:92-93`）。`status` が `live` のものは開始前からライブ（同85行、`event-day.ts:111`）。",
+          "handled": "直した: 「終了時刻を登録した予定の集まりは、開始から終了まで自動で『ライブ中』」に（予定＝upcoming に限る）"
+        },
+        {
+          "severity": "低",
+          "file": "store-assets/appstore/review-notes-en.txt",
+          "line": 32,
+          "reason": "「except sign-in and log out」以外のタブ外画面にも、戻る・メニュー・下タブが揃わない画面がある。`app/install-instructions.tsx:47-52` はネイティブだと `ScreenContainer` なしで「Web 版専用の画面です」だけを出す。会場のいまと当日ページの左は戻るではなくホーム（`components/events/events-screen.tsx:60`、`app/e/[id].tsx:46`、`components/molecules/header-back-button.tsx:30-34`）。`components/organisms/screen-container.tsx:93` はその `leftElement` を使うので戻るボタンは出ない。",
+          "handled": "直した: 「Most screens outside the tabs ... (back or home, menu)」に"
+        },
+        {
+          "severity": "低",
+          "file": "store-assets/appstore/review-notes-en.txt",
+          "line": 32,
+          "reason": "「with a venue map when the organizer gave the venue location」は、地図を出す条件と違う。ピンは `visibility` が `public` で、説明文に「座標」「会場の座標」「会場:」の行か Google マップの URL があるときだけ（`components/events/events-screen.tsx:145`、`modules/event/core/event-day.ts:17-35`）。会場名だけでは `extractVenueCoordinates` は null で、181行の地図は描かない。",
+          "handled": "直した: 「with a venue map when venue coordinates are available」に"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
