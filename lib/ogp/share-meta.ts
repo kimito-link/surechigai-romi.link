@@ -87,10 +87,17 @@ export type ShareFeaturedTrailPoint = {
   visibility: string;
 };
 
-/** /u/<slug> の「最新」表示を OGP と同じ公開地点に揃える */
+/**
+ * /u/<slug> の「最新」表示を OGP と同じ公開地点に揃える。
+ *
+ * insertIfMissing: 一覧に無い地点を先頭に補うか（既定 true）。share が DB 由来（サーバー）なら補ってよいが、
+ * URL のクエリ（誰でも書き換えられる）から作った地点は補わない。行っていない場所を
+ * その人の足あととして見せてしまうため（2026-12-23 なりすまし対策）。
+ */
 export function featureShareLocationFirst<T extends ShareFeaturedTrailPoint>(
   locations: T[],
   share: ShareLocationInfo | null | undefined,
+  options?: { insertIfMissing?: boolean },
 ): T[] {
   if (!share?.hasLocation || share.lat == null || share.lng == null) {
     return locations;
@@ -110,6 +117,7 @@ export function featureShareLocationFirst<T extends ShareFeaturedTrailPoint>(
     next.unshift(hit);
     return next;
   }
+  if (options?.insertIfMissing === false) return locations;
   const featured = {
     id: -1,
     h3R8: "",

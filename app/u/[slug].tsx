@@ -11,6 +11,7 @@ import { BrandLoadingScreen } from "@/components/atoms/brand-loading-screen";
 import { PublicShareHeader } from "@/components/organisms/public-share-header";
 import { LazyWebTrailMap } from "@/lib/lazy-heavy-components";
 import { CreatorAvatar } from "@/components/molecules/creator-avatar";
+import { FollowersChip } from "@/components/molecules/followers-chip";
 import { InlineLoginPrompt } from "@/components/molecules/inline-login-prompt";
 import { AppDownloadCta } from "@/components/molecules/app-download-cta";
 import { trpc } from "@/lib/trpc";
@@ -29,6 +30,11 @@ import {
 import { color, palette, contentMaxWidth } from "@/theme/tokens";
 import { useReleaseBootWhen } from "@/components/boot/use-release-boot";
 import { rememberLpSource } from "@/lib/funnel/lp-signin-source";
+import { PublicYearSummary } from "@/components/molecules/public-year-summary";
+import { useLoginGuide } from "@/hooks/use-login-guide";
+import { navigate } from "@/lib/navigation/app-routes";
+import { jstYear } from "@/modules/encounter/core/year-review";
+import { yearReviewSeasonYear } from "@/modules/encounter/core/year-review-season";
 
 function displayWho(name: string | null, username: string | null): string {
   if (name) return name;
@@ -66,14 +72,18 @@ function ProfileHeaderContent({
   who,
   fallbackInitial,
   username,
+  followersCount,
   xLinkFailed,
 }: {
   profileImage: string | null;
   who: string;
   fallbackInitial: string;
   username: string | null;
+  followersCount: number | null | undefined;
   xLinkFailed: boolean;
 }) {
+  const followers =
+    typeof followersCount === "number" && followersCount > 0 ? followersCount : null;
   return (
     <>
       {/* twitterHandle を渡さないと Clerk プロキシ(img.clerk.com)の画像しか
@@ -95,9 +105,18 @@ function ProfileHeaderContent({
         {username ? (
           <>
             {/* X から来た人が X に戻れるようにする（交流は X に委譲する設計原則4）。 */}
-            <Text style={[styles.handle, styles.handleLink]}>
-              @{username.replace(/^@/, "")}
-            </Text>
+            {/* 人の表示は4つセット（アイコン・名前・@ID・フォロワー数。2026-12-23 りんくさん）。
+                数が無いときは作らず「不明」と出す */}
+            <View style={styles.handleRow}>
+              <Text style={[styles.handle, styles.handleLink]}>
+                @{username.replace(/^@/, "")}
+              </Text>
+              {followers !== null ? (
+                <FollowersChip count={followers} compact />
+              ) : (
+                <Text style={styles.handleMissing}>フォロワー数 不明</Text>
+              )}
+            </View>
             {/* 無言 false を出さない（ホワイトリスト漏れ・ポップアップブロックで
                 「押しても何も起きない」状態にした前科がある） */}
             {xLinkFailed ? (
@@ -106,7 +125,9 @@ function ProfileHeaderContent({
               </Text>
             ) : null}
           </>
-        ) : null}
+        ) : (
+          <Text style={styles.handleMissing}>X アカウント不明</Text>
+        )}
       </View>
     </>
   );
@@ -178,6 +199,19 @@ function ShareLocationScreenInner() {
     setXLinkFailed(!opened);
   };
 
+  // 年まとめ: 1月前半は前の年（年末にシェアされた /u を年明けに開く人が多い）。それ以外は今年
+  const summaryYear = yearReviewSeasonYear() ?? jstYear();
+  const { isAuthenticated: authContextSignedIn } = useAuth();
+  const openLoginGuide = useLoginGuide();
+  const handleCreateOwnYear = () => {
+    // viewer はアプリでは useAuth、Web では保存済みの印。どちらかでログイン済みなら自分の年まとめへ
+    if (viewer.isAuthenticated || authContextSignedIn) {
+      navigate.toReview("public_year", summaryYear);
+      return;
+    }
+    openLoginGuide({ returnTo: `/review?from=public_year&year=${summaryYear}` });
+  };
+
   const trailQuery = trpc.ogp.getTrailBySlug.useQuery(
     { slug, limit: 120 },
     {
@@ -206,7 +240,10 @@ function ShareLocationScreenInner() {
   const displayedLocations = useMemo(
     () =>
       trailQuery.data
-        ? featureShareLocationFirst(trailQuery.data.locations, explicitShareLocation)
+        ? // URL の地点は誰でも書き換えられるので、一覧に無い地点は補わない（なりすまし対策）
+          featureShareLocationFirst(trailQuery.data.locations, explicitShareLocation, {
+            insertIfMissing: false,
+          })
         : [],
     [trailQuery.data, explicitShareLocation],
   );
@@ -312,6 +349,7 @@ function ShareLocationScreenInner() {
                     who={who}
                     fallbackInitial={fallbackInitial}
                     username={trailQuery.data.username}
+                    followersCount={trailQuery.data.followersCount}
                     xLinkFailed={xLinkFailed}
                   />
                 </Pressable>
@@ -322,10 +360,19 @@ function ShareLocationScreenInner() {
                     who={who}
                     fallbackInitial={fallbackInitial}
                     username={null}
+                    followersCount={null}
                     xLinkFailed={false}
                   />
                 </View>
               )}
+              {!trailQuery.data.paused ? (
+                <PublicYearSummary
+                  slug={slug}
+                  year={summaryYear}
+                  who={who}
+                  onCreateOwn={handleCreateOwnYear}
+                />
+              ) : null}
               {showGuestPrompt ? (
                 <View style={styles.bannerWrap}>
                   <InlineLoginPrompt headline="あなたの足あとも、地図に刻めます" />
@@ -373,6 +420,16 @@ function ShareLocationScreenInner() {
 }
 
 const styles = StyleSheet.create({
+  handleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 6,
+  },
+  handleMissing: {
+    fontSize: 12,
+    color: "#64748B",
+  },
   center: {
     flex: 1,
     alignItems: "center",

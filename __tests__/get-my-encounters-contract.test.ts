@@ -360,6 +360,50 @@ describe("getMyEncounters — 返却契約", () => {
     expect(items[0].partnerDisplayName).toBe("君斗りんく@動員ちゃれんじ");
   });
 
+  it("★キャッシュにも Clerk にも無い人は、本人の X ログイン記録（twitter_follow_status）から @ID を補う（2026-12-23）", async () => {
+    // 封筒を開くと頭文字アイコン・@ID 無し・X に飛べない、という報告（Apple 名「クリエイター応援 君斗りんく」）。
+    const partner = { ...BASE_PARTNER, name: "クリエイター応援 君斗りんく" };
+    const db = createMockDb({
+      blocks: [[]],
+      encounters: [[BASE_ENCOUNTER_ROW], [{ partnerId: 200, cnt: 1 }], []],
+      users: [[partner]],
+      twitter_follow_status: [[{ userId: 200, twitterUsername: "streamerfunch", twitterId: "999" }]],
+      twitter_user_cache: [[]],
+    });
+
+    const items = await getMyEncounters(db as never, selfUserId);
+    expect(items[0].partnerUsername).toBe("streamerfunch");
+    expect(items[0].partnerProfileImage).not.toBeNull();
+    // Clerk には聞かない（ログイン記録で足りている）
+    expect(clerkProfilesMock.calls).toEqual([]);
+  });
+
+  it("ログイン記録の @ID がキャッシュにあれば、アイコン・フォロワー数もキャッシュから出す", async () => {
+    const partner = { ...BASE_PARTNER, name: "クリエイター応援 君斗りんく" };
+    const db = createMockDb({
+      blocks: [[]],
+      encounters: [[BASE_ENCOUNTER_ROW], [{ partnerId: 200, cnt: 1 }], []],
+      users: [[partner]],
+      twitter_follow_status: [[{ userId: 200, twitterUsername: "streamerfunch", twitterId: "999" }]],
+      twitter_user_cache: [
+        [
+          {
+            twitterUsername: "streamerfunch",
+            twitterId: "999",
+            displayName: "君斗りんく@クリエイター応援",
+            profileImage: "https://pbs.twimg.com/profile_images/1/a_normal.jpg",
+            followersCount: 1234,
+          },
+        ],
+      ],
+    });
+
+    const items = await getMyEncounters(db as never, selfUserId);
+    expect(items[0].partnerUsername).toBe("streamerfunch");
+    expect(items[0].partnerDisplayName).toBe("君斗りんく@クリエイター応援");
+    expect(items[0].partnerFollowersCount).toBe(1234);
+  });
+
   it("★表示名が一致しない Clerk ユーザーは Clerk の X 連携からアイコンと @ID を補う（2026-11-13）", async () => {
     // users.name は初回登録時の名前のまま（例: Apple で先に登録した「りんく ゆっくり」）。
     // キャッシュの displayName と一致しないので、以前は頭文字アイコン・@ID 無しになっていた。

@@ -7,6 +7,7 @@
  * - ログ出力
  */
 
+import { xProfileHref } from "@/lib/x/person-link";
 import { Linking, Platform } from "react-native";
 
 // 許可された外部ドメインのホワイトリスト
@@ -29,6 +30,8 @@ const ALLOWED_EXTERNAL_DOMAINS = [
   //   古いリンクが残っている可能性があるので両方許可する。
   "threads.com",
   "threads.net",
+  // 道の状況の「高速道路の渋滞・通行止め（ドラとら）」（components/road/road-public-screen.tsx。2026-12-23）
+  "drivetraffic.jp",
   // 配信プラットフォーム
   "twitcasting.tv",
   "showroom-live.com",
@@ -53,6 +56,9 @@ const ALLOWED_EXTERNAL_DOMAINS = [
   // 国交省「川の防災情報」。地図の河川カメラのシート（components/map/river-camera-sheet.tsx）から
   // そのカメラの公式ページを開く（自治体管理のカメラは画像を出せないので、ここが唯一の導線）。
   "river.go.jp",
+  // 警察庁「落とし物の届出・検索」（忘れ物さがし app/lost.tsx の届け出の案内）。
+  // ここに無いと openExternalUrl が無言で false を返し、押しても何も起きない。
+  "npa.go.jp",
   // 本家 kimito.link（共通アカウントの拠点）。ヘッダーの「kimito.link マイページ」導線
   // （components/organisms/header-kimito-dashboard-link.tsx）がネイティブでここを通る。
   // ここに無いと openExternalUrl が無言で false を返し、押しても何も起きない。
@@ -210,8 +216,9 @@ export async function openUserProvidedUrl(url: string): Promise<boolean> {
  * @param username Twitterユーザー名（@付きでも可）
  */
 export function openTwitterProfile(username: string): Promise<boolean> {
-  const cleanUsername = username.replace(/^@/, "");
-  return openExternalUrl(`https://twitter.com/${cleanUsername}`);
+  // ★URL は lib/x/person-link.ts だけで組む（x.com に統一。2026-12-23 人の表示）。
+  const href = xProfileHref(username);
+  return href ? openExternalUrl(href) : Promise.resolve(false);
 }
 
 /**

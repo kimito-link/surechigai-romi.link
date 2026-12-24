@@ -23,7 +23,7 @@ import {
   updateLocationNote,
   setLocationVisibility,
 } from "../db/queries.js";
-import { getYearReview } from "../db/year-review-queries.js";
+import { getYearReview, getPublicYearSummaryBySlug } from "../db/year-review-queries.js";
 import { getMyDataExportPage } from "../db/data-export-queries.js";
 import { jstYear } from "../core/year-review.js";
 import { searchPublicCreators } from "../db/creator-search.js";
@@ -82,6 +82,27 @@ export const zukanRouter = router({
       if (!db) return { review: null };
       const review = await getYearReview(db, ctx.user.id, year);
       return { review };
+    }),
+
+  /**
+   * 公開ページ /u/<slug> の「〇〇年の足あと」まとめ（誰でも見られる）。
+   * 見せてよい足あとの規則は ogp.getTrailBySlug と同じ（db/year-review-queries.ts）。
+   * 見せられない・DB 未接続のときは { summary: null }（ページ本体の表示は止めない）。
+   */
+  publicYearSummary: publicProcedure
+    .input(
+      z.object({
+        slug: z.string().regex(/^[A-Za-z0-9]{1,16}$/),
+        year: z.number().int().min(2024).max(2200).optional(),
+      }),
+    )
+    .query(async ({ ctx, input }) => {
+      const year = input.year ?? jstYear();
+      const db = await getDb();
+      if (!db) return { summary: null };
+      const viewerId = ctx.user && ctx.user.id > 0 ? ctx.user.id : null;
+      const summary = await getPublicYearSummaryBySlug(db, input.slug, year, viewerId);
+      return { summary };
     }),
 
   /**

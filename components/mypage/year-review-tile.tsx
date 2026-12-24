@@ -15,20 +15,27 @@ import { color } from "@/theme/tokens";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { jstYear } from "@/modules/encounter/core/year-review";
 
-export function YearReviewTile() {
-  const year = jstYear();
+type YearReviewTileProps = {
+  /** ふり返る年。省略時は今年（日本時間）。1月前半の年末入口では前の年を渡す */
+  year?: number;
+  /** ファネルの入口（modules/encounter/core/funnel.ts の FUNNEL_ENTRIES） */
+  entry?: "mypage_tile" | "season_mypage";
+};
+
+export function YearReviewTile({ year: yearProp, entry = "mypage_tile" }: YearReviewTileProps = {}) {
+  const year = yearProp ?? jstYear();
   const query = trpc.zukan.yearReview.useQuery({ year }, { retry: false, refetchOnWindowFocus: false });
   const review = query.data?.review ?? null;
 
   const summary = !review
-    ? "今年の足あとをまとめて見る"
+    ? `${year}年の足あとをまとめて見る`
     : review.total === 0
       ? "記録すると、ここに一年分が積み上がります"
       : `${review.total}回・${review.prefectures.length}都道府県・${review.municipalityCount}市区町村`;
 
   return (
     <Pressable
-      onPress={() => navigate.toReview("mypage_tile")}
+      onPress={() => navigate.toReview(entry, yearProp)}
       accessibilityRole="button"
       accessibilityLabel={`${year}年の足あと。${summary}`}
       testID="mypage-year-review-tile"

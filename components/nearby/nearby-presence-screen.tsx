@@ -11,6 +11,8 @@
  *   他の人はリストからもブロックできる（5.1.2(i)「地図に出る相手をブロックできること」）。
  * ★useToast は使わない（ToastProvider の外でも描画されうる。photo-import と同じ理由）。
  */
+import { PersonIdentity } from "@/components/molecules/person-identity";
+import { xProfileHref } from "@/lib/x/person-link";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   View,
@@ -162,6 +164,8 @@ export type NearbyPresencePerson = {
   name: string | null;
   profileImage: string | null;
   username: string | null;
+  /** X のフォロワー数。分からないときは null（古いサーバーは送らない） */
+  followersCount?: number | null;
   lat: number;
   lng: number;
   place: string | null;
@@ -323,24 +327,22 @@ export function NearbyPresenceView({
             return (
               <View key={p.userId} style={[styles.row, isSel && styles.rowSelected]}>
                 {/* ★行全体を Pressable にしない（Web で button の入れ子になり、hydration エラーになる） */}
-                <Pressable
-                  onPress={() => setSelectedId(isSel ? null : p.userId)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${name} さん、${formatDistance(p.distanceM)}`}
-                  style={styles.rowMain}
-                >
-                  {p.profileImage ? (
-                    <Image source={{ uri: p.profileImage }} style={styles.rowAvatar} />
-                  ) : (
-                    <View style={[styles.rowAvatar, styles.rowAvatarFallback]}>
-                      <Text style={styles.rowAvatarInitial}>{name.slice(0, 1)}</Text>
-                    </View>
-                  )}
-                  <View style={styles.rowBody}>
-                    <Text style={styles.rowName} numberOfLines={1}>
-                      {name}
-                      {p.username ? <Text style={styles.rowHandle}>  @{p.username}</Text> : null}
-                    </Text>
+                <View style={styles.rowMain}>
+                  {/* 人の部分は PersonIdentity（アイコン・名前・@ID・フォロワー数、押すと X） */}
+                  <PersonIdentity
+                    displayName={name}
+                    handle={p.username}
+                    profileImage={p.profileImage}
+                    followersCount={p.followersCount}
+                    avatarSize={44}
+                    recyclingKey={`presence-${p.userId}`}
+                  />
+                  <Pressable
+                    onPress={() => setSelectedId(isSel ? null : p.userId)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${name} さん、${formatDistance(p.distanceM)}、地図で見る`}
+                    style={styles.rowBody}
+                  >
                     <Text style={styles.rowPlace} numberOfLines={2}>
                       {p.place ?? "場所名なし"}
                     </Text>
@@ -349,12 +351,12 @@ export function NearbyPresenceView({
                       {"　"}
                       {formatAgo(p.updatedAt)}
                     </Text>
-                  </View>
-                </Pressable>
+                  </Pressable>
+                </View>
                 <View style={styles.rowActions}>
-                  {p.username ? (
+                  {xProfileHref(p.username) ? (
                     <Pressable
-                      onPress={() => void Linking.openURL(`https://x.com/${p.username}`)}
+                      onPress={() => void Linking.openURL(xProfileHref(p.username)!)}
                       accessibilityRole="link"
                       accessibilityLabel={`${name} さんの X を見る`}
                       hitSlop={6}
@@ -552,13 +554,8 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   rowSelected: { backgroundColor: palette.kimitoBlueSoft },
-  rowMain: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12 },
-  rowAvatar: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: palette.kimitoOrange },
-  rowAvatarFallback: { alignItems: "center", justifyContent: "center", backgroundColor: palette.kimitoBlueSoft },
-  rowAvatarInitial: { fontSize: 16, fontWeight: "800", color: palette.kimitoBlue },
-  rowBody: { flex: 1, gap: 2 },
-  rowName: { fontSize: 15, fontWeight: "800", color: color.textPrimary },
-  rowHandle: { fontSize: 12, fontWeight: "600", color: color.textSecondary },
+  rowMain: { flex: 1, gap: 6, minWidth: 0 },
+  rowBody: { gap: 2, paddingLeft: 56 },
   rowPlace: { fontSize: 13, color: color.textSecondary },
   rowMeta: { fontSize: 12, color: color.textSecondary },
   rowDistance: { fontWeight: "800", color: palette.kimitoOrangeText },

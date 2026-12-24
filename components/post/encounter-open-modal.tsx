@@ -29,8 +29,9 @@ import {
   formatEncounterDate,
 } from "@/lib/post/encounter-shared";
 import { buildXFollowUrl } from "@/lib/x-follow";
+import { xProfileHref } from "@/lib/x/person-link";
 import { color, palette } from "@/theme/tokens";
-import { CreatorAvatar } from "@/components/molecules/creator-avatar";
+import { PersonIdentity } from "@/components/molecules/person-identity";
 import { CategoryChips } from "@/components/molecules/category-chips";
 import { normalizeTwitterUsername } from "@/lib/twitter-username";
 import {
@@ -160,6 +161,7 @@ export function EncounterOpenModal({
     parseCategories(meQuery.data?.categories),
   );
   const followUrl = buildXFollowUrl(modalHandle);
+  const profileHref = xProfileHref(modalHandle);
   const dateLabel = formatEncounterDate(item.occurredAt);
 
   return (
@@ -189,33 +191,20 @@ export function EncounterOpenModal({
               </Text>
             </View>
 
-            {/* アイコンは CreatorAvatar に委譲する（2026-08-07）。
-                以前は MaterialIcons のプレースホルダーをハードコードしており、
-                item.partnerProfileImage が届いているのに描画していなかった。
-                twitterHandle を必ず渡すこと（渡さないと unavatar フォールバックが消える）。 */}
-            <View style={styles.modalAvatarWrap}>
-              <View style={[styles.modalAvatar, { borderColor: tierColor }]}>
-                <CreatorAvatar
-                  src={item.partnerProfileImage}
-                  alt={modalDisplayName}
-                  fallbackInitial={modalDisplayName.slice(0, 1)}
-                  size={72}
-                  twitterHandle={item.partnerUsername}
-                  recyclingKey={String(item.partnerId ?? item.id)}
-                />
-              </View>
-            </View>
-
-            <Text style={styles.modalName} numberOfLines={2}>
-              {modalDisplayName}
-            </Text>
-
-            {/* @ハンドル。取れないときは何も出さない（内部IDを他人に見せる意味はない） */}
-            {modalHandle && (
-              <Text style={styles.modalHandle} numberOfLines={1}>
-                @{modalHandle}
-              </Text>
-            )}
+            {/* 人の表示は PersonIdentity に寄せる（アイコン・名前・@ID・フォロワー数のセット、
+                押すと X が開く。2026-12-23 りんくさんの決まり）。
+                twitterHandle は PersonIdentity が CreatorAvatar に渡す（unavatar フォールバック）。 */}
+            <PersonIdentity
+              layout="center"
+              displayName={modalDisplayName}
+              handle={item.partnerUsername}
+              profileImage={item.partnerProfileImage}
+              followersCount={item.partnerFollowersCount}
+              avatarSize={72}
+              recyclingKey={String(item.partnerId ?? item.id)}
+              avatarFrameStyle={[styles.modalAvatar, { borderColor: tierColor }]}
+              style={styles.modalIdentity}
+            />
 
             <View style={styles.modalLocationBadge}>
               <MaterialIcons name="place" size={15} color={palette.kimitoOrange} />
@@ -231,9 +220,9 @@ export function EncounterOpenModal({
                 相手の言葉は X で見てもらう＝X を見に行くきっかけを増やす。
                 あわせて、他人の自由文がアプリ内に表示される場所を減らす（App Store 1.2）。
                 URL は検証済みハンドルからだけ組む（表示名から組むと 404 になる。2026-08-07）。 */}
-            {modalHandle && (
+            {modalHandle && profileHref && (
               <Pressable
-                onPress={() => Linking.openURL(`https://x.com/${modalHandle}`)}
+                onPress={() => Linking.openURL(profileHref)}
                 accessibilityRole="link"
                 accessibilityLabel={`@${modalHandle} の最新ポストを X で見る`}
                 style={({ pressed }) => [styles.modalFollowButton, pressed && { opacity: 0.85 }]}
@@ -367,8 +356,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "800",
   },
-  modalAvatarWrap: {
-    alignItems: "center",
+  modalIdentity: {
     marginBottom: 10,
   },
   modalAvatar: {
@@ -379,20 +367,6 @@ const styles = StyleSheet.create({
     backgroundColor: color.surfaceAlt,
     alignItems: "center",
     justifyContent: "center",
-  },
-  modalName: {
-    color: color.textPrimary,
-    fontSize: 20,
-    fontWeight: "bold",
-    textAlign: "center",
-    marginBottom: 4,
-  },
-  /** @ハンドル。表示名の下に控えめに置く（主役は表示名・DESIGN.md の階層に従う） */
-  modalHandle: {
-    color: color.textMuted,
-    fontSize: 13,
-    textAlign: "center",
-    marginBottom: 8,
   },
   modalLocationBadge: {
     alignSelf: "center",
