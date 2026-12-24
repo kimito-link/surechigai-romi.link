@@ -1,0 +1,37 @@
+{
+  "reviewedSha": "f87b14268790ace8be44f092b5cd836c42abefe6",
+  "base": "613dceec815bc5ee906686a1a3d715b1315076d7",
+  "at": "2026-12-24T04:56:45+00:00",
+  "fixedBy": "claude",
+  "what": "自動ライブは終了時刻のある集まりだけにする（終了時刻なしの upcoming を開始後にライブ扱いしない）。一覧・参加表明・当日判定の3か所をそろえる",
+  "why": "本番で、7月の試験用の集まり3件（終了時刻なし）が『ライブ中』に出てしまった（#285・#288 の続き）",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    "__tests__/event-day.test.ts",
+    "modules/event/core/event-day.ts",
+    "modules/event/db/participation-queries.ts",
+    "modules/event/db/queries.ts"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 124h38m)"
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 5,
+      "status": "unavailable",
+      "reason": "rc=1 Your workspace is out of credits. Add credits to continue."
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 279,
+      "status": "ran",
+      "findings": []
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
