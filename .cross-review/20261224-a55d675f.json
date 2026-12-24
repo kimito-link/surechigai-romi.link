@@ -1,0 +1,53 @@
+{
+  "reviewedSha": "a55d675f7ec9ea35856c24d0dbeeca4226f9477c",
+  "base": "e632f583a6bd67c16393c9334f8866dd3b656cf1",
+  "at": "2026-12-24T08:24:18+00:00",
+  "fixedBy": "claude",
+  "what": "近くの人の一覧の「Xを見る」ボタンを外し、主催者の X の URL 計算を server/event-creator-x-url.ts へ移し（前回レビューで db→api の依存を指摘されたため）、人のページと紹介カードに profile-page の印を付けた",
+  "why": "人の一覧から X へ直接飛ばず kimito.link かアプリ内の人のページを経由する決まり（人の表示ルール 2026-12-23）",
+  "focus": "外した関数の参照が残っていないか、server/ に置いた関数がアプリの画面側から import されていないか、依存の向き",
+  "files": [
+    ".cross-review/20261224-c9be4dec.json",
+    "__tests__/person-link.test.ts",
+    "app/u/[slug].tsx",
+    "components/nearby/nearby-presence-screen.tsx",
+    "components/post/encounter-open-modal.tsx",
+    "lib/event-creator-url.ts",
+    "lib/navigation/external-links.ts",
+    "modules/event/api/event.ts",
+    "modules/event/db/participation-queries.ts",
+    "server/event-creator-x-url.ts"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 868,
+      "log": "20261224-170936-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "低",
+          "file": "modules/encounter/db/queries.ts",
+          "line": 2701,
+          "reason": "`LivePresenceMarker.username` のコメントが「みんなの居場所」の「Xを見る」用と書いている。`components/nearby/nearby-presence-screen.tsx` からは「Xを見る」の Pressable と `xProfileHref` の import が消え、334行は `handle={p.username}` で `PersonIdentity` に渡している。",
+          "handled": "見送り: この PR が触っていないファイル（modules/encounter/db/queries.ts）のコメントだけで動きは変わらない。直すとそのファイルがレビューの対象外になり、もう一度レビューが要るので、次にこのファイルを触る PR で「人の札（PersonIdentity）に渡す @ID」と直す"
+        }
+      ]
+    },
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 121h21m)"
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 878,
+      "log": "20261224-170935-review-codex.log",
+      "status": "unavailable",
+      "reason": "rc=1 arted\"} {\"type\":\"error\",\"message\":\"Your workspace is out of credits. Add credits to continue.\"} {\"type\":\"turn.failed\",\"error\":{\"message\":\"Your workspace is out of credits. Add credits to continue.\"}}"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
