@@ -11,12 +11,12 @@
  *   カード全体を押せるようにしたいときは、これと並べて別の Pressable を置く。
  */
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
-import { router } from "expo-router";
 import { CreatorAvatar } from "@/components/molecules/creator-avatar";
 import { FollowersChip } from "@/components/molecules/followers-chip";
 import { normalizeTwitterUsername } from "@/lib/twitter-username";
 import { personTarget } from "@/lib/x/person-link";
 import { openExternalUrl } from "@/lib/navigation/external-links";
+import { navigate } from "@/lib/navigation";
 import { color } from "@/theme/tokens";
 
 export type PersonIdentityProps = {
@@ -118,7 +118,7 @@ export function PersonIdentity({
 
   const onPress = () => {
     if (target.kind === "kimito") void openExternalUrl(target.href);
-    else router.push(target.path as never);
+    else navigate.toPublicTrail(target.slug);
   };
   const label =
     target.kind === "kimito"

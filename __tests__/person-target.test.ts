@@ -15,6 +15,7 @@ describe("personTarget（人を押したときの行き先）", () => {
     expect(personTarget({ kimitoProfileUrl: null, shareSlug: "YutsbacFpeJ4" })).toEqual({
       kind: "in-app",
       path: "/u/YutsbacFpeJ4",
+      slug: "YutsbacFpeJ4",
     });
   });
   it("ゲスト・退会、どちらも無い人、形の正しくない URL は押せない", () => {

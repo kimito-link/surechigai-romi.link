@@ -44,7 +44,7 @@ export function kimitoProfileHref(rawUsername: unknown): string | null {
 
 export type PersonTarget =
   | { kind: "kimito"; href: string }
-  | { kind: "in-app"; path: string }
+  | { kind: "in-app"; path: string; slug: string }
   | { kind: "none" };
 
 /**
@@ -66,7 +66,7 @@ export function personTarget(input: {
   }
   const slug = input.shareSlug;
   if (typeof slug === "string" && /^[A-Za-z0-9]{1,16}$/.test(slug)) {
-    return { kind: "in-app", path: `/u/${slug}` };
+    return { kind: "in-app", path: `/u/${slug}`, slug };
   }
   return { kind: "none" };
 }

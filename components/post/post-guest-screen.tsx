@@ -35,7 +35,6 @@ import {
   GUEST_HOME_HEADER_HEIGHT,
 } from "@/components/post/guest-home-shell-header";
 import { navigate } from "@/lib/navigation";
-import { router } from "expo-router";
 import { trpc } from "@/lib/trpc";
 import { useTrpcReady } from "@/lib/trpc-ready-context";
 import { useWebSideNavActive } from "@/components/organisms/web-side-nav";
@@ -295,7 +294,7 @@ function GuestRankingBoardView({
             accessibilityRole="link"
             accessibilityLabel={`デモ ${t.name}（@${t.handle}）の足あとを見る`}
             onPress={() => {
-              router.push(`/u/${t.shareSlug}` as never);
+              navigate.toPublicTrail(t.shareSlug);
             }}
             style={({ pressed, hovered }) => [
               styles.travelerTile,
