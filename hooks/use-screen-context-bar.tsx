@@ -74,19 +74,17 @@ export function useScreenContextBar(screen: ScreenContextKey | undefined): {
         }
         return null;
       case "mypage":
-        if (data.unopenedCount > 0 || !data.checkedInToday) {
-          const parts: string[] = [];
-          if (data.unopenedCount > 0) parts.push(`未開封 ${data.unopenedCount}`);
-          if (!data.checkedInToday) parts.push("今日未チェックイン");
+        // チェックインはヘッダーのボタン（全画面同じ場所）に任せ、ここでは同じボタンを重ねない
+        if (data.unopenedCount > 0) {
           return {
-            message: parts.join(" · "),
-            actionLabel: data.unopenedCount > 0 ? "ポストへ" : "チェックイン",
-            tone: "warn",
-            onAction: () =>
-              data.unopenedCount > 0
-                ? navigate.toHome()
-                : navigate.toCheckinTab(),
+            message: `未開封のすれ違いが ${data.unopenedCount} 件`,
+            actionLabel: "ポストへ",
+            tone: "accent",
+            onAction: () => navigate.toHome(),
           };
+        }
+        if (!data.checkedInToday) {
+          return { message: "今日まだチェックインしていません", tone: "warn" };
         }
         return null;
       default:

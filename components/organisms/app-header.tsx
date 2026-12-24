@@ -15,6 +15,7 @@ import MaterialIcons from "@/lib/icons/material-icons";
 import { useAuth } from "@/hooks/use-auth";
 import { useLoginGuide } from "@/hooks/use-login-guide";
 import { LazyGlobalMenu } from "@/lib/lazy-heavy-components";
+import { HeaderCheckinButton } from "@/components/molecules/header-checkin-button";
 import { HeaderUserButton } from "@/components/organisms/header-user-button";
 import { HeaderKimitoDashboardLink } from "@/components/organisms/header-kimito-dashboard-link";
 import { BrandTagline } from "@/components/molecules/brand-tagline";
@@ -183,6 +184,7 @@ export function AppHeader({
             <View style={styles.actionRow}>
               {isFocusedWide ? (
                 <>
+                  <HeaderCheckinButton visible={showLoginStatusStable} />
                   {focusedAccount}
                   <HeaderKimitoDashboardLink />
                   <HeaderUserButton />
@@ -203,12 +205,14 @@ export function AppHeader({
             {showLoginStatusStable ? (
               <LivePresenceBadge enabled={isAuthReadyForUI && !!user} />
             ) : null}
+            {/* 狭い画面: アカウント欄の右をチェックインに譲り、kimito.link への導線はこの段へ */}
+            {!isFocusedWide ? <HeaderKimitoDashboardLink /> : null}
           </View>
 
           {!isFocusedWide && focusedAccount ? (
             <View style={styles.focusUtilityRow}>
               {focusedAccount}
-              <HeaderKimitoDashboardLink />
+              <HeaderCheckinButton visible={showLoginStatusStable} />
             </View>
           ) : null}
 
@@ -239,6 +243,8 @@ export function AppHeader({
           {/* 右: ログインボタン + メニュー（狭い画面ではアカウントは下段） */}
           <View style={styles.actionRow}>
             {rightElement ?? null}
+
+            {!isNarrow ? <HeaderCheckinButton visible={showLoginStatusStable} /> : null}
 
             {!isNarrow && showLoginStatusStable && user ? (
               <Pressable
@@ -321,6 +327,7 @@ export function AppHeader({
         </View>
 
         {isNarrow && showLoginStatusStable && user ? (
+          <View style={styles.narrowAccountRow}>
           <Pressable
             onPress={goMypage}
             accessibilityRole="button"
@@ -353,6 +360,8 @@ export function AppHeader({
               </Text>
             </View>
           </Pressable>
+          <HeaderCheckinButton visible />
+          </View>
         ) : null}
 
         {showTaglineRow && (
@@ -442,11 +451,17 @@ const styles = StyleSheet.create({
   accountPillPressed: {
     opacity: 0.9,
   },
+  narrowAccountRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 2,
+  },
   accountPillNarrow: {
-    alignSelf: "stretch",
+    flex: 1,
+    minWidth: 0,
     maxWidth: "100%",
     borderRadius: 12,
-    marginTop: 2,
   },
   accountPillCompact: {
     paddingVertical: 8,

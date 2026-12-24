@@ -759,7 +759,7 @@ export default function CheckinAuthenticatedScreen() {
     await performLocateAndCheckin();
   }, [state, confirmAdjustedCheckin, performLocateAndCheckin, setTrailVisibilityMutation]);
 
-  // 他のタブの浮きボタン（components/tabs/checkin-fab.tsx）から来たら、そのまま測位を始める。
+  // ヘッダーのチェックインボタン（components/molecules/header-checkin-button.tsx）から来たら、そのまま測位を始める。
   // `start` は押すたびに変わる値なので、同じ値を2回処理しない。確認待ち(adjust)や測位中は
   // 勝手に保存しない（画面を見せるだけ）。
   // `join=1` はホームの「現在地を登録してシェア」（まだ足あとが無い人向け）から。

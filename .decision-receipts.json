@@ -1185,7 +1185,7 @@
       "decision": "REUSE",
       "canonicalSource": "components/molecules/checkin-cta-button.tsx",
       "scopePaths": [
-        "components/tabs/checkin-fab.tsx"
+        "components/molecules/header-checkin-button.tsx"
       ]
     },
     {
