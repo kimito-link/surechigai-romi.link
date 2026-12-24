@@ -169,9 +169,15 @@ const config: ExpoConfig = {
           //   PR では android-r8-probe.yml がリリースビルドをエミュレータで起動して落ちないことを確かめる。
           enableMinifyInReleaseBuilds: true,
           // クラッシュの行番号を Play / Sentry で読めるように残す（名前の難読化はそのまま効く）
+          // ★2026-12-24: Expo のレコード（モジュールに渡すオプション）の目印 @Field / @Required の
+          //   名前を R8 が変えると、Kotlin リフレクションの findAnnotation<Field>() が項目を見つけられず、
+          //   SecureStoreOptions への変換が NPE になる → ログイン情報が読めず起動画面で止まる
+          //   （Play の 1.0.4 / versionCode 609 で実機確認。落ちないので起動確認の検査では見えない）。
           extraProguardRules: [
             "-keepattributes SourceFile,LineNumberTable",
             "-renamesourcefileattribute SourceFile",
+            "-keep @interface expo.modules.kotlin.records.Field",
+            "-keep @interface expo.modules.kotlin.records.Required",
           ].join("\n"),
         },
       },

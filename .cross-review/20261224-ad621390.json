@@ -1,0 +1,80 @@
+{
+  "reviewedSha": "ad62139052ce390c98f62856ec86cc1ea44e924d",
+  "base": "e632f583a6bd67c16393c9334f8866dd3b656cf1",
+  "at": "2026-12-24T05:30:41+00:00",
+  "fixedBy": "claude",
+  "what": "ストア版 1.0.5 の版番号・リリースノート・審査メモ（app.config.json・package.json・release-notes/CURRENT-ja.txt・store-assets/appstore/review-notes-en.txt）",
+  "why": "#266・#270・#281・#283・#285・#288・#290 をストアに出すため。リリースノートは Play の500字以内、更新のお知らせに1行目が載る。審査メモは4000字以内で、審査用ログインの節は変えない",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    "app.config.json",
+    "package.json",
+    "release-notes/CURRENT-ja.txt",
+    "store-assets/appstore/review-notes-en.txt"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 124h11m)"
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 5,
+      "status": "unavailable",
+      "reason": "rc=1 Your workspace is out of credits. Add credits to continue."
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 661,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "release-notes/CURRENT-ja.txt",
+          "line": 8,
+          "reason": "「はじめての人は1タップで参加」と、押したその場で場所を記録すると書いてある。このボタンは足あとが0件のときだけ出て（`shouldShowFirstCheckinShare`）、押したあとの `handleCheckin` は初回の位置説明か地図掲載の同意で `return` し、記録まで進まない（`components/checkin/checkin-authenticated-screen.tsx` の739–757行）。精度が「review」のときは `adjust` のまま保存せず戻る（同644–647行）。",
+          "handled": "直した: 「はじめての人の参加ボタン」とし、「いつものチェックインで場所を記録し」に言い換えた"
+        },
+        {
+          "severity": "中",
+          "file": "release-notes/CURRENT-ja.txt",
+          "line": 21,
+          "reason": "終了時刻を過ぎると `isEventLiveAt` は false になり、終了時刻の無い upcoming は自動ではライブにならない（`modules/event/core/event-day.ts` の109–116行、`modules/event/db/queries.ts` の56–57行）。文面は終了の時刻で「ライブ中」へ切り替わると書いている。",
+          "handled": "直した: 「終了時刻のある集まりは、開始の時刻に自動で『ライブ中』になり、終了の時刻で終わります」に"
+        },
+        {
+          "severity": "中",
+          "file": "release-notes/CURRENT-ja.txt",
+          "line": 24,
+          "reason": "メニュー項目は道の状況・会場のいま・忘れ物さがしだけで、「推しの足あとを探す」は無い（`components/organisms/global-menu.tsx` の38–45行）。会場のいまのホーム帯はライブが0件だと何も描かない（`components/events/live-event-banner.tsx` の22–23行）。",
+          "handled": "直した: 「道の状況・会場のいまをメニューから、推しの足あと検索をホームから」に（OshiSearchEntry はホームにある）"
+        },
+        {
+          "severity": "低",
+          "file": "store-assets/appstore/review-notes-en.txt",
+          "line": 32,
+          "reason": "「Every screen outside the tabs」と書いてある。ログイン画面は戻る帯だけで、メニューも下のタブも無い（`components/auth/auth-page-shell.tsx` の113–116行）。ログアウトは `nativeChrome` と `showFooter` が false（`app/logout.tsx` の129–130行）。",
+          "handled": "直した: 「Screens outside the tabs (except sign-in and log out)」に"
+        },
+        {
+          "severity": "低",
+          "file": "store-assets/appstore/review-notes-en.txt",
+          "line": 32,
+          "reason": "「lists today's public gatherings」と書いてある。`listUpcomingPublic` は開始時刻が今以降の公開予定を、今日で切らずに返す（`modules/event/db/queries.ts` の29–45行）。画面は「ライブ中」と「これから」を並べる（`components/events/events-screen.tsx` の111–124行）。",
+          "handled": "直した: 「lists live and upcoming public gatherings」に"
+        },
+        {
+          "severity": "低",
+          "file": "store-assets/appstore/review-notes-en.txt",
+          "line": 32,
+          "reason": "「each has a day page … with the venue map」と書いてある。地図は説明文に「会場の座標」等か Google マップの URL があるときだけ出る（`extractVenueCoordinates`、`modules/event/core/event-day.ts` の17–35行）。無いときは `EventCard` は地図を描かない（`components/events/events-screen.tsx` の181行）。",
+          "handled": "直した: 「with a venue map when the organizer gave the venue location」に"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

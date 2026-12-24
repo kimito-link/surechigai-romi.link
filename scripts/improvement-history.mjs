@@ -149,5 +149,21 @@ export const IMPROVEMENT_HISTORY = Object.freeze([
   Object.freeze({
     version: '1.0.4', metric: 'ogp-render-ms', value: 1599,
     source: '[auto] measure-ogp・5回の中央値・407c386909fc3352963c1a67b88606e38bf0b3f9・揺れ幅 281ms'
+  }),
+  Object.freeze({
+    version: '1.0.5', metric: 'ogp-wrong-cards', value: 0,
+    source: '[auto] measure-ogp・5回の中央値・e632f583a6bd67c16393c9334f8866dd3b656cf1'
+  }),
+  Object.freeze({
+    version: '1.0.5', metric: 'ogp-no-result', value: 0,
+    source: '[auto] measure-ogp・5回の中央値・e632f583a6bd67c16393c9334f8866dd3b656cf1'
+  }),
+  Object.freeze({
+    version: '1.0.5', metric: 'ogp-unopenable', value: 0,
+    source: '[auto] measure-ogp・5回の中央値・e632f583a6bd67c16393c9334f8866dd3b656cf1'
+  }),
+  Object.freeze({
+    version: '1.0.5', metric: 'ogp-render-ms', value: 1512,
+    source: '[auto] measure-ogp・5回の中央値・e632f583a6bd67c16393c9334f8866dd3b656cf1・揺れ幅 52ms'
   })
 ]);

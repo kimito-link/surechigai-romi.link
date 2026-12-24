@@ -29,7 +29,7 @@ ACCOUNT DELETION (5.1.1(v))
 In the app, no website needed: sign in > tap "マイページ" (My Page, last tab) > the "アカウント（Account）" box near the top > "アカウントを削除（Delete account）" > check "I understand this cannot be undone" > "削除する（Delete）". All data is deleted at once and the user is signed out.
 
 NEW IN THIS VERSION
-A "チェックイン" (Check in) button now sits at the bottom right of every tab. Tapping it opens the "現在地" tab and starts the usual manual check-in (same consent and confirmation as before). After a check-in, "もう一度チェックイン" (Check in again) is also shown above the map. Road-condition buttons from 1.0.3 are unchanged.
+Most screens outside the tabs now have the same header (back or home, menu) and bottom tabs, and signed-in users no longer see sign-in prompts. New users see "現在地を登録してシェア" (Check in and share) at the top of Home; it opens the usual manual check-in with the same consent as before. "忘れ物さがし" (Lost item search, in the menu) lists the user's own past check-ins. People are shown with icon, name, @ID and follower count; tapping opens their public profile. "会場のいま" (in the menu) lists live and upcoming public gatherings; each has a day page (/e/<id>), with a venue map when venue coordinates are available. Scheduled gatherings with an end time can switch to live automatically. It shows a share preview and, before the start, the check-in time. Terms, privacy and support open in-app. My Page links to our other apps on the App Store.
 
 MAPS
 Map tiles come from our own server and load worldwide. River camera images come from a Japanese government site that may block access from outside Japan; the app then links to the official page.
