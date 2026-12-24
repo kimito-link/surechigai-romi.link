@@ -11,18 +11,19 @@
  *   node scripts/create-event.mjs create --creator-id <運営の users.id>            # SQL を見るだけ
  *   node scripts/create-event.mjs create --creator-id <運営の users.id> --apply    # 実際に作る → id が出る
  *
- *   # 2) 12/29 の開場前にライブにする（「ライブ中」に出て「いまここにいる」が押せる）
+ *   # 2) ライブ化は不要（2026-12-23〜）。開始時刻（12/29 10:30）になると自動で「ライブ中」に出て、
+ *   #    終了時刻（12/31 17:00）を過ぎると自動で消える。早めに手でライブにしたいときだけ:
  *   node scripts/create-event.mjs live --id <1で出た id> --apply
  *
- *   # 3) 終わったら（endAt を過ぎれば一覧からは自動で消える。早く閉じたいときだけ）
+ *   # 3) 早く閉じたいとき（一覧から消える）／登録を間違えたので丸ごと消すとき
  *   node scripts/create-event.mjs end --id <id> --apply
+ *   node scripts/create-event.mjs delete --id <id> --apply   # 参加表明ごと消す（1つのトランザクション）
  *
  * 注意:
- * - event.listUpcoming は「開始時刻が未来」のものだけ、event.listLive は status=live のものだけを返す。
- *   ＝ 開始時刻（12/29 10:00）を過ぎてから live にするまでの間は、どちらの一覧にも出ない。
- *   開場前（12/29 の朝 10:00 より前）に 2) を実行すること。
+ * - event.listUpcoming は「開始時刻が未来」のもの、event.listLive は「開始時刻を過ぎて終了前」のもの（status=upcoming でも）か
+ *   手で live にしたものを返す（modules/event/db/queries.ts の listLivePublic）。開始時刻の境目で一覧から消えることはない。
  * - 会場の地図は説明文の「座標: lat, lng」行から描く（events に座標の列は無い）。
- *   東京ビッグサイトの座標 35.6298, 139.7942 は依頼時の値。地理院地図などで建物の位置と照合してから使うこと。
+ *   東京ビッグサイトの座標は国土地理院の住所検索の値（DEFAULTS のコメント参照）。
  * - 時刻は公式発表の開場・閉場時刻に合わせて --start / --end で上書きできる（ISO 8601、+09:00 付きで書く）。
  * - tRPC の event.create（protected）でも作れるが、運営アカウントのログイン Cookie が要るのでこのスクリプトは SQL で直接入れる。
  *   events テーブルの列・制約は drizzle/schema/event.ts と同じ（status/locationType/visibility の CHECK に合う値だけを使う）。
@@ -36,10 +37,12 @@ const DEFAULTS = {
   title: "コミックマーケット109（C109）",
   prefecture: "東京都",
   venueName: "東京ビッグサイト",
-  lat: 35.6298,
-  lng: 139.7942,
-  start: "2026-12-29T10:00:00+09:00",
-  end: "2026-12-31T16:00:00+09:00",
+  // 国土地理院の住所検索「東京都江東区有明三丁目11番1号」（2026-12-23 確認）
+  lat: 35.630508,
+  lng: 139.792313,
+  // 公式「C109 開催のご案内」: 毎日 10:30 開始、最終の終了は 17:00（企業・コスプレ。サークルは 16:00）
+  start: "2026-12-29T10:30:00+09:00",
+  end: "2026-12-31T17:00:00+09:00",
   typeTags: "offkai",
 };
 
@@ -66,6 +69,7 @@ function plan() {
     const lng = Number(arg("lng", DEFAULTS.lng));
     const description = [
       "コミックマーケット109 の会場です。会場に着いたら「いまここにいる」で現在地を記録できます。",
+      "すれ違ひ通信が載せている非公式の案内です。コミックマーケット準備会とは関係ありません。開催の情報は公式サイト https://www.comiket.co.jp/ を見てください。",
       `座標: ${lat}, ${lng}`,
     ].join("\n");
     const row = {
@@ -87,6 +91,19 @@ function plan() {
       run: (sql) => sql`INSERT INTO events ${sql(row)} RETURNING id, title, "startAt", "endAt"`,
     };
   }
+  if (command === "delete") {
+    const id = Number(arg("id"));
+    if (!Number.isInteger(id) || id <= 0) throw new Error("--id <events.id> が必要です");
+    return {
+      text: `BEGIN; DELETE FROM event_participations WHERE "eventId"=${id}; DELETE FROM events WHERE id=${id}; COMMIT;`,
+      run: (sql) =>
+        sql.begin(async (tx) => {
+          const p = await tx`DELETE FROM event_participations WHERE "eventId" = ${id} RETURNING id`;
+          const e = await tx`DELETE FROM events WHERE id = ${id} RETURNING id, title`;
+          return { participationsDeleted: p.length, eventsDeleted: e };
+        }),
+    };
+  }
   if (command === "live" || command === "end") {
     const id = Number(arg("id"));
     if (!Number.isInteger(id) || id <= 0) throw new Error("--id <events.id> が必要です");
@@ -103,7 +120,7 @@ function plan() {
         sql`UPDATE events SET status = 'ended', "updatedAt" = now() AT TIME ZONE 'UTC' WHERE id = ${id} RETURNING id, status`,
     };
   }
-  throw new Error("使い方: create --creator-id <n> | live --id <n> | end --id <n>（DB に書くときは --apply）");
+  throw new Error("使い方: create --creator-id <n> | live --id <n> | end --id <n> | delete --id <n>（DB に書くときは --apply）");
 }
 
 async function main() {
