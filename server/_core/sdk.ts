@@ -13,6 +13,8 @@ import { SignJWT, jwtVerify } from "jose";
 import type { User } from "../../drizzle/schema.js";
 import * as db from "../db/index.js";
 import { ENV } from "./env.js";
+import { verifyReviewDemoSession } from "../review-demo-session.js";
+import { REVIEW_DEMO_LOGIN_METHOD } from "../../shared/review-demo.js";
 
 // Utility function
 const isNonEmptyString = (value: unknown): value is string =>
@@ -296,6 +298,9 @@ class SDKServer {
     const session = await this.verifySession(sessionCookie);
 
     if (!session) {
+      // App Review 用デモ（Bearer だけ。loginMethod が review_demo の人だけ通す。server/review-demo-session.ts）
+      const demoUser = await authenticateReviewDemoBearer(token);
+      if (demoUser) return demoUser;
       throw ForbiddenError("Invalid session cookie");
     }
 
@@ -375,6 +380,14 @@ export function checkAndUpdateActivity(openId: string): boolean {
 /** 繝ｭ繧ｰ繧｢繧ｦ繝域凾縺ｫ繧｢繧ｯ繝・ぅ繝薙ユ繧｣險倬鹸繧貞炎髯､ */
 export function clearActivity(openId: string): void {
   lastActivityMap.delete(openId);
+}
+
+async function authenticateReviewDemoBearer(token: string | null | undefined): Promise<User | null> {
+  const openId = await verifyReviewDemoSession(token);
+  if (!openId) return null;
+  const user = await db.getUserByOpenId(openId);
+  if (!user || user.loginMethod !== REVIEW_DEMO_LOGIN_METHOD) return null;
+  return user;
 }
 
 export const sdk = new SDKServer();

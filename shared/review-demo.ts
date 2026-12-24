@@ -5,13 +5,14 @@
  *   Apple は「ポスト・みんな・さがす」で中身が見える、ユーザー名とパスワードで入れる
  *   デモアカウントを求めた。X / Apple でのサインインだけでは審査員の画面が空になる。
  *   そこで、ログイン画面に小さく「デモアカウントでログイン」を足し、サーバーで照合して
- *   審査専用の Clerk ユーザーへワンタイム ticket で入れる。
+ *   アプリのセッション（Clerk を通さない）を返す。2026-12-25 に Clerk の ticket からこちらへ替えた
+ *   （共有の Clerk で識別子が全部無効なため ticket が通らない。server/review-demo-login.ts）。
  *
  * ★このアカウントは審査専用。X など他サービスのパスワードとは関係ない。
  * ★パスワードそのものはリポに置かない（server/review-demo-login.ts は scrypt のハッシュだけ持つ）。
  */
 
-/** POST { loginId, password } → { ticket } */
+/** POST { loginId, password } → { session, user } */
 export const REVIEW_DEMO_LOGIN_PATH = "/api/auth/review-demo";
 
 /** DB の users.loginMethod。presence.list などで「審査用デモが見ている」を判定する */
@@ -25,8 +26,13 @@ export type ReviewDemoLoginRequest = {
   password: string;
 };
 
+/** デモのセッションの長さ（審査は数日かかることがある） */
+export const REVIEW_DEMO_SESSION_MAX_AGE_MS = 1000 * 60 * 60 * 24 * 7;
+
+export type ReviewDemoSessionUser = { id: number; openId: string; name: string };
+
 export type ReviewDemoLoginResponse =
-  | { ok: true; ticket: string }
+  | { ok: true; session: string; user: ReviewDemoSessionUser }
   | { ok: false; error: ReviewDemoLoginError };
 
 export type ReviewDemoLoginError =
