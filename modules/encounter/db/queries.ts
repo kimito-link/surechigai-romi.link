@@ -839,6 +839,12 @@ export async function getMyEncounters(
   // 停止・行なしのパートナーは後続バッチの対象からも外す（従来のループ挙動と同じ）
   const visiblePartners = partnerRows.filter((p) => !p.isSuspended);
   if (visiblePartners.length === 0) return [];
+  // 人を押すとまず足あとのページ（/u/<slug>）なので、相手の slug が無ければここで作る（県別一覧・人さがしと同じ。12-24）
+  for (const p of visiblePartners) {
+    if (!isValidShareSlug(p.shareSlug)) {
+      p.shareSlug = await getOrCreateUserShareSlug(db, p.id);
+    }
+  }
   const visiblePartnerIds = visiblePartners.map((p) => p.id);
 
   // Twitterキャッシュを一括取得。
@@ -1885,7 +1891,7 @@ export async function getPublicTrailByShareSlug(
     const p = profiles.get(u.openId);
     clerkUsername = normalizeTwitterUsername(p?.twitterUsername);
     if (!username) username = clerkUsername;
-    if (username && clerkUsername === username) {
+    if (username && clerkUsername && clerkUsername.toLowerCase() === username.toLowerCase()) {
       clerkFollowers = p?.followersCount ?? null;
       clerkImage = pickListAvatarImage(p?.profileImage);
     }
