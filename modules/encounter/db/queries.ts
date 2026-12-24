@@ -51,7 +51,7 @@ import {
   resolveTwitterCacheForUser,
 } from "../core/prefecture-creator-row.js";
 import type { TwitterFollowInfo } from "../core/prefecture-creator-types.js";
-import { resolveListProfileImage } from "../../../lib/profile-image.js";
+import { pickListAvatarImage, resolveListProfileImage } from "../../../lib/profile-image.js";
 import type { ClerkTwitterProfile } from "../../../lib/clerk-twitter-profile.js";
 
 /** Clerk の X プロフィールを twitter_user_cache 行と同じ形にそろえる（フォロワー数は持たない） */
@@ -839,6 +839,12 @@ export async function getMyEncounters(
   // 停止・行なしのパートナーは後続バッチの対象からも外す（従来のループ挙動と同じ）
   const visiblePartners = partnerRows.filter((p) => !p.isSuspended);
   if (visiblePartners.length === 0) return [];
+  // 人を押すとまず足あとのページ（/u/<slug>）なので、相手の slug が無ければここで作る（県別一覧・人さがしと同じ。12-24）
+  for (const p of visiblePartners) {
+    if (!isValidShareSlug(p.shareSlug)) {
+      p.shareSlug = await getOrCreateUserShareSlug(db, p.id);
+    }
+  }
   const visiblePartnerIds = visiblePartners.map((p) => p.id);
 
   // Twitterキャッシュを一括取得。
@@ -1446,6 +1452,8 @@ export async function getCreatorsByPrefecture(
 
     const cached = profileByUserId.get(user.id) ?? null;
     const profile = toPrefectureCreatorListProfile(user, cached);
+    // 人の一覧は X の @ID が分かる人だけ（12-24: 同じ本人の Google ログインの別アカウントが別の人として出た）
+    if (!profile.twitterHandle) continue;
 
     items.push({
       userId: user.id,
@@ -1871,13 +1879,22 @@ export async function getPublicTrailByShareSlug(
 
   let username = usernameFromName(u.name);
   let clerkFollowers: number | null = null;
-  if (!username && u.openId.startsWith("clerk:")) {
+  let clerkImage: string | null = null;
+  let clerkUsername: string | null = null;
+  if (u.openId.startsWith("clerk:")) {
+    // ★12-24: @ID が名前から分かる人も Clerk を引く。X ログインのアイコン（Clerk 保存）と
+    //   kimito.link 共通アカウントのフォロワー数がいちばん新しく正しい（キャッシュは古い・unavatar は崩れた絵）。
     const { fetchClerkTwitterProfiles } = await import(
       "../../../server/clerk-profile-sync.js"
     );
     const profiles = await fetchClerkTwitterProfiles([u.openId]);
-    username = normalizeTwitterUsername(profiles.get(u.openId)?.twitterUsername);
-    clerkFollowers = profiles.get(u.openId)?.followersCount ?? null;
+    const p = profiles.get(u.openId);
+    clerkUsername = normalizeTwitterUsername(p?.twitterUsername);
+    if (!username) username = clerkUsername;
+    if (username && clerkUsername && clerkUsername.toLowerCase() === username.toLowerCase()) {
+      clerkFollowers = p?.followersCount ?? null;
+      clerkImage = pickListAvatarImage(p?.profileImage);
+    }
   }
   if (!username && u.name) {
     const { lookupCacheByDisplayNameFuzzy } = await import(
@@ -1887,8 +1904,8 @@ export async function getPublicTrailByShareSlug(
     username = normalizeTwitterUsername(hit?.twitterUsername);
   }
 
-  let profileImage: string | null = null;
-  if (u.name) {
+  let profileImage: string | null = clerkImage;
+  if (!profileImage && u.name) {
     const { lookupCacheByDisplayNameFuzzy } = await import(
       "../../../server/creator-profile-enricher.js"
     );
@@ -1901,7 +1918,11 @@ export async function getPublicTrailByShareSlug(
   if (!username) username = tw.username;
   if (!profileImage && username === tw.username) profileImage = tw.profileImage;
   let followersCount: number | null =
-    username && username === tw.username ? tw.followersCount : null;
+    clerkFollowers && clerkFollowers > 0
+      ? clerkFollowers
+      : username && username === tw.username
+        ? tw.followersCount
+        : null;
   if (followersCount === null && username) {
     const [hit] = await db
       .select({ followersCount: twitterUserCache.followersCount })

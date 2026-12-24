@@ -19,7 +19,7 @@ type PrefectureCreatorCardProps = {
 
 /**
  * surechigai-nico の CreatorRow 相当。
- * 人の部分（アイコン・名前・@ID・フォロワー数）は PersonIdentity で、押すと X が開く。
+ * 人の部分（アイコン・名前・@ID・フォロワー数）は PersonIdentity で、押すとその人の足あとのページ（そこから kimito.link）。
  * その下の「最終滞在・軌跡を見る」の行を押すと /u/<shareSlug> へ。
  * ★カード全体を1つの Pressable にしない（Web で button の入れ子になる）。
  */

@@ -234,6 +234,8 @@ export async function searchPublicCreators(
     const agg = byUser.get(user.id);
     if (!agg) continue;
     const profile = toPrefectureCreatorListProfile(user, profileByUserId.get(user.id) ?? null);
+    // 人をさがすは X の @ID が分かる人だけ（12-24: 同じ本人の Google ログインの別アカウントが別の人として出た）
+    if (!profile.twitterHandle) continue;
     items.push({
       userId: user.id,
       displayName: profile.displayName,

@@ -1,0 +1,77 @@
+{
+  "reviewedSha": "4e976a93de9329057b16811997d1535ef849cc8d",
+  "base": "e83dcd9112763abf9250830b1c44cb53f913061e",
+  "at": "2026-12-24T10:20:37+00:00",
+  "fixedBy": "claude",
+  "what": "一覧の人を押すとまず足あとのページ /u/(slug)、そこから kimito.link のプロフィールへ。アイコンを Clerk の X アイコン優先・unavatar fallback=false、人さがしを X の @ID がある人だけに、フォロワー数は kimito.link 共通の新しい値を先に",
+  "why": "12-24 りんく「全部その固有のプロフィールページを用意しておいて、その後に、そこから kimito.link に飛べるように」「kimito.link シリーズで統一」",
+  "focus": "人を押した先の行き先 (サービスの人のページを先に・そこから kimito.link)、ゲストや退会者を押せない形にしているか、取れていないフォロワー数を作っていないか、アプリの殻の中で料金のある外部ページへ飛ばしていないか (App Store 3.1.1)、ログイン・支払い・アプリの画面に Web 版用の作りが残っていないか",
+  "files": [
+    "__tests__/get-my-encounters-contract.test.ts",
+    "__tests__/person-target.test.ts",
+    "__tests__/prefecture-creator-profiles.test.ts",
+    "__tests__/profile-image.test.ts",
+    "app/u/[slug].tsx",
+    "components/molecules/person-identity.tsx",
+    "components/molecules/prefecture-creator-card.tsx",
+    "lib/profile-image.ts",
+    "lib/x/person-link.ts",
+    "modules/encounter/db/creator-search.ts",
+    "modules/encounter/db/prefecture-creator-profiles.ts",
+    "modules/encounter/db/queries.ts"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 783,
+      "log": "20261224-190729-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "modules/encounter/db/queries.ts",
+          "line": 1450,
+          "reason": "`if (!profile.twitterHandle) continue` の判定は、`resolvePrefectureCreatorProfiles` が表示名の一致だけで `user.twitterUsername` にキャッシュの @ID を入れたあと（prefecture-creator-profiles.ts:115）の値を見ている。X ログインが無い Google の別アカウントでも表示名がキャッシュと一致すれば一覧に残り、直後の `getOrCreateUserShareSlug`（queries.ts:1433）で作った slug 付きで押せる。",
+          "handled": "直した: resolvePrefectureCreatorProfiles で、X でログインした手がかり（Clerk の X 連携の twitterId・X の openId・twitter_follow_status・元から持つ @ID）が無い人は表示名が一致しても @ID を当てず null にした。県別一覧はこれで @ID 無し→除外される"
+        },
+        {
+          "severity": "高",
+          "file": "modules/encounter/db/creator-search.ts",
+          "line": 238,
+          "reason": "人さがしも同じ `twitterHandle` だけを見て除外している。表示名一致で付いた @ID は残るので、同じ別アカウントが検索結果にも出て押せる。",
+          "handled": "直した: 同じ resolvePrefectureCreatorProfiles を通るので、手がかりの無い別アカウントは人さがしでも @ID 無し→除外される"
+        },
+        {
+          "severity": "中",
+          "file": "lib/x/person-link.ts",
+          "line": 94,
+          "reason": "`shareSlug` が `/^[A-Za-z0-9]{1,16}$/` に合わないと `kimitoProfileButtonHref` の外部 URL を返す。`getMyEncounters` は slug を作らず、無い相手は `partnerShareSlug: null`（queries.ts:1054）。`PersonIdentity` は kind が kimito のとき `openExternalUrl`（components/molecules/person-identity.tsx:120）なので、足あとページを経由せず kimito.link を開く。",
+          "handled": "直した: getMyEncounters で相手の shareSlug が無ければ getOrCreateUserShareSlug で作る（県別一覧・人さがしと同じ）。すれ違った相手も足あとのページを先に通る"
+        },
+        {
+          "severity": "中",
+          "file": "modules/encounter/db/prefecture-creator-profiles.ts",
+          "line": 78,
+          "reason": "`clerk?.followersCount || cached?.followersCount` は 0 を捨ててキャッシュの正の数を残す。`readKimitoFollowers` は未取得を null、実測の 0 を 0 で返す（lib/kimito-followers.ts:50）。0 の人は `toPrefectureCreatorListProfile` の `> 0`（prefecture-creator-profiles.ts:299）を通ったキャッシュの数が出る。",
+          "handled": "見送り: このリポでは 0 を「未取得」として扱う決まり（syncClerkTwitterProfileToDb が取れなかった人にも 0 を入れるため、0 と本当の 0 を区別できない。queries.ts のコメントと動員の 12-23 の決まりと同じ）。表示は「フォロワー未取得」で数を作らない"
+        },
+        {
+          "severity": "中",
+          "file": "modules/encounter/db/queries.ts",
+          "line": 1915,
+          "reason": "足あとページも `clerkFollowers && clerkFollowers > 0` が 0 を外し、同じ @ID の `tw.followersCount` を載せる。優先して読んだ値が 0 の人に、キャッシュの別の数が残る。",
+          "handled": "見送り: 上と同じ理由（0 は未取得扱い）"
+        },
+        {
+          "severity": "低",
+          "file": "modules/encounter/db/queries.ts",
+          "line": 1888,
+          "reason": "`clerkUsername === username` は大文字小文字を区別する。`normalizeTwitterUsername` は大小を残す（lib/twitter-username.ts:15）。表示名が @ID の形で Clerk の X 名と大小だけ違うと、Clerk のアイコンとフォロワー数を使わず unavatar とキャッシュに落ちる。",
+          "handled": "直した: Clerk の @ID と比べるときは小文字にそろえて比べる"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

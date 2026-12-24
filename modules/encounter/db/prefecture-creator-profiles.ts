@@ -74,7 +74,8 @@ function mergeWithClerkProfile(
     twitterId: clerk?.twitterId ?? cached?.twitterId ?? null,
     displayName: cached?.displayName ?? clerk?.displayName ?? null,
     profileImage: pickBestProfileImage(clerk?.profileImage, cached?.profileImage),
-    followersCount: cached?.followersCount || clerk?.followersCount || null,
+    // kimito.link 共通アカウントの数（新しいときだけ入る）を先に。キャッシュは古いことがある（12-24 880 と 1,017 のずれ）
+    followersCount: clerk?.followersCount || cached?.followersCount || null,
   };
 }
 
@@ -103,6 +104,11 @@ export async function resolvePrefectureCreatorProfiles(
     const cacheByDisplayName = await lookupCacheByDisplayNames(
       db,
       activeUsers.map((u) => u.name).filter((n): n is string => !!n),
+    );
+
+    // 表示名の一致で @ID を当てる前に、本人に X の手がかりがあったかを覚えておく（12-24 別 AI レビュー）。
+    const hadOwnTwitter = new Set(
+      activeUsers.filter((u) => normalizeTwitterUsername(u.twitterUsername) || u.twitterId).map((u) => u.id),
     );
 
     for (const user of activeUsers) {
@@ -240,6 +246,18 @@ export async function resolvePrefectureCreatorProfiles(
       }
 
       const clerk = clerkProfiles.get(user.openId);
+      // ★X でログインした手がかりが無い人（Google ログインだけの別アカウントなど）は、表示名が X の誰かと
+      //   一致しても @ID を当てない。同じ本人の別アカウントが別の人として一覧に出ていた（12-24）。
+      //   手がかり: Clerk の X 連携（twitterId）・X の openId・X ログイン記録（twitter_follow_status）・元から持つ @ID。
+      const hasXEvidence =
+        Boolean(clerk?.twitterId) ||
+        Boolean(extractTwitterIdFromOpenId(user.openId)) ||
+        followByUserId.has(user.id) ||
+        hadOwnTwitter.has(user.id);
+      if (!hasXEvidence) {
+        result.set(user.id, null);
+        continue;
+      }
       const merged = mergeWithClerkProfile(cached, clerk);
       if (!merged) {
         result.set(user.id, null);

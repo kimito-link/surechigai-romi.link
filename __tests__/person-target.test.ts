@@ -1,17 +1,34 @@
 import { describe, expect, it } from "vitest";
-import { kimitoProfileHref, personTarget } from "../lib/x/person-link";
+import { kimitoProfileButtonHref, kimitoProfileHref, kimitoPersonHref, personTarget } from "../lib/x/person-link";
 import { isKimitoPagePublic, lookupKimitoPublicPages } from "../server/kimito-public-page";
 
-// 人を押したときの行き先（2026-12-23 11:07 りんく「押すと、その人の kimito.link のプロフィールページを開く。
-// いきなり X へは飛ばさない。公開ページがまだ無い人は、アプリの中のプロフィール画面を出す」）。
+// 人を押したときの行き先（2026-12-24 りんく「全部その固有のプロフィールページを用意しておいて、
+// その後に、そこから kimito.link に飛べるように」）。すれ違ひの人のページ → kimito.link → X。
 describe("personTarget（人を押したときの行き先）", () => {
-  it("kimito.link の公開ページがあればそこ（X ではない）", () => {
+  it("kimito.link の公開ページがあっても、まずすれ違ひの人のページ /u/<slug>", () => {
     expect(personTarget({ kimitoProfileUrl: "https://kimito.link/yukkurilink/", shareSlug: "YutsbacFpeJ4" })).toEqual({
+      kind: "in-app",
+      path: "/u/YutsbacFpeJ4",
+      slug: "YutsbacFpeJ4",
+    });
+  });
+  it("すれ違ひのページが無い人は kimito.link（公開ページ、無ければ /x-user/）", () => {
+    expect(personTarget({ kimitoProfileUrl: "https://kimito.link/yukkurilink/" })).toEqual({
       kind: "kimito",
       href: "https://kimito.link/yukkurilink/",
     });
+    expect(personTarget({ handle: "YukkuriKonta" })).toEqual({
+      kind: "kimito",
+      href: "https://kimito.link/x-user/yukkurikonta/",
+    });
   });
-  it("公開ページが無ければアプリ内のプロフィール /u/<slug>", () => {
+  it("足あとのページの「kimito.link のプロフィール」は @ID が分かる人全員に出る", () => {
+    expect(kimitoProfileButtonHref({ kimitoProfileUrl: "https://kimito.link/a/", handle: "a" })).toBe("https://kimito.link/a/");
+    expect(kimitoProfileButtonHref({ kimitoProfileUrl: null, handle: "@Abc" })).toBe("https://kimito.link/x-user/abc/");
+    expect(kimitoProfileButtonHref({ handle: null })).toBeNull();
+    expect(kimitoPersonHref("../evil")).toBeNull();
+  });
+  it("公開ページが無くてもアプリ内のプロフィール /u/<slug>", () => {
     expect(personTarget({ kimitoProfileUrl: null, shareSlug: "YutsbacFpeJ4" })).toEqual({
       kind: "in-app",
       path: "/u/YutsbacFpeJ4",
