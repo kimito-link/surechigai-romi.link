@@ -3,7 +3,7 @@
  *
  * 固定したいこと:
  *   - パスワードはハッシュとだけ比べる（リポに平文を置かない）
- *   - ID かパスワードが違えば ticket を出さない。総当たりは止まる
+ *   - ID かパスワードが違えばセッションを出さない。総当たりは止まる
  *   - REVIEW_DEMO_LOGIN_ENABLED=false で止められる
  *   - デモの中身は「見本ユーザーの公開・自宅マスク外の足あと」だけから作る
  *   - すれ違いは見本ユーザー側を開封済みで入れる（実ユーザーに通知を鳴らさない）
@@ -112,7 +112,7 @@ describe("ログインの入口（ネットワークを使わない経路）", (
     expect(r).toEqual({ status: 403, body: { ok: false, error: "disabled" } });
   });
 
-  it("形の悪い入力は 400、違うパスワードは 401 で ticket を出さない", async () => {
+  it("形の悪い入力は 400、違うパスワードは 401 でセッションを出さない", async () => {
     process.env.REVIEW_DEMO_PASSWORD_HASH = makeHash("right");
     expect((await handleReviewDemoLogin({ body: {}, clientKey: "k" })).status).toBe(400);
     const r = await handleReviewDemoLogin({

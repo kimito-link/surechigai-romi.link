@@ -42,6 +42,7 @@ import { asyncStoragePersister } from "@/lib/query-persister";
 import { readKimitoFollowers } from "@/lib/kimito-followers";
 import { parseTicketFromCallback } from "@/shared/kimito-native-auth";
 import {
+  REVIEW_DEMO_LOGIN_METHOD,
   REVIEW_DEMO_LOGIN_PATH,
   normalizeReviewDemoInput,
   reviewDemoErrorMessage,
@@ -248,6 +249,30 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
   const { signIn, setActive: setActiveFromSignIn, isLoaded: signInLoaded } = useSignIn();
   const clerk = useClerk();
 
+  /* App Review 用デモのセッション（Clerk を通さない。server/review-demo-login.ts）。
+     トークンは Auth.setSessionToken（SecureStore）に置き、tRPC は Clerk のトークンが無いとき
+     それを Bearer に使う（lib/auth-token.ts）。ユーザー情報は Auth.setUserInfo に loginMethod 付きで残し、
+     次の起動で戻す。Web には入口が無いので読まない。 */
+  const [demoUser, setDemoUser] = useState<Auth.User | null>(null);
+  const [demoChecked, setDemoChecked] = useState(Platform.OS === "web");
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    let alive = true;
+    (async () => {
+      try {
+        const [info, token] = await Promise.all([Auth.getUserInfo(), Auth.getSessionToken()]);
+        if (alive && token && info?.loginMethod === REVIEW_DEMO_LOGIN_METHOD) setDemoUser(info);
+      } catch (err) {
+        console.warn("[Auth] review demo restore failed:", err);
+      } finally {
+        if (alive) setDemoChecked(true);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   const login = useCallback(
     async (returnUrl?: string, forceSwitch = false, provider: "x" | "apple" | "kimito" = "x") => {
       try {
@@ -411,6 +436,7 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
     } catch (err) {
       console.error("[Auth] Clerk signOut error:", err);
     } finally {
+      setDemoUser(null);
       rememberNativeSession(false);
       await Auth.removeSessionToken();
       await Auth.clearUserInfo();
@@ -419,12 +445,22 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
     }
   }, [signOut]);
 
+  const clerkSignedIn = clerkIsLoaded && !!clerkUser;
+
+  // 本当のログイン（X / Apple / kimito）が済んだら、審査用デモのセッションは捨てる（2人分を混ぜない）
+  useEffect(() => {
+    if (!clerkSignedIn || !demoUser) return;
+    setDemoUser(null);
+    void Auth.removeSessionToken();
+  }, [clerkSignedIn, demoUser]);
+
   const user = useMemo(() => {
     if (!clerkIsLoaded) return null;
-    return buildUserFromClerk(clerkUser);
-  }, [clerkUser, clerkIsLoaded]);
+    if (clerkUser) return buildUserFromClerk(clerkUser);
+    return demoUser;
+  }, [clerkUser, clerkIsLoaded, demoUser]);
 
-  const isAuthenticated = clerkIsLoaded && !!clerkUser;
+  const isAuthenticated = clerkSignedIn || (clerkIsLoaded && !!demoUser);
 
   useEffect(() => {
     if (Platform.OS === "web" && isAuthenticated) {
@@ -447,16 +483,13 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated, getToken, clerkUser?.id]);
 
-  /* App Review 用デモアカウント（ID＋パスワード）。サーバーが照合して ticket を返し、
-     kimito と同じく signIn.create({ strategy: "ticket" }) でセッションにする。
-     ticket はログに出さない。失敗は画面に出す文言を Error にして投げる。 */
+  /* App Review 用デモアカウント（ID＋パスワード）。サーバーが照合してアプリのセッションを返す。
+     Clerk の ticket は使わない（共有の Clerk で識別子が全部無効なため通らない。2026-12-25）。
+     セッションはログに出さない。失敗は画面に出す文言を Error にして投げる。 */
   const loginWithReviewDemo = useCallback(
     async (loginId: string, password: string) => {
       const input = normalizeReviewDemoInput({ loginId, password });
       if (!input) throw new Error(reviewDemoErrorMessage("invalid_request"));
-      if (!signInLoaded || !signIn || !setActiveFromSignIn) {
-        throw new Error(OAUTH_NOT_READY_MESSAGE);
-      }
       let data: ReviewDemoLoginResponse | null = null;
       try {
         const res = await fetch(`${getApiBaseUrl()}${REVIEW_DEMO_LOGIN_PATH}`, {
@@ -471,27 +504,27 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
       if (!data || !data.ok) {
         throw new Error(reviewDemoErrorMessage(data && !data.ok ? data.error : "unavailable"));
       }
-      const attempt = await signIn.create({ strategy: "ticket", ticket: data.ticket });
-      if (attempt.status !== "complete" || !attempt.createdSessionId) {
+      if (typeof data.session !== "string" || !data.session || !data.user) {
         throw new Error(reviewDemoErrorMessage("unavailable"));
       }
-      await setActiveFromSignIn({ session: attempt.createdSessionId });
-      const token = await getToken();
-      if (token) {
-        try {
-          await fetch(`${getApiBaseUrl()}/api/auth/sync`, {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${token}`,
-              "Content-Type": "application/json",
-            },
-          });
-        } catch (syncErr) {
-          console.warn("[Auth] Backend sync failed:", syncErr);
-        }
-      }
+      // 前の人の情報を残さない（アカウント切り替えと同じ扱い）
+      await Auth.clearUserInfo();
+      await clearAllTokenData();
+      await removePersistedQueryCache();
+      const demo: Auth.User = {
+        id: data.user.id,
+        openId: data.user.openId,
+        name: data.user.name,
+        email: null,
+        loginMethod: REVIEW_DEMO_LOGIN_METHOD,
+        lastSignedIn: new Date(),
+      };
+      await Auth.setSessionToken(data.session);
+      await Auth.setUserInfo(demo);
+      rememberNativeSession(true);
+      setDemoUser(demo);
     },
-    [signIn, setActiveFromSignIn, signInLoaded, getToken],
+    [],
   );
 
   const [authReadyTimeout, setAuthReadyTimeout] = useState(false);
@@ -519,14 +552,14 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
       loading: !clerkIsLoaded,
       error: null,
       isAuthenticated,
-      isAuthReady: clerkIsLoaded,
-      isAuthReadyForUI: clerkIsLoaded || authReadyTimeout,
+      isAuthReady: clerkIsLoaded && demoChecked,
+      isAuthReadyForUI: (clerkIsLoaded && demoChecked) || authReadyTimeout,
       refresh: async () => {},
       logout,
       login,
       loginWithReviewDemo,
     }),
-    [user, clerkIsLoaded, isAuthenticated, authReadyTimeout, logout, login, loginWithReviewDemo],
+    [user, clerkIsLoaded, demoChecked, isAuthenticated, authReadyTimeout, logout, login, loginWithReviewDemo],
   );
 
   return <AuthContextProvider value={value}>{children}</AuthContextProvider>;

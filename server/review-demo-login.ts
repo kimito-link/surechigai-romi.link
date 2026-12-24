@@ -1,12 +1,18 @@
 /**
- * App Review 用デモアカウントのログイン（ID＋パスワード → Clerk のワンタイム ticket）。
+ * App Review 用デモアカウントのログイン（ID＋パスワード → アプリのセッション）。
  *
  * 流れ:
  *   1. ID とパスワードを照合する（パスワードは scrypt のハッシュとだけ比べる）
- *   2. 審査専用の Clerk ユーザーを external_id で探し、無ければ作る
+ *   2. デモの users.openId を決める（下の resolveReviewDemoOpenId）
  *   3. DB の users 行を loginMethod = "review_demo" で用意する
  *   4. ポスト・みんな・さがすに中身が出るよう、足あと・すれ違いを用意する（1回だけ）
- *   5. sign_in_tokens で ticket を作って返す。アプリは signIn.create({ strategy: "ticket" }) で入る
+ *   5. デモ専用のセッション（server/review-demo-session.ts。server/_core/sdk.ts が Bearer で読む）を返す。
+ *      アプリはそれを SecureStore に置き、Clerk のトークンが無いときの Bearer に使う（lib/auth-token.ts）
+ *
+ * ★2026-12-25: Clerk の ticket はやめた。kimito.link の Clerk 本番（共有。すれ違ひは satellite）は
+ *   メール・username・電話がすべて無効で、デモユーザーに識別子を付けられない。ticket での signIn は
+ *   毎回「The given token doesn't have an associated identification…」で断られていた（#211 以来一度も通っていない）。
+ *   共有の Clerk の設定は、ほかの kimito.link サービスのログインに響くので変えない。
  *
  * ★審査員がアカウント削除を試すと DB の行は消える（Clerk のユーザーは残る）。
  *   次にデモでログインしたとき 3・4 をやり直すので、何度でも同じ状態から見られる。
@@ -18,12 +24,14 @@
 import crypto from "node:crypto";
 import * as dbModule from "./db.js";
 import { getDb } from "./db/connection.js";
-import { createSignInTicket } from "./native-auth-handoff.js";
+import { signReviewDemoSession } from "./review-demo-session.js";
 import { ensureReviewDemoContent } from "../modules/encounter/db/review-demo-data.js";
 import {
   REVIEW_DEMO_LOGIN_METHOD,
   normalizeReviewDemoInput,
+  REVIEW_DEMO_SESSION_MAX_AGE_MS,
   type ReviewDemoLoginError,
+  type ReviewDemoSessionUser,
 } from "../shared/review-demo.js";
 
 /** App Store Connect の「ユーザー名」に入れる値 */
@@ -40,12 +48,11 @@ const DEFAULT_REVIEW_DEMO_PASSWORD_HASH =
 export const REVIEW_DEMO_CLERK_EXTERNAL_ID = "surechigai-app-review-demo";
 
 const REVIEW_DEMO_DISPLAY_NAME = "審査用デモ";
-const DEFAULT_REVIEW_DEMO_EMAIL = "surechigai-app-review@kimito.link";
 
 const CLERK_API = "https://api.clerk.com/v1";
 
 export type ReviewDemoLoginResult =
-  | { status: 200; body: { ok: true; ticket: string } }
+  | { status: 200; body: { ok: true; session: string; user: ReviewDemoSessionUser } }
   | { status: 400 | 401 | 403 | 429 | 503; body: { ok: false; error: ReviewDemoLoginError } };
 
 export function isReviewDemoLoginEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
@@ -184,62 +191,26 @@ async function findClerkDemoUserId(): Promise<string | null> {
   return typeof id === "string" ? id : null;
 }
 
-function reviewDemoClerkEmail(): string {
-  return process.env.REVIEW_DEMO_CLERK_EMAIL?.trim() || DEFAULT_REVIEW_DEMO_EMAIL;
-}
+/** Clerk に無いときのデモの openId（Clerk の設定に左右されない） */
+export const REVIEW_DEMO_FALLBACK_OPEN_ID = `review-demo:${REVIEW_DEMO_CLERK_EXTERNAL_ID}`;
 
 /**
- * ★2026-12-14: メールアドレスの無いユーザーで ticket を使うと、Clerk が
- *   「The given token doesn't have an associated identification for the user who created it.」
- *   で signIn を断る（本番の審査用デモで確認）。作るときはメールアドレスをつけて作る。
+ * デモの users.openId。
+ *   1. REVIEW_DEMO_CLERK_USER_ID があればそれ（clerk:<id>）
+ *   2. 以前作った審査専用の Clerk ユーザー（external_id）があればそれ（足あと・すれ違いの見本がそのまま使える）
+ *   3. どちらも無い・Clerk に届かないときは REVIEW_DEMO_FALLBACK_OPEN_ID
+ * Clerk のユーザーは作らない（識別子を付けられず、作っても使い道が無い）。
  */
-async function createClerkDemoUser(): Promise<string | null> {
-  const res = await clerkFetch("/users", {
-    method: "POST",
-    body: JSON.stringify({
-      external_id: REVIEW_DEMO_CLERK_EXTERNAL_ID,
-      first_name: REVIEW_DEMO_DISPLAY_NAME,
-      email_address: [reviewDemoClerkEmail()],
-      skip_password_requirement: true,
-      skip_password_checks: true,
-    }),
-  });
-  if (!res.ok) {
-    console.error("[review-demo] clerk user create failed", res.status);
-    return null;
-  }
-  const json = (await res.json()) as { id?: unknown };
-  return typeof json.id === "string" ? json.id : null;
-}
-
-/** 前に作ったメールアドレス無しのデモユーザーに、ticket で入れるようメールアドレスをつける */
-async function ensureClerkDemoIdentification(userId: string): Promise<void> {
-  const res = await clerkFetch(`/users/${encodeURIComponent(userId)}`, { method: "GET" });
-  if (!res.ok) return;
-  const user = (await res.json()) as { email_addresses?: unknown[]; username?: unknown };
-  const hasEmail = Array.isArray(user.email_addresses) && user.email_addresses.length > 0;
-  if (hasEmail || (typeof user.username === "string" && user.username)) return;
-  const add = await clerkFetch("/email_addresses", {
-    method: "POST",
-    body: JSON.stringify({
-      user_id: userId,
-      email_address: reviewDemoClerkEmail(),
-      verified: true,
-      primary: true,
-    }),
-  });
-  if (!add.ok) console.error("[review-demo] clerk email add failed", add.status);
-}
-
-async function ensureClerkDemoUserId(): Promise<string | null> {
+async function resolveReviewDemoOpenId(): Promise<string> {
   const override = process.env.REVIEW_DEMO_CLERK_USER_ID?.trim();
-  if (override) return override;
-  const found = await findClerkDemoUserId();
-  if (found) {
-    await ensureClerkDemoIdentification(found);
-    return found;
+  if (override) return `clerk:${override}`;
+  try {
+    const found = await findClerkDemoUserId();
+    if (found) return `clerk:${found}`;
+  } catch (err) {
+    console.warn("[review-demo] clerk lookup skipped:", String(err));
   }
-  return createClerkDemoUser();
+  return REVIEW_DEMO_FALLBACK_OPEN_ID;
 }
 
 // ---------------------------------------------------------------------------
@@ -266,10 +237,7 @@ export async function handleReviewDemoLogin(input: {
   }
 
   try {
-    const clerkUserId = await ensureClerkDemoUserId();
-    if (!clerkUserId) return { status: 503, body: { ok: false, error: "unavailable" } };
-
-    const openId = `clerk:${clerkUserId}`;
+    const openId = await resolveReviewDemoOpenId();
     let user = await dbModule.getUserByOpenId(openId);
     if (!user) {
       await dbModule.upsertUser({
@@ -282,6 +250,11 @@ export async function handleReviewDemoLogin(input: {
       user = await dbModule.getUserByOpenId(openId);
     }
     if (!user) return { status: 503, body: { ok: false, error: "unavailable" } };
+    if (user.loginMethod !== REVIEW_DEMO_LOGIN_METHOD) {
+      // デモのセッションは loginMethod が review_demo の人だけ通る（server/_core/sdk.ts）
+      await dbModule.upsertUser({ openId, loginMethod: REVIEW_DEMO_LOGIN_METHOD });
+      user = (await dbModule.getUserByOpenId(openId)) ?? user;
+    }
 
     const db = await getDb();
     if (db) {
@@ -293,9 +266,15 @@ export async function handleReviewDemoLogin(input: {
       }
     }
 
-    const ticket = await createSignInTicket(clerkUserId);
-    if (!ticket) return { status: 503, body: { ok: false, error: "unavailable" } };
-    return { status: 200, body: { ok: true, ticket } };
+    const session = await signReviewDemoSession(openId, REVIEW_DEMO_SESSION_MAX_AGE_MS);
+    return {
+      status: 200,
+      body: {
+        ok: true,
+        session,
+        user: { id: user.id, openId, name: user.name || REVIEW_DEMO_DISPLAY_NAME },
+      },
+    };
   } catch (err) {
     console.error("[review-demo] login failed:", err);
     return { status: 503, body: { ok: false, error: "unavailable" } };
