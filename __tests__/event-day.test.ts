@@ -84,6 +84,9 @@ describe("isEventLiveAt（登録した開始・終了で自動的にライブ／
   it("手でライブにしたものは開始前でもライブ、ただし終了時刻を過ぎたら終わり", () => {
     expect(isEventLiveAt({ ...c109, status: "live" }, new Date("2026-12-28T12:00:00Z"))).toBe(true);
     expect(isEventLiveAt({ ...c109, status: "live" }, new Date("2026-12-31T09:00:00Z"))).toBe(false);
+    // サーバーの listLivePublic は liveCheckinAt の無い live を出さないので、画面でもライブにしない
+    expect(isEventLiveAt({ ...c109, status: "live", liveCheckinAt: null }, new Date("2026-12-30T00:00:00Z"))).toBe(false);
+    expect(isEventLiveAt({ ...c109, status: "live", liveCheckinAt: "2026-12-29T00:00:00Z" }, new Date("2026-12-30T00:00:00Z"))).toBe(true);
   });
   it("中止・終了にしたものは時刻に関係なくライブにならない", () => {
     expect(isEventLiveAt({ ...c109, status: "canceled" }, new Date("2026-12-30T00:00:00Z"))).toBe(false);

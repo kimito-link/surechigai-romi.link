@@ -66,6 +66,8 @@ type LiveJudgeable = {
   status: string;
   startAt?: Date | string | null;
   endAt?: Date | string | null;
+  /** 手でライブにした時刻。null は「live なのに時刻が無い」＝サーバーの listLivePublic も出さないので、ここでもライブにしない。 */
+  liveCheckinAt?: Date | string | null;
 };
 
 function toMs(v: Date | string | null | undefined): number | null {
@@ -83,7 +85,8 @@ export function isEventLiveAt(event: LiveJudgeable, now: Date = new Date()): boo
   const n = now.getTime();
   const end = toMs(event.endAt);
   if (end != null && end <= n) return false;
-  if (event.status === "live") return true;
+  // liveCheckinAt を持たない呼び出し（undefined）は従来どおり live だけで判定する
+  if (event.status === "live") return event.liveCheckinAt !== null;
   if (event.status !== "upcoming") return false;
   const start = toMs(event.startAt);
   return start != null && start <= n;
