@@ -299,7 +299,7 @@ class SDKServer {
 
     if (!session) {
       // App Review 用デモ（Bearer だけ。loginMethod が review_demo の人だけ通す。server/review-demo-session.ts）
-      const demoUser = token ? await authenticateReviewDemoBearer(token) : null;
+      const demoUser = await authenticateReviewDemoBearer(token);
       if (demoUser) return demoUser;
       throw ForbiddenError("Invalid session cookie");
     }
@@ -382,7 +382,7 @@ export function clearActivity(openId: string): void {
   lastActivityMap.delete(openId);
 }
 
-async function authenticateReviewDemoBearer(token: string): Promise<User | null> {
+async function authenticateReviewDemoBearer(token: string | null | undefined): Promise<User | null> {
   const openId = await verifyReviewDemoSession(token);
   if (!openId) return null;
   const user = await db.getUserByOpenId(openId);
