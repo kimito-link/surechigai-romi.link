@@ -139,8 +139,8 @@ export async function listMyUpcomingParticipations(
         isNull(eventParticipations.deletedAt),
         sql`${events.status} NOT IN ('ended','canceled')`,
         // 開始前・手でライブにしたもの・終了時刻前のもの（登録した日時で自動的にライブになる集まり、#287）
-        // 終了時刻の無い集まりも、listLivePublic（queries.ts）と同じく開始後はライブとして残す
-        or(gte(events.startAt, now), eq(events.status, "live"), isNull(events.endAt), gt(events.endAt, now)),
+        // 開始前・手でライブにしたもの・終了時刻前のもの（listLivePublic と同じ。終了時刻の無い upcoming は開始後は出さない）
+        or(gte(events.startAt, now), eq(events.status, "live"), gt(events.endAt, now)),
       ),
     )
     .orderBy(asc(events.startAt))

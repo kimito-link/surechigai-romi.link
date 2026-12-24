@@ -78,7 +78,7 @@ function toMs(v: Date | string | null | undefined): number | null {
 
 /**
  * いまライブ中か。終了時刻を過ぎていれば常に false。
- * status=live（主催が手でライブにした）か、status=upcoming で開始時刻を過ぎていればライブ（2026-12-23）。
+ * status=live（主催が手でライブにした）か、status=upcoming で開始時刻を過ぎていて終了時刻が登録されていればライブ（2026-12-23）。
  * ★サーバーの listLivePublic（modules/event/db/queries.ts）と同じ判定。片方だけ直さないこと。
  */
 export function isEventLiveAt(event: LiveJudgeable, now: Date = new Date()): boolean {
@@ -88,6 +88,8 @@ export function isEventLiveAt(event: LiveJudgeable, now: Date = new Date()): boo
   // liveCheckinAt を持たない呼び出し（undefined）は従来どおり live だけで判定する
   if (event.status === "live") return event.liveCheckinAt !== null;
   if (event.status !== "upcoming") return false;
+  // 終了時刻の無い予定は自動でライブにしない（終わりが無いと永久に「ライブ中」に残る）
+  if (end == null) return false;
   const start = toMs(event.startAt);
   return start != null && start <= n;
 }

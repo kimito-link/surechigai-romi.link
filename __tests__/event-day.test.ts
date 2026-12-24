@@ -92,8 +92,10 @@ describe("isEventLiveAt（登録した開始・終了で自動的にライブ／
     expect(isEventLiveAt({ ...c109, status: "canceled" }, new Date("2026-12-30T00:00:00Z"))).toBe(false);
     expect(isEventLiveAt({ ...c109, status: "ended" }, new Date("2026-12-30T00:00:00Z"))).toBe(false);
   });
-  it("終了時刻が無い予定は、開始後ずっとライブ", () => {
-    expect(isEventLiveAt({ status: "upcoming", startAt: "2026-12-29T01:30:00Z", endAt: null }, new Date("2027-01-05T00:00:00Z"))).toBe(true);
+  it("終了時刻が無い予定は自動でライブにしない（古い試験の集まりが永久に残らないように）", () => {
+    expect(isEventLiveAt({ status: "upcoming", startAt: "2026-07-17T11:33:09Z", endAt: null }, new Date("2026-12-24T05:00:00Z"))).toBe(false);
+    // 手でライブにしたものは終了時刻が無くてもライブ
+    expect(isEventLiveAt({ status: "live", startAt: "2026-07-17T11:33:09Z", endAt: null }, new Date("2026-12-24T05:00:00Z"))).toBe(true);
   });
   it("「いまここにいる」は同じ判定で押せる", () => {
     expect(canJoinNow(c109, new Date("2026-12-30T00:00:00Z"))).toBe(true);

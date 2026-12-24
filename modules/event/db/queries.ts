@@ -5,7 +5,7 @@
  * DBクライアントを引数で受け取る（encounter モジュールと同じ規約）。
  */
 
-import { and, eq, gte, gt, lte, desc, asc, sql, isNull, or, inArray } from "drizzle-orm";
+import { and, eq, gte, gt, lte, desc, asc, sql, isNull, isNotNull, or, inArray } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import * as schema from "../../../drizzle/schema/index.js";
 import { events } from "../../../drizzle/schema/index.js";
@@ -52,7 +52,8 @@ export async function listUpcomingPublic(
  * 「今ライブ中」の公開イベントを取得。在席マップ用。
  * (endAt 未設定 or 未来) かつ、次のどちらか:
  *   - status が live で liveCheckinAt 設定済み（主催が手でライブにした）
- *   - status が upcoming で startAt を過ぎた（登録した開始時刻で自動的にライブ扱い。2026-12-23）
+ *   - status が upcoming で startAt を過ぎ、終了時刻（endAt）が登録されている（登録した開始時刻で自動的にライブ扱い。2026-12-23）
+ *     ★終了時刻の無い upcoming は自動でライブにしない。終わりが無いと古い試験の集まりが永久に「ライブ中」に出る（2026-12-24 本番で発生）。
  * ★手でライブにし忘れても、開始時刻から終了時刻まで自動で出て、終われば自動で消える。
  *   判定は modules/event/core/event-day.ts の isEventLiveAt と同じ（揃えて直すこと）。
  * prefecture 指定時はその県に絞る。
@@ -68,7 +69,7 @@ export async function listLivePublic(
     or(isNull(events.endAt), gt(events.endAt, now)),
     or(
       and(eq(events.status, "live"), sql`${events.liveCheckinAt} IS NOT NULL`),
-      and(eq(events.status, "upcoming"), lte(events.startAt, now)),
+      and(eq(events.status, "upcoming"), lte(events.startAt, now), isNotNull(events.endAt)),
     ),
   ];
   if (prefecture) conds.push(eq(events.prefecture, prefecture));
