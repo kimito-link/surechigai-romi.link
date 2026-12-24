@@ -35,6 +35,28 @@ export function extractVenueCoordinates(
   return null;
 }
 
+/**
+ * 説明文から、画面に出す文だけを残す（座標の行・Google マップ URL の行は地図で見せるので外す）。
+ * 「非公式の案内です」などの断り書きは残す（C109 の約束、2026-12-23）。
+ */
+export function eventDescriptionForDisplay(description: string | null | undefined): string {
+  if (!description) return "";
+  return description
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0)
+    .filter((l) => !/^(?:会場の座標|座標|会場)\s*[:：]/.test(l))
+    // 行の途中の Google マップ URL も消す（座標入りのため。地図で見せる）。消して空になった行は落とす
+    .map((l) =>
+      l
+        .replace(/https?:\/\/\S*(?:google\.[a-z.]+\/maps|maps\.google\.[a-z.]+)\S*/gi, "")
+        .replace(/\s{2,}/g, " ")
+        .trim(),
+    )
+    .filter((l) => l.length > 0)
+    .join("\n");
+}
+
 const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"] as const;
 
 function jstParts(value: Date | string) {

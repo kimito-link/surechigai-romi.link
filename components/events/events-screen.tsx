@@ -28,6 +28,7 @@ import appConfig from "@/app.config.json";
 import {
   buildEventReportMailto,
   canJoinNow,
+  eventDescriptionForDisplay,
   extractVenueCoordinates,
   formatEventWhenJst,
   mergeLiveAndUpcoming,
@@ -111,7 +112,7 @@ function EventsList({ isAuthenticated }: { isAuthenticated: boolean }) {
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>ライブ中</Text>
           {liveRows.map((e) => (
-            <EventCard key={e.id} event={e} isAuthenticated={isAuthenticated} />
+            <EventCard key={e.id} event={e} isAuthenticated={isAuthenticated} showPageLink />
           ))}
         </View>
       ) : null}
@@ -119,7 +120,7 @@ function EventsList({ isAuthenticated }: { isAuthenticated: boolean }) {
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>これから</Text>
           {upcomingRows.map((e) => (
-            <EventCard key={e.id} event={e} isAuthenticated={isAuthenticated} />
+            <EventCard key={e.id} event={e} isAuthenticated={isAuthenticated} showPageLink />
           ))}
         </View>
       ) : null}
@@ -127,8 +128,21 @@ function EventsList({ isAuthenticated }: { isAuthenticated: boolean }) {
   );
 }
 
-function EventCard({ event, isAuthenticated }: { event: EventView; isAuthenticated: boolean }) {
-  const coords = extractVenueCoordinates(event.description);
+export function EventCard({
+  event,
+  isAuthenticated,
+  showPageLink = false,
+  returnTo = "/events",
+}: {
+  event: EventView;
+  isAuthenticated: boolean;
+  /** 一覧では当日公式ページ /e/<id> への入口を出す（ページ自身では出さない） */
+  showPageLink?: boolean;
+  /** 「いまここにいる」でログインへ行ったあとに戻る先（当日ページでは /e/<番号>） */
+  returnTo?: string;
+}) {
+  // 限定公開（unlisted）は会場を伏せる約束。説明文に座標があってもピンは描かない（2026-12-24 別 AI レビュー）
+  const coords = event.visibility === "public" ? extractVenueCoordinates(event.description) : null;
   const isLive = canJoinNow(event);
   const place = [event.venueName, event.prefecture].filter(Boolean).join("・");
 
@@ -148,6 +162,11 @@ function EventCard({ event, isAuthenticated }: { event: EventView; isAuthenticat
         <Text style={styles.when}>{formatEventWhenJst(event.startAt, event.endAt)}</Text>
       </View>
       <Text style={styles.cardTitle}>{event.title}</Text>
+      {eventDescriptionForDisplay(event.description) ? (
+        <Text style={styles.description} testID={`event-description-${event.id}`}>
+          {eventDescriptionForDisplay(event.description)}
+        </Text>
+      ) : null}
       {place ? (
         <View style={styles.metaRow}>
           <MaterialIcons name="place" size={16} color={color.accentPrimary} />
@@ -185,7 +204,19 @@ function EventCard({ event, isAuthenticated }: { event: EventView; isAuthenticat
       ) : null}
 
       <View style={styles.actions}>
-        {isLive ? <JoinButton eventId={event.id} isAuthenticated={isAuthenticated} /> : null}
+        {isLive ? <JoinButton eventId={event.id} isAuthenticated={isAuthenticated} returnTo={returnTo} /> : null}
+        {showPageLink ? (
+          <Pressable
+            onPress={() => router.navigate({ pathname: "/e/[id]", params: { id: String(event.id) } } as never)}
+            accessibilityRole="link"
+            accessibilityLabel={`「${event.title}」の当日ページを開く`}
+            style={({ pressed }) => [styles.reportBtn, pressed && styles.pressed]}
+            testID={`event-page-${event.id}`}
+          >
+            <MaterialIcons name="open-in-new" size={16} color={color.accentPrimary} />
+            <Text style={[styles.reportText, { color: color.accentPrimary }]}>当日ページ・共有</Text>
+          </Pressable>
+        ) : null}
         <Pressable
           onPress={openReport}
           accessibilityRole="link"
@@ -201,7 +232,15 @@ function EventCard({ event, isAuthenticated }: { event: EventView; isAuthenticat
   );
 }
 
-function JoinButton({ eventId, isAuthenticated }: { eventId: number; isAuthenticated: boolean }) {
+function JoinButton({
+  eventId,
+  isAuthenticated,
+  returnTo,
+}: {
+  eventId: number;
+  isAuthenticated: boolean;
+  returnTo: string;
+}) {
   const openLoginGuide = useLoginGuide();
   const [error, setError] = useState<string | null>(null);
   const join = trpc.eventParticipation.create.useMutation({
@@ -214,7 +253,7 @@ function JoinButton({ eventId, isAuthenticated }: { eventId: number; isAuthentic
       // セッション切れは英語のサーバー文言を出さず、ログインへ案内する（2026-12-23 別 AI レビュー）
       if (e.data?.code === "UNAUTHORIZED") {
         setError("ログインが切れました。もう一度ログインしてから参加してください。");
-        openLoginGuide({ returnTo: "/events" });
+        openLoginGuide({ returnTo });
         return;
       }
       setError(e.message || "参加表明できませんでした");
@@ -224,7 +263,7 @@ function JoinButton({ eventId, isAuthenticated }: { eventId: number; isAuthentic
   const onPress = () => {
     setError(null);
     if (!isAuthenticated) {
-      openLoginGuide({ returnTo: "/events" });
+      openLoginGuide({ returnTo });
       return;
     }
     join.mutate({ eventId });
@@ -261,6 +300,7 @@ const styles = StyleSheet.create({
   },
   intro: { gap: 4 },
   title: { fontSize: 20, fontWeight: "700", color: color.textPrimary },
+  description: { fontSize: 13, lineHeight: 20, color: color.textSecondary },
   lead: { fontSize: 14, lineHeight: 21, color: color.textSecondary },
   sections: { gap: 20 },
   section: { gap: 12 },

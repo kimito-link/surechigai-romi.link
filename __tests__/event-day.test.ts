@@ -100,3 +100,61 @@ describe("isEventLiveAt（登録した開始・終了で自動的にライブ／
     expect(canJoinNow(c109, new Date("2026-12-28T00:00:00Z"))).toBe(false);
   });
 });
+
+describe("eventDescriptionForDisplay（当日ページに断り書きを出す）", () => {
+  it("座標と地図URLの行を外し、非公式の断り書きは残す", async () => {
+    const { eventDescriptionForDisplay } = await import("../modules/event/core/event-day");
+    const out = eventDescriptionForDisplay(
+      [
+        "コミックマーケット109 の会場です。",
+        "すれ違ひ通信が載せている非公式の案内です。コミックマーケット準備会とは関係ありません。",
+        "座標: 35.630508, 139.792313",
+        "https://www.google.com/maps/@35.63,139.79,17z",
+      ].join("\n"),
+    );
+    expect(out).toContain("非公式の案内です");
+    expect(out).not.toContain("35.630508");
+    expect(out).not.toContain("google.com/maps");
+  });
+
+  it("空なら空文字", async () => {
+    const { eventDescriptionForDisplay } = await import("../modules/event/core/event-day");
+    expect(eventDescriptionForDisplay(null)).toBe("");
+  });
+});
+
+describe("当日ページは「公式」を名乗らない", () => {
+  it("画面とメタ HTML の表示文字列に「公式」が無い（コメントは除く）", async () => {
+    const fs = await import("node:fs");
+    for (const f of ["app/e/[id].tsx", "api/e/[id].ts"]) {
+      const code = fs
+        .readFileSync(f, "utf8")
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/^\s*\/\/.*$/gm, "");
+      expect(code.replace(/非公式/g, "")).not.toMatch(/公式/);
+    }
+  });
+});
+
+describe("当日ページの別 AI レビュー対応（2026-12-24）", () => {
+  it("行の途中の Google マップ URL も説明から消える", async () => {
+    const { eventDescriptionForDisplay } = await import("../modules/event/core/event-day");
+    const out = eventDescriptionForDisplay("会場はここ https://www.google.com/maps/@35.63,139.79,17z です");
+    expect(out).toBe("会場はここ です");
+    expect(eventDescriptionForDisplay("https://maps.google.com/?q=35.6,139.7")).toBe("");
+  });
+
+  it("限定公開の集まりはカードにピンを描かない（visibility を見る）", async () => {
+    const fs = await import("node:fs");
+    const src = fs.readFileSync("components/events/events-screen.tsx", "utf8");
+    expect(src).toMatch(/event\.visibility === "public" \? extractVenueCoordinates\(event\.description\) : null/);
+  });
+
+  it("当日ページはゲストのシェルで開き、ログイン後は当日ページへ戻る", async () => {
+    const { shouldUseGuestWebShell } = await import("../lib/clerk-public-routes");
+    expect(shouldUseGuestWebShell("/e/7")).toBe(true);
+    const fs = await import("node:fs");
+    expect(fs.readFileSync("app/e/[id].tsx", "utf8")).toMatch(/returnTo=\{`\/e\/\$\{event\.id\}`\}/);
+    expect(fs.readFileSync("components/events/events-screen.tsx", "utf8")).not.toMatch(/returnTo: "\/events"/);
+  });
+});
