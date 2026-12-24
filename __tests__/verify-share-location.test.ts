@@ -222,3 +222,15 @@ describe("返した後の先回り凍結が走りきる（Issue #210）", () => 
     expect(src).not.toMatch(/await warmFrozenMapCard\(/);
   });
 });
+
+describe("1回目の HTML を短くする（2026-12-24、X の下書きで画像を取りに来なかった件）", () => {
+  it("最新の公開地点と足あとの照合を同時に引く（直列に戻さない）", () => {
+    const src = readFileSync("api/u/[slug].ts", "utf8");
+    expect(src).toMatch(/Promise\.all\(\[\s*getShareInfoBySlug\(/);
+  });
+  it("getShareInfoBySlug は @ID の解決と設定の読み込みを同時に走らせる", () => {
+    const src = readFileSync("modules/encounter/db/queries.ts", "utf8");
+    const fn = src.slice(src.indexOf("export async function getShareInfoBySlug("));
+    expect(fn.slice(0, 4000)).toMatch(/Promise\.all\(\[\s*resolveProfile\(\),/);
+  });
+});

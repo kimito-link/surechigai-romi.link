@@ -1935,51 +1935,58 @@ export async function getShareInfoBySlug(
   if (userRows.length === 0) return null;
 
   const u = userRows[0];
-  let username = usernameFromName(u.name);
-  // X のプロフィール画像。OGP 地図の丸ピンに使う（2026-08-19 指示）。
-  // 実体は users ではなく twitterUserCache 側にある。
-  let profileImage: string | null = null;
 
-  if (options?.skipUsernameLookup) {
-    // 外部 API も追加クエリも踏まない（呼び出し側がユーザーを待たせている経路）
-  } else if (!username && u.openId.startsWith("clerk:")) {
-    const { fetchClerkTwitterProfiles, syncClerkTwitterProfileToDb } = await import(
-      "../../../server/clerk-profile-sync.js"
-    );
-    const profiles = await fetchClerkTwitterProfiles([u.openId]);
-    const profile = profiles.get(u.openId);
-    if (profile) {
-      await syncClerkTwitterProfileToDb(db, u.id, profile);
-      username = profile.twitterUsername;
+  // X の @ID と丸ピン用の画像を引く処理と、設定の読み込みは互いに依存しないので同時に走らせる。
+  // 2026-12-24: X に貼った直後の1回目に /u/ の HTML が 2.0〜2.3 秒かかり、下書きで
+  // X が地図の画像を取りに来なかった（Cloudflare の Twitterbot の記録）。DB の往復を直列に
+  // 積まないことで、1回目の HTML を短くする。
+  const resolveProfile = async (): Promise<{ username: string | null; profileImage: string | null }> => {
+    let username = usernameFromName(u.name);
+    // X のプロフィール画像。OGP 地図の丸ピンに使う（2026-08-19 指示）。
+    // 実体は users ではなく twitterUserCache 側にある。
+    let profileImage: string | null = null;
+
+    if (options?.skipUsernameLookup) {
+      // 外部 API も追加クエリも踏まない（呼び出し側がユーザーを待たせている経路）
+    } else if (!username && u.openId.startsWith("clerk:")) {
+      const { fetchClerkTwitterProfiles, syncClerkTwitterProfileToDb } = await import(
+        "../../../server/clerk-profile-sync.js"
+      );
+      const profiles = await fetchClerkTwitterProfiles([u.openId]);
+      const profile = profiles.get(u.openId);
+      if (profile) {
+        await syncClerkTwitterProfileToDb(db, u.id, profile);
+        username = profile.twitterUsername;
+      }
+    } else if (!username) {
+      const cacheRows = await db
+        .select({
+          twitterUsername: twitterUserCache.twitterUsername,
+          profileImage: twitterUserCache.profileImage,
+        })
+        .from(twitterUserCache)
+        .where(eq(twitterUserCache.displayName, u.name ?? ""))
+        .limit(1);
+      username = normalizeTwitterUsername(cacheRows[0]?.twitterUsername);
+      profileImage = cacheRows[0]?.profileImage ?? null;
     }
-  } else if (!username) {
-    const cacheRows = await db
-      .select({
-        twitterUsername: twitterUserCache.twitterUsername,
-        profileImage: twitterUserCache.profileImage,
-      })
-      .from(twitterUserCache)
-      .where(eq(twitterUserCache.displayName, u.name ?? ""))
-      .limit(1);
-    username = normalizeTwitterUsername(cacheRows[0]?.twitterUsername);
-    profileImage = cacheRows[0]?.profileImage ?? null;
-  }
 
-  // username が既に分かっている場合も、丸ピン用に画像だけ引く（1クエリ）。
-  if (!profileImage && username && !options?.skipUsernameLookup) {
-    const imgRows = await db
-      .select({ profileImage: twitterUserCache.profileImage })
-      .from(twitterUserCache)
-      .where(eq(twitterUserCache.twitterUsername, username))
-      .limit(1);
-    profileImage = imgRows[0]?.profileImage ?? null;
-  }
+    // username が既に分かっている場合も、丸ピン用に画像だけ引く（1クエリ）。
+    if (!profileImage && username && !options?.skipUsernameLookup) {
+      const imgRows = await db
+        .select({ profileImage: twitterUserCache.profileImage })
+        .from(twitterUserCache)
+        .where(eq(twitterUserCache.twitterUsername, username))
+        .limit(1);
+      profileImage = imgRows[0]?.profileImage ?? null;
+    }
+    return { username, profileImage };
+  };
 
-  const settingsRows = await db
-    .select()
-    .from(userSettings)
-    .where(eq(userSettings.userId, u.id))
-    .limit(1);
+  const [{ username, profileImage }, settingsRows] = await Promise.all([
+    resolveProfile(),
+    db.select().from(userSettings).where(eq(userSettings.userId, u.id)).limit(1),
+  ]);
   const settings = settingsRows[0];
   const precise = settings?.shareLocationPrecise ?? false;
   const paused = settings?.locationPausedUntil
