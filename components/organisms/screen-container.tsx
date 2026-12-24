@@ -1,4 +1,4 @@
-import { Platform, View, type ViewProps } from "react-native";
+import { Platform, View, useWindowDimensions, type ViewProps } from "react-native";
 import { useSegments } from "expo-router";
 import { SafeAreaView, type Edge } from "react-native-safe-area-context";
 
@@ -8,6 +8,10 @@ import { AppFixedTabBar } from "@/components/organisms/web-fixed-tab-bar";
 import { useAppChromeInset } from "@/hooks/use-app-chrome-inset";
 import { goBackOrHome } from "@/components/molecules/native-subpage-bar";
 import { HeaderBackButton } from "@/components/molecules/header-back-button";
+import { WebSideNav, useWebSideNavActive, WEB_SIDE_NAV_WIDTH } from "@/components/organisms/web-side-nav";
+import { WebAppFooter } from "@/components/organisms/web-app-footer";
+import { useAuth } from "@/hooks/use-auth";
+import { computeTabHeaderSpacerHeight } from "@/lib/layout/header-chrome";
 
 export interface ScreenContainerProps extends ViewProps {
   edges?: Edge[];
@@ -34,6 +38,11 @@ export interface ScreenContainerProps extends ViewProps {
    * ★外すのは、画面側で AppHeader を描くログアウト画面のように、付けると二重・流れが壊れる画面だけ。
    */
   nativeChrome?: boolean;
+  /**
+   * Web で headerSlot に独自ヘッダーを渡すときの、そのヘッダーの高さ。
+   * 省略時は headerProps.variant から決める（compact なら細いヘッダー分だけ空ける）。
+   */
+  headerSlotHeight?: number;
 }
 
 export function ScreenContainer({
@@ -49,11 +58,30 @@ export function ScreenContainer({
   showFooter,
   nativeTitle,
   nativeChrome = true,
+  headerSlotHeight,
   ...props
 }: ScreenContainerProps) {
   const segments = useSegments();
   const inTabs = segments[0] === "(tabs)";
-  const chrome = useAppChromeInset();
+  const { width: windowWidth } = useWindowDimensions();
+  const { user, isAuthReadyForUI } = useAuth();
+  /*
+   * ★2026-12-24 ユーザー目線の点検: タブ外の Web 画面（当日ページ /e/・会場のいま・相手の軌跡 /u/）は
+   *   細いヘッダー（約62px）なのに、太いヘッダー分（124px）の余白を取っていて、本文の上に空白の帯が出ていた。
+   *   実際に描くヘッダーの高さだけ空ける（狭い画面でアカウントが2段目に出る分は含める）。
+   */
+  const headerChromeHeight =
+    headerSlot != null && headerSlotHeight != null
+      ? headerSlotHeight
+      : headerSlot == null && headerProps?.variant === "compact"
+        ? computeTabHeaderSpacerHeight({
+            variant: "compact",
+            windowWidth,
+            hasLoggedInAccountRow: Boolean(isAuthReadyForUI && user),
+          })
+        : undefined;
+  const chrome = useAppChromeInset(undefined, headerChromeHeight);
+  const sideNavActive = useWebSideNavActive();
   /*
    * ★2026-12-23 りんくさん「相手のアカウントにとんだら、ヘッダー・フッター・ハンバーガーメニューが無くて不便」。
    *   ネイティブのタブ外の画面（相手の軌跡 /u/・都道府県・プレミアム・規約など）は「戻る＋画面名」の帯だけか、
@@ -63,6 +91,12 @@ export function ScreenContainer({
   // ★2026-12-23: アプリのタブ外の画面にも既定で下のメニューを付ける（以前は Web だけだった）。
   const showFooterBar = (Platform.OS === "web" || nativeChrome) && (showFooter ?? !inTabs);
   const embedHeader = withChrome && !inTabs;
+  /*
+   * ★2026-12-24 ユーザー目線の点検: PC 幅のタブ外の画面は、ヘッダーだけ左のサイドナビ分（200px）ずれ、
+   *   サイドナビ自体は無く、左に空白の帯＋スマホ用の下のメニューが横いっぱいに間延びしていた。
+   *   タブ画面と同じく左のサイドナビ＋細いフッターにそろえる（独自ヘッダーの /u/ は従来どおり）。
+   */
+  const desktopSideNav = withChrome && embedHeader && !headerSlot && sideNavActive && showFooterBar;
   const subpageTitle = nativeTitle ?? headerProps?.title;
 
   const content = (
@@ -108,6 +142,21 @@ export function ScreenContainer({
       >
         {content}
         {showFooterBar ? <AppFixedTabBar /> : null}
+      </View>
+    );
+  }
+
+  if (desktopSideNav) {
+    return (
+      <View
+        className={cn("flex-1", "bg-background", containerClassName)}
+        style={{ overflow: "hidden" }}
+        {...props}
+      >
+        <AppHeader {...headerProps} />
+        <View style={{ flex: 1, marginLeft: WEB_SIDE_NAV_WIDTH }}>{content}</View>
+        <WebSideNav />
+        <WebAppFooter />
       </View>
     );
   }

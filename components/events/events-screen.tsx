@@ -144,6 +144,12 @@ export function EventCard({
   // 限定公開（unlisted）は会場を伏せる約束。説明文に座標があってもピンは描かない（2026-12-24 別 AI レビュー）
   const coords = event.visibility === "public" ? extractVenueCoordinates(event.description) : null;
   const isLive = canJoinNow(event);
+  // 開始前（ライブでも終了でもない）。「いまここにいる」がまだ無いので、いつ出るかを書く（2026-12-24 点検:
+  //   SNS から来た人が「いまここにいる で記録できます」と読んでもボタンが見当たらず、次に何をするか分からなかった）
+  const startMs = new Date(event.startAt).getTime();
+  const upcoming = !isLive && Number.isFinite(startMs) && startMs > Date.now();
+  // 開始前の「参加表明 0人」は、初めて来た人には人気が無いようにしか読めない。数えるのは当日からなので出さない
+  const showParticipantCount = !(upcoming && event.participantCount === 0);
   const place = [event.venueName, event.prefecture].filter(Boolean).join("・");
 
   const openReport = () => {
@@ -173,10 +179,12 @@ export function EventCard({
           <Text style={styles.metaText}>{place}</Text>
         </View>
       ) : null}
-      <View style={styles.metaRow}>
-        <MaterialIcons name="groups" size={16} color={color.textMuted} />
-        <Text style={styles.metaText}>参加表明 {event.participantCount}人</Text>
-      </View>
+      {showParticipantCount ? (
+        <View style={styles.metaRow}>
+          <MaterialIcons name="groups" size={16} color={color.textMuted} />
+          <Text style={styles.metaText}>参加表明 {event.participantCount}人</Text>
+        </View>
+      ) : null}
 
       {coords ? (
         <View style={styles.mapWrap}>
@@ -200,6 +208,15 @@ export function EventCard({
             markerSize={32}
           />
           <Text style={styles.coord}>{formatCoordinate(coords.lat, coords.lng)}</Text>
+        </View>
+      ) : null}
+
+      {upcoming ? (
+        <View style={styles.upcomingNote} testID={`event-upcoming-${event.id}`}>
+          <MaterialIcons name="schedule" size={16} color={color.accentPrimary} />
+          <Text style={styles.upcomingText}>
+            {formatEventWhenJst(event.startAt, null).replace(/〜$/, "")} から、ここに「いまここにいる」ボタンが出ます
+          </Text>
         </View>
       ) : null}
 
@@ -339,6 +356,16 @@ const styles = StyleSheet.create({
   },
   actions: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12, marginTop: 4 },
   joinWrap: { flexShrink: 1, gap: 6 },
+  upcomingNote: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    borderRadius: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    backgroundColor: palette.kimitoBlueSoft,
+  },
+  upcomingText: { fontSize: 13, fontWeight: "700", color: color.textPrimary, flexShrink: 1 },
   joinBtn: {
     minHeight: 44,
     paddingHorizontal: 16,

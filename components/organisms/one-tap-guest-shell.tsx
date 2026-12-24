@@ -1,6 +1,6 @@
 import { usePathname } from "expo-router";
 import { useState } from "react";
-import { ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { loginCtaNote } from "@/lib/native-app-shell";
 import { BrandStamp } from "@/components/brand/brand-stamp";
@@ -111,19 +111,32 @@ function normalizeReturnTo(pathname: string | null): string {
   return pathname.startsWith("/") ? pathname : `/${pathname}`;
 }
 
+/**
+ * ★2026-12-24 ユーザー目線の点検: 地図の上の白い枠（正確に残す・すれ違う…）はボタンに見えるのに、
+ *   押しても何も起きなかった（ホームの同じ形の枠は押せる）。押したら「はじめる」と同じログイン案内を開く。
+ */
 function BenefitRow({
   benefits,
   overlay = false,
+  onPress,
 }: {
   benefits: readonly OneTapGuestBenefit[];
   overlay?: boolean;
+  onPress: () => void;
 }) {
   return (
     <View style={styles.benefitRow}>
       {benefits.slice(0, 3).map((benefit) => (
-        <View
+        <Pressable
           key={benefit.label}
-          style={[styles.benefitItem, overlay && styles.benefitItemOverlay]}
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityLabel={`${benefit.label}（ログインして使う）`}
+          style={({ pressed }) => [
+            styles.benefitItem,
+            overlay && styles.benefitItemOverlay,
+            pressed && { opacity: 0.7 },
+          ]}
         >
           <MaterialIcons
             name={benefit.icon}
@@ -133,7 +146,7 @@ function BenefitRow({
           <Text style={styles.benefitLabel} numberOfLines={1}>
             {benefit.label}
           </Text>
-        </View>
+        </Pressable>
       ))}
     </View>
   );
@@ -202,8 +215,8 @@ export function OneTapGuestShell({
       {headline}
     </Text>
   );
-  const benefitsNode = <BenefitRow benefits={benefits} />;
-  const benefitsOverlayNode = <BenefitRow benefits={benefits} overlay />;
+  const benefitsNode = <BenefitRow benefits={benefits} onPress={handleLogin} />;
+  const benefitsOverlayNode = <BenefitRow benefits={benefits} overlay onPress={handleLogin} />;
 
   return (
     <ScreenContainer containerClassName="bg-background" style={styles.root}>

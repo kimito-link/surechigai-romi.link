@@ -215,6 +215,7 @@ export async function openUserProvidedUrl(url: string): Promise<boolean> {
  * 
  * @param username Twitterユーザー名（@付きでも可）
  */
+// person-link: profile-page — 人のページ（app/u/[slug].tsx）の「X で見る」専用。一覧の札からは呼ばない。
 export function openTwitterProfile(username: string): Promise<boolean> {
   // ★URL は lib/x/person-link.ts だけで組む（x.com に統一。2026-12-23 人の表示）。
   const href = xProfileHref(username);

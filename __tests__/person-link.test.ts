@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatFollowers, normalizeXUsername, xProfileHref } from "../lib/x/person-link";
-import { buildCreatorXUrl } from "../lib/event-creator-url";
+import { buildCreatorXUrl } from "../server/event-creator-x-url";
 
 // 人の表示（2026-12-23 りんく「押すと、その人のアカウントに直接飛べるようにする」）。
 // 正本: web-ios-android templates/person-chip/person-link.mjs。X の URL は lib/x/person-link.ts だけで組む。

@@ -1,0 +1,66 @@
+{
+  "reviewedSha": "c9be4dec3828358b0db53512bc6099f68d23db41",
+  "base": "e632f583a6bd67c16393c9334f8866dd3b656cf1",
+  "at": "2026-12-24T08:02:29+00:00",
+  "fixedBy": "claude",
+  "what": "近くの人の一覧の「Xを見る」ボタンを外し、主催者の X の URL 計算をサーバー側 modules/event/api へ移し、人のページと紹介カードに profile-page の印を付けた",
+  "why": "人の一覧から X へ直接飛ばず、kimito.link かアプリ内の人のページを経由する決まり（人の表示ルール 2026-12-23）",
+  "focus": "外した関数を使っている場所が残っていないか、アプリの画面に Web 用の作りが残っていないか、サーバーとクライアントの import の向き",
+  "files": [
+    "__tests__/person-link.test.ts",
+    "app/u/[slug].tsx",
+    "components/nearby/nearby-presence-screen.tsx",
+    "components/post/encounter-open-modal.tsx",
+    "lib/event-creator-url.ts",
+    "lib/navigation/external-links.ts",
+    "modules/event/api/creator-x-url.ts",
+    "modules/event/api/event.ts",
+    "modules/event/db/participation-queries.ts"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 122h05m)"
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 17,
+      "log": "20261224-164601-review-codex.log",
+      "status": "unavailable",
+      "reason": "rc=1 arted\"} {\"type\":\"error\",\"message\":\"Your workspace is out of credits. Add credits to continue.\"} {\"type\":\"turn.failed\",\"error\":{\"message\":\"Your workspace is out of credits. Add credits to continue.\"}}"
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 976,
+      "log": "20261224-164605-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "modules/event/db/participation-queries.ts",
+          "line": 18,
+          "reason": "`../api/creator-x-url.js` を import している。`modules/event/api/event.ts:46` と `modules/event/api/participation.ts:20` は同じ `../db/participation-queries.js` を import しているので、依存が db から api へ向いている。",
+          "handled": "直した: 主催者の X の URL の関数を server/event-creator-x-url.ts へ移した。modules/event の api と db はどちらも既に server/ から import しているので、db から api へ向く依存が無くなる"
+        },
+        {
+          "severity": "低",
+          "file": "components/nearby/nearby-presence-screen.tsx",
+          "line": 331,
+          "reason": "コメントが「押すと X」と書いている。`PersonIdentity` の `onPress`（components/molecules/person-identity.tsx:119-121）は `openExternalUrl` で kimito.link を開くか `navigate.toPublicTrail` でアプリ内の `/u/<slug>` へ行く。この差分で「Xを見る」ボタンと `xProfileHref` の import は削除されている。",
+          "handled": "直した: コメントを「押すと kimito.link かアプリの中の人のページ」に直した"
+        },
+        {
+          "severity": "低",
+          "file": "components/post/encounter-open-modal.tsx",
+          "line": 195,
+          "reason": "コメントが「押すと X が開く」と書いている。同じファイルの 225-226 行の追加コメントと `person-identity.tsx:119-121` は、`PersonIdentity` の行き先を kimito.link かアプリ内の人のページとしている。",
+          "handled": "直した: コメントを「押すと kimito.link かアプリの中の人のページ」に直した"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

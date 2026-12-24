@@ -1,3 +1,4 @@
+// person-link: profile-page — すれ違ひ通信の中の人のページ。X へはここから飛ぶ（人の表示ルール 2026-12-23）。
 /**
  * 公開共有リンク /u/<slug>
  * 都道府県クリエイター一覧からタップすると、この人の軌跡（地図 + 最近の記録）を表示する。
@@ -8,7 +9,7 @@ import { useLocalSearchParams } from "expo-router";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { ScreenContainer } from "@/components/organisms/screen-container";
 import { BrandLoadingScreen } from "@/components/atoms/brand-loading-screen";
-import { PublicShareHeader } from "@/components/organisms/public-share-header";
+import { PublicShareHeader, PUBLIC_SHARE_HEADER_CHROME_HEIGHT } from "@/components/organisms/public-share-header";
 import { LazyWebTrailMap } from "@/lib/lazy-heavy-components";
 import { CreatorAvatar } from "@/components/molecules/creator-avatar";
 import { FollowersChip } from "@/components/molecules/followers-chip";
@@ -261,6 +262,7 @@ function ShareLocationScreenInner() {
       containerClassName="bg-background"
       // アプリでは下のメニューを付ける（Web の公開 /u/ は Clerk を読まない軽いシェルなので従来どおり外す）。
       showFooter={Platform.OS !== "web"}
+      headerSlotHeight={PUBLIC_SHARE_HEADER_CHROME_HEIGHT}
       /* アプリ: 他の画面と同じヘッダー（戻る・ロゴ・アカウント・メニュー）を ScreenContainer が出す（2026-12-23）。
          狭い画面で「軌跡」が版番号とログインボタンに押されないよう、画面名だけの細いヘッダーにする。
          Web: 公開 /u/ は Clerk を読まない軽いシェルなので、下の headerSlot（PublicShareHeader）のまま。 */

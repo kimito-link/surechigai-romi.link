@@ -52,12 +52,9 @@ export function PublicShareHeader({
         {showLoginButton ? (
           Platform.OS === "web" ? (
             <Link href={signInHref as Href} asChild>
-              <Pressable
-                style={({ pressed }) => [
-                  styles.loginBtn,
-                  pressed && { opacity: 0.85 },
-                ]}
-              >
+              {/* ★Link asChild は style に関数を渡すと Web で背景が落ち、白文字だけの見えないボタンになっていた
+                  （2026-12-24 ユーザー目線の点検）。配列で渡す。 */}
+              <Pressable style={styles.loginBtn} accessibilityLabel="ログイン">
                 <Text style={styles.loginBtnText}>ログイン</Text>
               </Pressable>
             </Link>
