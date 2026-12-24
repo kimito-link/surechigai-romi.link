@@ -1,0 +1,42 @@
+{
+  "reviewedSha": "fc31076effddfd39b91c1733aa7634cbe895efaf",
+  "base": "4c203dacbe5b769996a97f24f9392037b04a3550",
+  "at": "2026-12-24T20:10:04+00:00",
+  "fixedBy": "claude",
+  "what": "審査用デモログインを Clerk の ticket から、CLERK_SECRET_KEY から HMAC で導いたデモ専用の鍵で署名したセッションに替えた。サーバーは Bearer のそのセッションを loginMethod=review_demo の人だけ通し、アプリは SecureStore に置いて Clerk のトークンが無いときに使い、次の起動で戻す",
+  "why": "共有している kimito.link の Clerk 本番はメール・username・電話が全部無効でデモユーザーに識別子を付けられず、ticket の signIn が毎回断られていた。共有の Clerk の設定はほかのサービスに響くので変えない。本番に JWT_SECRET が無いので既存のアプリ用セッションも使えない",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    "__tests__/review-demo-login.test.ts",
+    "__tests__/review-demo-session.test.ts",
+    "components/providers/clerk-auth-bridge.tsx",
+    "server/_core/sdk.ts",
+    "server/review-demo-login.ts",
+    "server/review-demo-session.ts",
+    "shared/review-demo.ts"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 110h22m)"
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 19,
+      "log": "20261225-042842-review-codex.log",
+      "status": "unavailable",
+      "reason": "rc=1 Your workspace is out of credits. Add credits to continue."
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1228,
+      "log": "20261225-042837-review-grok.log",
+      "status": "unavailable",
+      "reason": "時間切れ (1200秒)"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
