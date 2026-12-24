@@ -78,7 +78,11 @@ function EventDayBody({ id, isAuthenticated }: { id: number; isAuthenticated: bo
   };
   const share = () => {
     trackFunnel("map_share", "event_page");
-    void openTwitterShare(`${event.title} の会場はここ。着いたら現在地を刻もう #すれ違ひ通信`, pageUrl);
+    // 限定公開は会場を伏せるので「会場はここ」と言わない（2026-12-24 別 AI レビュー）
+    const text = coords
+      ? `${event.title} の会場はここ。着いたら現在地を刻もう #すれ違ひ通信`
+      : `${event.title} の当日ページ。着いたら現在地を刻もう #すれ違ひ通信`;
+    void openTwitterShare(text, pageUrl);
   };
 
   return (
