@@ -20,7 +20,10 @@ import { hasClerkSessionInStorage } from "@/lib/has-clerk-session";
 import { navigateReplace } from "@/lib/navigation";
 import { goBackOrHome } from "@/components/molecules/native-subpage-bar";
 import { useAuth } from "@/hooks/use-auth";
-import { openTwitterProfile } from "@/lib/navigation/external-links";
+import { openExternalUrl, openTwitterProfile } from "@/lib/navigation/external-links";
+
+/** 本人が kimito.link の公開ページを作る入口（管理画面）。ここからは作らない・公開しない */
+const KIMITO_CREATE_PAGE_URL = "https://kimito.link/dashboard";
 import {
   featureShareLocationFirst,
   parseShareLocationFromQuery,
@@ -72,6 +75,7 @@ function ProfileHeaderContent({
   username,
   followersCount,
   xLinkFailed,
+  linked = false,
 }: {
   profileImage: string | null;
   who: string;
@@ -79,6 +83,8 @@ function ProfileHeaderContent({
   username: string | null;
   followersCount: number | null | undefined;
   xLinkFailed: boolean;
+  /** 行ごと押せる（kimito.link のページへ）ときだけ @ID をリンクの見た目にする */
+  linked?: boolean;
 }) {
   const followers =
     typeof followersCount === "number" && followersCount > 0 ? followersCount : null;
@@ -104,15 +110,15 @@ function ProfileHeaderContent({
           <>
             {/* X から来た人が X に戻れるようにする（交流は X に委譲する設計原則4）。 */}
             {/* 人の表示は4つセット（アイコン・名前・@ID・フォロワー数。2026-12-23 りんくさん）。
-                数が無いときは作らず「不明」と出す */}
+                数が無いときは作らず「フォロワー未取得」と出す */}
             <View style={styles.handleRow}>
-              <Text style={[styles.handle, styles.handleLink]}>
+              <Text style={[styles.handle, linked && styles.handleLink]}>
                 @{username.replace(/^@/, "")}
               </Text>
               {followers !== null ? (
                 <FollowersChip count={followers} compact />
               ) : (
-                <Text style={styles.handleMissing}>フォロワー数 不明</Text>
+                <Text style={styles.handleMissing}>フォロワー未取得</Text>
               )}
             </View>
             {/* 無言 false を出さない（ホワイトリスト漏れ・ポップアップブロックで
@@ -328,11 +334,14 @@ function ShareLocationScreenInner() {
                   アイコンと名前が無反応だった（「クリックできる箇所が全部でなかった」）。
                   プロフィール行ごと1つの押下領域にして、顔・名前・handle のどこを押しても
                   X が開くようにする。押せる範囲を広げるだけで、新しい UI 要素は足さない。 */}
-              {trailQuery.data.username ? (
+              {/* 人の表示（2026-12-23 11:07 りんくさん）: 押すとその人の kimito.link プロフィール。
+                  kimito.link の公開ページが無い人は、この画面がアプリ内のプロフィールなので押せない形にし、
+                  X へは下の「X で見る」から（いきなり X へは飛ばさない）。 */}
+              {trailQuery.data.kimitoProfileUrl ? (
                 <Pressable
-                  onPress={() => handleOpenX(trailQuery.data!.username!)}
+                  onPress={() => void openExternalUrl(trailQuery.data!.kimitoProfileUrl!)}
                   accessibilityRole="link"
-                  accessibilityLabel={`${who}（@${trailQuery.data.username.replace(/^@/, "")}）を X で開く`}
+                  accessibilityLabel={`${who}の kimito.link プロフィールを開く`}
                   style={({ pressed }) => [styles.profileHeader, pressed && styles.handlePressed]}
                 >
                   <ProfileHeaderContent
@@ -342,6 +351,7 @@ function ShareLocationScreenInner() {
                     username={trailQuery.data.username}
                     followersCount={trailQuery.data.followersCount}
                     xLinkFailed={xLinkFailed}
+                    linked
                   />
                 </Pressable>
               ) : (
@@ -350,12 +360,38 @@ function ShareLocationScreenInner() {
                     profileImage={trailQuery.data.profileImage}
                     who={who}
                     fallbackInitial={fallbackInitial}
-                    username={null}
-                    followersCount={null}
-                    xLinkFailed={false}
+                    username={trailQuery.data.username}
+                    followersCount={trailQuery.data.followersCount}
+                    xLinkFailed={xLinkFailed}
                   />
                 </View>
               )}
+              {!trailQuery.data.kimitoProfileUrl &&
+              (trailQuery.data.username || trailQuery.data.isOwner) ? (
+                <View style={styles.profileActions}>
+                  {trailQuery.data.username ? (
+                    <Pressable
+                      onPress={() => handleOpenX(trailQuery.data!.username!)}
+                      accessibilityRole="link"
+                      accessibilityLabel={`${who}（@${trailQuery.data.username.replace(/^@/, "")}）を X で見る`}
+                      style={({ pressed }) => [styles.profileActionButton, pressed && styles.handlePressed]}
+                    >
+                      <Text style={styles.profileActionText}>X で見る</Text>
+                    </Pressable>
+                  ) : null}
+                  {/* 本人にだけ。押すと kimito.link の管理画面へ（ここからページを作ったり公開したりはしない） */}
+                  {trailQuery.data.isOwner ? (
+                    <Pressable
+                      onPress={() => void openExternalUrl(KIMITO_CREATE_PAGE_URL)}
+                      accessibilityRole="link"
+                      accessibilityLabel="kimito.link でページを作る"
+                      style={({ pressed }) => [styles.profileActionButton, pressed && styles.handlePressed]}
+                    >
+                      <Text style={styles.profileActionText}>kimito.link でページを作る</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              ) : null}
               {!trailQuery.data.paused ? (
                 <PublicYearSummary
                   slug={slug}
@@ -411,6 +447,26 @@ function ShareLocationScreenInner() {
 }
 
 const styles = StyleSheet.create({
+  profileActions: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginTop: 8,
+  },
+  profileActionButton: {
+    minHeight: 40,
+    paddingHorizontal: 14,
+    justifyContent: "center",
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: palette.kimitoBlue,
+    backgroundColor: "#FFFFFF",
+  },
+  profileActionText: {
+    color: palette.kimitoBlue,
+    fontSize: 13,
+    fontWeight: "800",
+  },
   handleRow: {
     flexDirection: "row",
     alignItems: "center",

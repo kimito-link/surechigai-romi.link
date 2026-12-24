@@ -58,6 +58,8 @@ export function PrefectureCreatorCard({
         handle={creator.twitterHandle}
         profileImage={creator.profileImage}
         followersCount={creator.followersCount}
+        kimitoProfileUrl={creator.kimitoProfileUrl}
+        shareSlug={creator.shareSlug}
         recyclingKey={`creator-${creator.userId}-${creator.twitterHandle ?? "x"}`}
         avatarSize={48}
       />

@@ -166,6 +166,8 @@ export type NearbyPresencePerson = {
   username: string | null;
   /** X のフォロワー数。分からないときは null（古いサーバーは送らない） */
   followersCount?: number | null;
+  shareSlug?: string | null;
+  kimitoProfileUrl?: string | null;
   lat: number;
   lng: number;
   place: string | null;
@@ -334,6 +336,8 @@ export function NearbyPresenceView({
                     handle={p.username}
                     profileImage={p.profileImage}
                     followersCount={p.followersCount}
+                    kimitoProfileUrl={p.kimitoProfileUrl}
+                    shareSlug={p.shareSlug}
                     avatarSize={44}
                     recyclingKey={`presence-${p.userId}`}
                   />

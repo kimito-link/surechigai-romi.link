@@ -200,6 +200,8 @@ export function EncounterOpenModal({
               handle={item.partnerUsername}
               profileImage={item.partnerProfileImage}
               followersCount={item.partnerFollowersCount}
+              kimitoProfileUrl={item.partnerKimitoUrl}
+              shareSlug={item.partnerShareSlug}
               avatarSize={72}
               recyclingKey={String(item.partnerId ?? item.id)}
               avatarFrameStyle={[styles.modalAvatar, { borderColor: tierColor }]}

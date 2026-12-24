@@ -9,7 +9,8 @@
  *
  * 守ること:
  *   1. 人数・県の順位は zukan.activePrefectures の実データだけ（tRPC ゲートつき）
- *   2. キャラ（りんく・こん太・たぬ姉）は消さずに「キャラの見本」と明記
+ *   2. 見本の人はゆっくり3人（実在の @yukkurilink・@yukkurikonta・@yukkuritanunee）で【デモ】と明記
+ *      （2026-12-23 りんく「存在しない人や、架空の @ID を出さない」「見本には【デモ】と付け、本物の人数や順位には混ぜない」）
  *   3. 架空ハンドル・固定の人数/点数/割合のリテラルを置かない
  */
 import { describe, it, expect } from "vitest";
@@ -26,7 +27,10 @@ describe("ゲスト画面に偽の数字を出さない", () => {
   it("架空の @ハンドルが無い", () => {
     for (const file of [GUEST, PREVIEWS]) {
       const src = read(file);
-      expect(src, file).not.toMatch(/@konta_tabi|@tanunee_ch/);
+      expect(src, file).not.toMatch(/@konta_tabi|@tanunee_ch|@kimitolink/);
+      // 画面に出す @ID は実在のゆっくり3人だけ
+      const shown = [...src.matchAll(/(?:>|【デモ】)\s*@([A-Za-z0-9_]{1,15})/g)].map((m) => m[1]);
+      for (const h of shown) expect(["yukkurilink", "yukkurikonta", "yukkuritanunee"], file).toContain(h);
     }
   });
 
@@ -44,9 +48,10 @@ describe("ゲスト画面に偽の数字を出さない", () => {
     expect(src).toContain("useTrpcReady()");
   });
 
-  it("キャラは残し、見本と明記する", () => {
+  it("見本はゆっくり3人（実在の @ID）で、【デモ】と明記する", () => {
     const src = read(GUEST);
-    for (const name of ["君斗りんく", "こん太", "たぬ姉"]) expect(src).toContain(name);
-    expect(src).toContain("キャラの見本");
+    for (const name of ["ゆっくりりんく", "こん太", "たぬ姉"]) expect(src).toContain(name);
+    for (const h of ["yukkurilink", "yukkurikonta", "yukkuritanunee"]) expect(src).toContain(`handle: "${h}"`);
+    expect(src).toContain("【デモ】");
   });
 });
