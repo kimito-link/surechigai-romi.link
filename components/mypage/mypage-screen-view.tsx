@@ -10,17 +10,16 @@ import {
   View,
   Text,
   ScrollView,
-  Linking,
   Platform,
   Pressable,
   Switch,
 } from "react-native";
 import { Image } from "expo-image";
 import MaterialIcons from "@/lib/icons/material-icons";
-import appConfig from "@/app.config.json";
 import { ScreenContainer } from "@/components/organisms/screen-container";
 import { TabScreenHeader } from "@/components/organisms/tab-screen-header";
 import { MySignalSummary } from "@/components/dashboard/my-signal-summary";
+import { KimitoSiblingAppsSection } from "@/components/molecules/kimito-sibling-apps-section";
 import { SponsorSlot } from "@/components/molecules/sponsor-slot";
 import { MypageActionList } from "@/components/dashboard/mypage-action-list";
 import { LatestFootprintCard } from "@/components/dashboard/latest-footprint-card";
@@ -280,6 +279,9 @@ export function MypageScreenView(props: MypageScreenViewProps) {
         {/* 協賛枠。在庫が無い/今日の上限に達している場合は何も描かない。
             統計の直後＝「自分の記録を見終えた」区切りに置く。 */}
         <SponsorSlot slot="mypage_stats" />
+
+        {/* 姉妹アプリへの入口（アプリの中はその OS のストア、Web は Web 版）。2026-12-24 */}
+        <KimitoSiblingAppsSection />
 
         {/* アカウント（常に見える）: アカウント削除の入口。
             ★2026-12-09 iOS 1.0.2 が 5.1.1(v)「アプリ内に削除の導線が無い」で却下された。
@@ -579,26 +581,6 @@ export function MypageScreenView(props: MypageScreenViewProps) {
             <MaterialIcons name="stars" size={20} color={color.accentAlt} style={{ marginRight: 12 }} />
             <Text style={[styles.menuItemText, { color: color.textPrimary }]}>Special Thanks</Text>
           </Pressable>
-
-          {/* 姉妹サービス導線：同じアカウント(シグナルID)でそのまま接続できる別サービスへ。 */}
-          {(appConfig.siblingServices ?? []).map((svc) => (
-            <Pressable
-              key={svc.url}
-              onPress={() => Linking.openURL(svc.url)}
-              style={({ pressed }) => [styles.menuItem, pressed && { opacity: 0.7 }]}
-            >
-              <MaterialIcons name="hub" size={20} color={color.accentAlt} style={{ marginRight: 12 }} />
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.menuItemText, { color: color.textPrimary }]}>{svc.name}</Text>
-                {svc.sharedAccount && (
-                  <Text style={{ color: color.textMuted, fontSize: 11, marginTop: 2 }}>
-                    同じアカウントで接続 / 登録不要
-                  </Text>
-                )}
-              </View>
-              <MaterialIcons name="open-in-new" size={16} color={color.textMuted} />
-            </Pressable>
-          ))}
 
           {/* 別アカウントへの切り替え。ログアウト（危険操作）とは別枠にして、
               区切り線より前＝通常操作として置く。 */}
