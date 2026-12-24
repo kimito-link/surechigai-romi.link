@@ -37,7 +37,7 @@ export function extractVenueCoordinates(
 
 /**
  * 説明文から、画面に出す文だけを残す（座標の行・Google マップ URL の行は地図で見せるので外す）。
- * 「非公式の案内です」などの断り書きは必ず残る（C109 の約束、2026-12-23）。
+ * 「非公式の案内です」などの断り書きは残す（C109 の約束、2026-12-23）。
  */
 export function eventDescriptionForDisplay(description: string | null | undefined): string {
   if (!description) return "";
