@@ -78,6 +78,9 @@ export function InlineLoginPrompt({
 const styles = StyleSheet.create({
   wrap: {
     width: "100%",
+    // PC 幅で「1タップではじめる」が横いっぱい（約1250px）に伸びないようにする（2026-12-24 点検）
+    maxWidth: 560,
+    alignSelf: "center",
     gap: 12,
     paddingVertical: 14,
   },

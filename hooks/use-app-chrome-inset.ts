@@ -7,7 +7,11 @@ import { tabBar } from "@/theme/tokens";
 import { computeAppChromeInsets } from "@/lib/layout/responsive-layout";
 
 /** 固定ヘッダー + （タブ外なら）固定フッターの inset */
-export function useAppChromeInset(extra = tabBar.chromeExtra): {
+export function useAppChromeInset(
+  extra = tabBar.chromeExtra,
+  /** 実際に描く固定ヘッダーの高さ（省略時は太いヘッダー） */
+  headerChromeHeight: number = APP_HEADER_CHROME_HEIGHT,
+): {
   paddingTop: number;
   paddingBottom: number;
   inTabs: boolean;
@@ -22,7 +26,7 @@ export function useAppChromeInset(extra = tabBar.chromeExtra): {
     inTabs,
     safeAreaTop: insets.top,
     safeAreaBottom: insets.bottom,
-    headerChromeHeight: APP_HEADER_CHROME_HEIGHT,
+    headerChromeHeight,
     extra,
   });
 

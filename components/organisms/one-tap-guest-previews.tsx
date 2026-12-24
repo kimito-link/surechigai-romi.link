@@ -391,17 +391,22 @@ export function MypageGuestPreview() {
           <View style={styles.avatarGhost}>
             <MaterialIcons name="person" size={44} color={color.textHint} />
           </View>
+          {/* ★2026-12-24 ユーザー目線の点検: 灰色の棒（スケルトン）は「ずっと読み込み中」に見えた。
+              何が出るのかを文字で書く（架空の人は出さない）。 */}
           <View style={styles.skeletonStack}>
-            <View style={[styles.skeleton, { width: "68%" }]} />
-            <View style={[styles.skeleton, { width: "92%" }]} />
-            <View style={[styles.skeleton, { width: "78%" }]} />
+            <Text style={styles.profileMockTitle}>あなたのアイコン・名前・@ID</Text>
+            <Text style={styles.profileMockText}>ログインすると X から読み込みます</Text>
           </View>
         </View>
         <View style={styles.settingsMock}>
-          {["公開範囲", "一時停止", "X連携"].map((label) => (
+          {[
+            ["公開範囲", "だれに見せるか選べる"],
+            ["一時停止", "いつでも止められる"],
+            ["X連携", "フォロワー数も表示"],
+          ].map(([label, value]) => (
             <View key={label} style={styles.settingsRow}>
               <Text style={styles.settingsLabel}>{label}</Text>
-              <View style={styles.settingsPill} />
+              <Text style={styles.settingsValue}>{value}</Text>
             </View>
           ))}
         </View>
@@ -864,12 +869,21 @@ const styles = StyleSheet.create({
   },
   skeletonStack: {
     flex: 1,
-    gap: 10,
+    gap: 6,
   },
-  skeleton: {
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: palette.kimitoBorderSoft,
+  profileMockTitle: {
+    color: color.textPrimary,
+    fontSize: 15,
+    fontWeight: "800",
+  },
+  profileMockText: {
+    color: color.textMuted,
+    fontSize: 12,
+  },
+  settingsValue: {
+    color: color.textSecondary,
+    fontSize: 12,
+    fontWeight: "700",
   },
   settingsMock: {
     marginTop: 24,
@@ -886,11 +900,5 @@ const styles = StyleSheet.create({
     color: color.textMuted,
     fontSize: 12,
     fontWeight: "700",
-  },
-  settingsPill: {
-    width: 42,
-    height: 18,
-    borderRadius: 999,
-    backgroundColor: palette.kimitoBorderSoft,
   },
 });

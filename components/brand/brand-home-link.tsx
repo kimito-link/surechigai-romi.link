@@ -30,6 +30,11 @@ export type BrandHomeLinkProps = {
   /** 旧: ワードマークの出し分け。2026-11-13 にロゴへ一本化したので今は使わない（呼び出し側の互換のため残す） */
   hideWordmark?: boolean;
   singleLine?: boolean;
+  /**
+   * ロゴを出さず画面名だけにする。狭い画面で左に「ホーム／戻る」があるとき、
+   * ロゴとログインボタンに押されて画面名が「当日…」まで切れていた（2026-12-24 点検）。
+   */
+  hideMark?: boolean;
 };
 
 function goHome() {
@@ -44,6 +49,7 @@ export function BrandHomeLink({
   title = "君斗りんくのすれ違ひ通信",
   isDesktop = false,
   compact = false,
+  hideMark = false,
 }: BrandHomeLinkProps) {
   const markHeight = compact ? 30 : MARK_HEIGHT;
   const titleSize = compact ? 14 : isDesktop ? 17 : 15;
@@ -67,13 +73,17 @@ export function BrandHomeLink({
           見ておらず（ExpoImage.web.tsx の ImageWrapper 呼び出し）、alt prop は
           プレースホルダー経路にしか効かない。alt を渡しても <img> に出ないので
           accessibilityLabel を使う（axe: image-alt）。空文字も falsy で消える。 */}
-      <Image
-        source={KIMITO_LINK_MARK}
-        accessibilityLabel={PARENT_BRAND}
-        style={{ width: Math.round(markHeight * KIMITO_LINK_MARK_ASPECT), height: markHeight, flexShrink: 0 }}
-        contentFit="contain"
-      />
-      <View style={styles.divider} />
+      {hideMark ? null : (
+        <>
+          <Image
+            source={KIMITO_LINK_MARK}
+            accessibilityLabel={PARENT_BRAND}
+            style={{ width: Math.round(markHeight * KIMITO_LINK_MARK_ASPECT), height: markHeight, flexShrink: 0 }}
+            contentFit="contain"
+          />
+          <View style={styles.divider} />
+        </>
+      )}
       <View style={styles.titleRow}>
         <Text
           style={[styles.title, { fontSize: titleSize }]}

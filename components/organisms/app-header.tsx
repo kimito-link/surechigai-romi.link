@@ -233,6 +233,7 @@ export function AppHeader({
               isDesktop={isDesktop}
               isNarrow={isNarrow}
               compact={isCompactHeader}
+              hideMark={isCompactHeader && isNarrow && leftElement != null}
             />
           </View>
 
