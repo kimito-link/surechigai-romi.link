@@ -224,8 +224,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     try {
       const db = await getDb();
       if (db) {
-        const info = await getShareInfoBySlug(db, slug, undefined, { ogpContext: true });
         const queryHint = parseShareLocationFromQuery(req.query);
+        // ポストした時の足あとを DB から引く（正確な座標・詳しい住所）。本人が消したものは出さない。
+        // URL の地名・座標はそのまま使わない（2026-12-23 なりすまし対策、lib/ogp/verify-share-location.ts）。
+        // 最新の公開地点（info）と、URL が指す足あとの照合は、互いに依存しないので同時に引く
+        // （2026-12-24: 1回目の HTML が 2 秒を超え、X の下書きで画像を取りに来なかった）。
+        const [info, verified] = await Promise.all([
+          getShareInfoBySlug(db, slug, undefined, { ogpContext: true }),
+          resolveVerifiedShareLocation({
+            info: null,
+            queryHint,
+            lookups: footprintLookups(db, slug),
+          }),
+        ]);
         const infoLocation: ShareLocationInfo | null = info
           ? {
               area: info.area,
@@ -238,13 +249,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               recordedAt: info.recordedAt,
             }
           : null;
-        // ポストした時の足あとを DB から引く（正確な座標・詳しい住所）。本人が消したものは出さない。
-        // URL の地名・座標はそのまま使わない（2026-12-23 なりすまし対策、lib/ogp/verify-share-location.ts）
-        resolvedLocation = await resolveVerifiedShareLocation({
-          info: infoLocation,
-          queryHint,
-          lookups: footprintLookups(db, slug),
-        });
+        // 照合で足あとが見つからない・非公開のときは、最新の公開地点
+        resolvedLocation = verified ?? infoLocation;
 
         if (info || resolvedLocation) {
           const who = info?.username ? `@${info.username}` : info?.name ?? "この人";
