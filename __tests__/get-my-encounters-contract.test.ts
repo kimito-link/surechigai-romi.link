@@ -335,7 +335,7 @@ describe("getMyEncounters — 返却契約", () => {
     });
 
     const items = await getMyEncounters(db as never, selfUserId);
-    expect(items[0].partnerProfileImage).toBe("https://unavatar.io/x/partner_user");
+    expect(items[0].partnerProfileImage).toBe("https://unavatar.io/x/partner_user?fallback=false");
     // followersCount の 0 は「未取得」と区別できないので null にする契約
     expect(items[0].partnerFollowersCount).toBeNull();
   });

@@ -56,6 +56,6 @@ describe("toPrefectureCreatorListProfile", () => {
       },
     );
 
-    expect(profile.profileImage).toBe("https://unavatar.io/x/streamerfunch");
+    expect(profile.profileImage).toBe("https://unavatar.io/x/streamerfunch?fallback=false");
   });
 });

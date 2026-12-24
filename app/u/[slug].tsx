@@ -1,4 +1,4 @@
-// person-link: profile-page — すれ違ひ通信の中の人のページ。X へはここから飛ぶ（人の表示ルール 2026-12-23）。
+// すれ違ひ通信の中の人のページ（足あと）。ここから kimito.link のプロフィールへ。X へは kimito.link から（人の表示ルール 2026-12-24）。
 /**
  * 公開共有リンク /u/<slug>
  * 都道府県クリエイター一覧からタップすると、この人の軌跡（地図 + 最近の記録）を表示する。
@@ -23,7 +23,8 @@ import { goBackOrHome } from "@/components/molecules/native-subpage-bar";
 import { useAuth } from "@/hooks/use-auth";
 import { HeaderBackButton } from "@/components/molecules/header-back-button";
 import { shouldShowGuestCta, type GuestCtaInput } from "@/lib/auth/auth-ready-policy";
-import { openExternalUrl, openTwitterProfile } from "@/lib/navigation/external-links";
+import { openExternalUrl } from "@/lib/navigation/external-links";
+import { kimitoProfileButtonHref } from "@/lib/x/person-link";
 
 /** 本人が kimito.link の公開ページを作る入口（管理画面）。ここからは作らない・公開しない */
 const KIMITO_CREATE_PAGE_URL = "https://kimito.link/dashboard";
@@ -77,7 +78,6 @@ function ProfileHeaderContent({
   fallbackInitial,
   username,
   followersCount,
-  xLinkFailed,
   linked = false,
 }: {
   profileImage: string | null;
@@ -85,7 +85,6 @@ function ProfileHeaderContent({
   fallbackInitial: string;
   username: string | null;
   followersCount: number | null | undefined;
-  xLinkFailed: boolean;
   /** 行ごと押せる（kimito.link のページへ）ときだけ @ID をリンクの見た目にする */
   linked?: boolean;
 }) {
@@ -111,7 +110,6 @@ function ProfileHeaderContent({
         </Text>
         {username ? (
           <>
-            {/* X から来た人が X に戻れるようにする（交流は X に委譲する設計原則4）。 */}
             {/* 人の表示は4つセット（アイコン・名前・@ID・フォロワー数。2026-12-23 りんくさん）。
                 数が無いときは作らず「フォロワー未取得」と出す */}
             <View style={styles.handleRow}>
@@ -124,13 +122,6 @@ function ProfileHeaderContent({
                 <Text style={styles.handleMissing}>フォロワー未取得</Text>
               )}
             </View>
-            {/* 無言 false を出さない（ホワイトリスト漏れ・ポップアップブロックで
-                「押しても何も起きない」状態にした前科がある） */}
-            {xLinkFailed ? (
-              <Text style={styles.handleError}>
-                X を開けませんでした。もう一度お試しください。
-              </Text>
-            ) : null}
           </>
         ) : (
           <Text style={styles.handleMissing}>X アカウント不明</Text>
@@ -184,7 +175,6 @@ function ShareLocationScreenInner() {
   const viewer = useViewerAuth();
   const showGuestPrompt = shouldShowGuestCta(viewer);
   // X を開けなかったことをユーザーに伝えるため（無言 false にしない）
-  const [xLinkFailed, setXLinkFailed] = useState(false);
 
   // シェアカード /s/<id> から来た人（?from=share）の流入元を、ログイン完了まで運ぶ（sign-in.tsx が lp_signin で数える）。
   // 未ログインのときだけ覚える。Cookie・ID なし、同じタブの sessionStorage だけ。
@@ -193,18 +183,6 @@ function ShareLocationScreenInner() {
     if (Platform.OS !== "web" || hasClerkSessionInStorage()) return;
     rememberLpSource(fromParam);
   }, [fromParam]);
-
-  /**
-   * 投稿者の X プロフィールを開く。
-   *
-   * 現在タブを X に差し替える fallback は書かない（着地ページが失われるうえ、
-   * 成功扱いになって案内も出ない。lib/share.ts:174-179 の 2026-08-04 実障害）。
-   * openTwitterProfile は新規タブ／ネイティブは Linking で開く。
-   */
-  const handleOpenX = async (username: string) => {
-    const opened = await openTwitterProfile(username);
-    setXLinkFailed(!opened);
-  };
 
   // 年まとめ: 1月前半は前の年（年末にシェアされた /u を年明けに開く人が多い）。それ以外は今年
   const summaryYear = yearReviewSeasonYear() ?? jstYear();
@@ -234,6 +212,12 @@ function ShareLocationScreenInner() {
     ? displayWho(trailQuery.data.name, trailQuery.data.username)
     : "";
   const fallbackInitial = (trailQuery.data?.name || trailQuery.data?.username || "?").slice(0, 1);
+  const kimitoHref = trailQuery.data
+    ? kimitoProfileButtonHref({
+        kimitoProfileUrl: trailQuery.data.kimitoProfileUrl,
+        handle: trailQuery.data.username,
+      })
+    : null;
   const explicitShareLocation = useMemo(
     () =>
       parseShareLocationFromQuery({
@@ -349,9 +333,13 @@ function ShareLocationScreenInner() {
               {/* 人の表示（2026-12-23 11:07 りんくさん）: 押すとその人の kimito.link プロフィール。
                   kimito.link の公開ページが無い人は、この画面がアプリ内のプロフィールなので押せない形にし、
                   X へは下の「X で見る」から（いきなり X へは飛ばさない）。 */}
-              {trailQuery.data.kimitoProfileUrl ? (
+              {/* 人の表示（2026-12-24 りんくさん「全部その固有のプロフィールページを用意しておいて、
+                  その後に、そこから kimito.link に飛べるように」）: この足あとのページがすれ違ひの人のページ。
+                  @ID が分かる人は全員、ここから kimito.link のプロフィールへ（公開ページ、無ければ kimito.link の中のプロフィール）。
+                  X へは kimito.link のページから（ここに「X で見る」は置かない）。 */}
+              {kimitoHref ? (
                 <Pressable
-                  onPress={() => void openExternalUrl(trailQuery.data!.kimitoProfileUrl!)}
+                  onPress={() => void openExternalUrl(kimitoHref)}
                   accessibilityRole="link"
                   accessibilityLabel={`${who}の kimito.link プロフィールを開く`}
                   style={({ pressed }) => [styles.profileHeader, pressed && styles.handlePressed]}
@@ -362,7 +350,6 @@ function ShareLocationScreenInner() {
                     fallbackInitial={fallbackInitial}
                     username={trailQuery.data.username}
                     followersCount={trailQuery.data.followersCount}
-                    xLinkFailed={xLinkFailed}
                     linked
                   />
                 </Pressable>
@@ -374,25 +361,23 @@ function ShareLocationScreenInner() {
                     fallbackInitial={fallbackInitial}
                     username={trailQuery.data.username}
                     followersCount={trailQuery.data.followersCount}
-                    xLinkFailed={xLinkFailed}
                   />
                 </View>
               )}
-              {!trailQuery.data.kimitoProfileUrl &&
-              (trailQuery.data.username || trailQuery.data.isOwner) ? (
+              {kimitoHref || (trailQuery.data.isOwner && !trailQuery.data.kimitoProfileUrl) ? (
                 <View style={styles.profileActions}>
-                  {trailQuery.data.username ? (
+                  {kimitoHref ? (
                     <Pressable
-                      onPress={() => handleOpenX(trailQuery.data!.username!)}
+                      onPress={() => void openExternalUrl(kimitoHref)}
                       accessibilityRole="link"
-                      accessibilityLabel={`${who}（@${trailQuery.data.username.replace(/^@/, "")}）を X で見る`}
+                      accessibilityLabel={`${who}の kimito.link プロフィールを見る`}
                       style={({ pressed }) => [styles.profileActionButton, pressed && styles.handlePressed]}
                     >
-                      <Text style={styles.profileActionText}>X で見る</Text>
+                      <Text style={styles.profileActionText}>kimito.link のプロフィールを見る</Text>
                     </Pressable>
                   ) : null}
                   {/* 本人にだけ。押すと kimito.link の管理画面へ（ここからページを作ったり公開したりはしない） */}
-                  {trailQuery.data.isOwner ? (
+                  {trailQuery.data.isOwner && !trailQuery.data.kimitoProfileUrl ? (
                     <Pressable
                       onPress={() => void openExternalUrl(KIMITO_CREATE_PAGE_URL)}
                       accessibilityRole="link"
@@ -585,11 +570,6 @@ const styles = StyleSheet.create({
   },
   handlePressed: {
     opacity: 0.7,
-  },
-  handleError: {
-    color: color.textMuted,
-    fontSize: 12,
-    marginTop: 2,
   },
   bannerWrap: {
     width: "100%",

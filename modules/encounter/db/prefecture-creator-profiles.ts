@@ -74,7 +74,8 @@ function mergeWithClerkProfile(
     twitterId: clerk?.twitterId ?? cached?.twitterId ?? null,
     displayName: cached?.displayName ?? clerk?.displayName ?? null,
     profileImage: pickBestProfileImage(clerk?.profileImage, cached?.profileImage),
-    followersCount: cached?.followersCount || clerk?.followersCount || null,
+    // kimito.link 共通アカウントの数（新しいときだけ入る）を先に。キャッシュは古いことがある（12-24 880 と 1,017 のずれ）
+    followersCount: clerk?.followersCount || cached?.followersCount || null,
   };
 }
 

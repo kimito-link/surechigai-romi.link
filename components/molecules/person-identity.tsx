@@ -57,7 +57,7 @@ export function PersonIdentity({
   style,
 }: PersonIdentityProps) {
   const handle = unavailable ? null : normalizeTwitterUsername(rawHandle);
-  const target = personTarget({ kimitoProfileUrl, shareSlug, unavailable });
+  const target = personTarget({ kimitoProfileUrl, shareSlug, handle, unavailable });
   const followers =
     typeof followersCount === "number" && followersCount > 0 ? followersCount : null;
   const centered = layout === "center";
