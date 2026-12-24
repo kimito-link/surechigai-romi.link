@@ -205,7 +205,9 @@ function ShareLocationScreenInner() {
   const openLoginGuide = useLoginGuide();
   const handleCreateOwnYear = () => {
     // viewer はアプリでは useAuth、Web では保存済みの印。どちらかでログイン済みなら自分の年まとめへ
-    if (viewer.isAuthenticated || authContextSignedIn) {
+    // （Web の軽いシェルは isAuthenticated が常に false なので、保存済みの印 webSessionHint も見る。
+    //   Clerk の読み込み待ちでログイン済みの人をログイン案内に送らない。2026-12-24 別 AI レビュー）
+    if (viewer.isAuthenticated || viewer.webSessionHint === true || authContextSignedIn) {
       navigate.toReview("public_year", summaryYear);
       return;
     }

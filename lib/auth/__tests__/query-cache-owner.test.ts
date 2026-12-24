@@ -31,4 +31,14 @@ describe("decideQueryCacheReset（前の人のキャッシュを捨てるか）"
       nextOwner: "clerk:a",
     });
   });
+  it("記録が無い（仕組みが入る前の保存）は、誰のものか分からないので捨てる", () => {
+    expect(decideQueryCacheReset({ isReady: true, currentOwner: "clerk:b", storedOwner: undefined })).toEqual({
+      action: "clear",
+      nextOwner: "clerk:b",
+    });
+    expect(decideQueryCacheReset({ isReady: true, currentOwner: null, storedOwner: undefined })).toEqual({
+      action: "clear",
+      nextOwner: null,
+    });
+  });
 });
