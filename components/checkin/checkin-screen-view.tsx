@@ -79,6 +79,8 @@ export type CheckinScreenViewProps = {
   handleRetryLocation: () => void;
   handleCheckin: () => void;
   handleShareLocation: () => void;
+  /** 初めてのチェックイン（ホームの「現在地を登録してシェア」から）。シェアの文言が「参加したよ！」になる */
+  isJoinShare?: boolean;
   /** 「ここでおいしいもの食べた」を X の下書きで開く（同じ地図カード・本文だけグルメ向け） */
   handleShareFood?: () => void;
   /** 道の状況（渋滞・通行止めなど）を地図に3時間出し、X の下書きを開く */
@@ -138,6 +140,7 @@ export function CheckinScreenView(props: CheckinScreenViewProps) {
     handleRetryLocation,
     handleCheckin,
     handleShareLocation,
+    isJoinShare = false,
     handleShareFood,
     handleShareRoad,
     reportedRoadKind = null,
@@ -236,6 +239,7 @@ export function CheckinScreenView(props: CheckinScreenViewProps) {
                 onRecheck={handleCheckin}
                 recheckDisabled={isPausing}
                 onShare={handleShareLocation}
+                shareLabel={isJoinShare ? "参加をXでシェア" : undefined}
                 onCopyInstagram={handleCopyInstagramLink}
                 isSharing={isSharing}
                 sharePreview={

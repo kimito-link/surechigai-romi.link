@@ -156,7 +156,8 @@ export function pickRoadReportMarkers(
   }[],
   center: { lat: number; lng: number },
   blocked: Set<number>,
-  viewerId: number,
+  /** 見ている人。ゲスト（/road を未ログインで開いた人）は null で、isSelf はいつも false */
+  viewerId: number | null,
 ): RoadReportMarker[] {
   const out: RoadReportMarker[] = [];
   for (const r of rows) {
@@ -170,7 +171,7 @@ export function pickRoadReportMarkers(
       lng: r.lng,
       place: r.place,
       reportedAt: new Date(r.reportedAt).toISOString(),
-      isSelf: r.userId === viewerId,
+      isSelf: viewerId != null && r.userId === viewerId,
     });
     if (out.length >= ROAD_REPORT_LIMIT) break;
   }
