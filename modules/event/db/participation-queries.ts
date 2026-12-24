@@ -15,7 +15,7 @@ import {
   lookupCacheByDisplayNames,
   lookupCacheByDisplayNameFuzzy,
 } from "../../../server/creator-profile-enricher.js";
-import { buildCreatorXUrl } from "../../../lib/event-creator-url.js";
+import { buildCreatorXUrl } from "../api/creator-x-url.js";
 
 type DB = PostgresJsDatabase<typeof schema>;
 

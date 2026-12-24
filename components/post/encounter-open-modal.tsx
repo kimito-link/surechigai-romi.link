@@ -222,6 +222,8 @@ export function EncounterOpenModal({
                 相手の言葉は X で見てもらう＝X を見に行くきっかけを増やす。
                 あわせて、他人の自由文がアプリ内に表示される場所を減らす（App Store 1.2）。
                 URL は検証済みハンドルからだけ組む（表示名から組むと 404 になる。2026-08-07）。 */}
+            {/* person-link: profile-page — このモーダルはすれ違った相手の紹介カード（人のページ相当）。
+                上の PersonIdentity は kimito.link／アプリ内のページへ。X へはこの「X で見る」ボタンからだけ（人の表示ルール 2026-12-23）。 */}
             {modalHandle && profileHref && (
               <Pressable
                 onPress={() => Linking.openURL(profileHref)}

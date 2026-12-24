@@ -12,7 +12,6 @@
  * ★useToast は使わない（ToastProvider の外でも描画されうる。photo-import と同じ理由）。
  */
 import { PersonIdentity } from "@/components/molecules/person-identity";
-import { xProfileHref } from "@/lib/x/person-link";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   View,
@@ -22,7 +21,6 @@ import {
   StyleSheet,
   ActivityIndicator,
   Image,
-  Linking,
   useWindowDimensions,
 } from "react-native";
 import { ScreenContainer } from "@/components/organisms/screen-container";
@@ -358,17 +356,6 @@ export function NearbyPresenceView({
                   </Pressable>
                 </View>
                 <View style={styles.rowActions}>
-                  {xProfileHref(p.username) ? (
-                    <Pressable
-                      onPress={() => void Linking.openURL(xProfileHref(p.username)!)}
-                      accessibilityRole="link"
-                      accessibilityLabel={`${name} さんの X を見る`}
-                      hitSlop={6}
-                      style={({ pressed }) => [styles.xButton, pressed && { opacity: 0.85 }]}
-                    >
-                      <Text style={styles.xButtonText}>Xを見る</Text>
-                    </Pressable>
-                  ) : null}
                   <View style={styles.iconRow}>
                     <NavigateToPlaceButton lat={p.lat} lng={p.lng} placeLabel={p.place ?? undefined} compact />
                     <Pressable
@@ -564,15 +551,6 @@ const styles = StyleSheet.create({
   rowMeta: { fontSize: 12, color: color.textSecondary },
   rowDistance: { fontWeight: "800", color: palette.kimitoOrangeText },
   rowActions: { alignItems: "flex-end", gap: 6 },
-  xButton: {
-    minHeight: 32,
-    paddingHorizontal: 12,
-    borderRadius: 16,
-    backgroundColor: palette.kimitoBlue,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  xButtonText: { fontSize: 12, fontWeight: "800", color: palette.white },
   iconRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   iconButton: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
 
