@@ -1,0 +1,42 @@
+{
+  "reviewedSha": "d27cae04603045ff1ce9b5338a92ef289880c8c4",
+  "base": "46aae41522c0bf5fb1fd96986ccb999fbc783f78",
+  "at": "2026-12-24T03:52:38+00:00",
+  "fixedBy": "claude",
+  "what": "集まりの参加表明を、開始後も終了時刻まで一覧（これから・ライブ中）に残す（自動ライブで status が upcoming のままでも外れない）",
+  "why": "#285 の自動ライブで、開始後に当日の参加表明が一覧から消える件（別 AI レビューの指摘、Issue #287）。C109 の前に直すため",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    "modules/event/db/participation-queries.ts"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 125h45m)"
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 7,
+      "status": "unavailable",
+      "reason": "rc=1 Your workspace is out of credits. Add credits to continue."
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 405,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "modules/event/db/participation-queries.ts",
+          "line": 142,
+          "reason": "`gt(events.endAt, now)` は `endAt` が NULL だと真にならないため、開始後かつ `status` が `upcoming` の参加表明は従来どおり外れる。`endAt` は NULL 可（drizzle/schema/event.ts:74）で作成時も省略でき（modules/event/api/event.ts:159,195）、`deriveStatus` は `endAt` が無いと `ended` にしない（modules/event/core/status.ts:69,78-80）。同じ「終了前」は modules/event/db/queries.ts:66 と :97 が `isNull(endAt)` または `gt(endAt, now)` としている。",
+          "handled": "直した: 条件を or(gte(startAt, now), status=live, isNull(endAt), gt(endAt, now)) にして、終了時刻の無い集まりも listLivePublic と同じく開始後に残す。見本 DB で終了時刻なしの集まりが開始後も一覧に残ることを確認"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
