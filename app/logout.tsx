@@ -122,7 +122,13 @@ export default function LogoutScreen() {
         : "ログアウトしています";
 
   return (
-    <ScreenContainer style={{ backgroundColor: color.bg }} edges={["top", "bottom"]} showFooter={false}>
+    /* ログアウト中は画面側で AppHeader を出す。メニューで別画面へ飛ばれないよう、共通の枠（上下）は付けない */
+    <ScreenContainer
+      style={{ backgroundColor: color.bg }}
+      edges={["top", "bottom"]}
+      showFooter={false}
+      nativeChrome={false}
+    >
       <AppHeader />
 
       <View style={styles.center}>

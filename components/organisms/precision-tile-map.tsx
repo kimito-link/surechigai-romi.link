@@ -478,6 +478,9 @@ const MAX_ZOOM = 19;
         <View
           style={[
             isCompactMap ? styles.mapInfoPanelBottom : styles.mapInfoPanel,
+            // ★2026-12-23: カメラがある地図は出典が2行（地図＋国交省）になり、下の札と重なって
+            //   読めなかった（実機）。2行のときは札を出典の上まで持ち上げる。
+            isCompactMap && cameras && cameras.length > 0 ? { bottom: 48 } : null,
             { maxWidth: isCompactMap ? mapWidth - 24 : 320 },
           ]}
           onLayout={(e) => setInfoPanelRect(e.nativeEvent.layout)}

@@ -7,6 +7,7 @@ import Head from "expo-router/head";
 import { ReactNode } from "react";
 import { Platform, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { NativeSubpageBar } from "@/components/molecules/native-subpage-bar";
 import { AuthPageIntro } from "@/components/auth/auth-page-intro";
 import { AuthRedirectNotice } from "@/components/auth/auth-redirect-notice";
 import { AuthSupportNotice } from "@/components/auth/auth-support-notice";
@@ -107,6 +108,13 @@ export function AuthPageShell({ variant, children }: AuthPageShellProps) {
         </Head>
       ) : null}
       <SignInAuthHandoffOverlay />
+      {/* ★2026-12-23: iOS/Android のログイン画面には戻る手段が画面端スワイプしか無かった（実機）。
+          Web はブラウザの戻るがあるので出さない。 */}
+      {Platform.OS !== "web" ? (
+        <View style={{ paddingTop: nativeTopInset, backgroundColor: palette.kimitoBlueSoft }}>
+          <NativeSubpageBar title={variant === "sign-in" ? "ログイン" : "新規登録"} />
+        </View>
+      ) : null}
       <LinearGradient
         colors={["rgba(226,237,247,0.8)", "#FFFFFF", "rgba(255,243,232,0.6)"]}
         start={{ x: 0, y: 0 }}
@@ -119,7 +127,8 @@ export function AuthPageShell({ variant, children }: AuthPageShellProps) {
             paddingHorizontal: 16,
             paddingVertical: 32,
             // iOS/Android アプリでは時計・ダイナミックアイランドの下から始める（2026-11-13）
-            paddingTop: 32 + nativeTopInset,
+            // ネイティブは上の「戻る」帯が時計の下の余白を持つので、ここでは足さない
+            paddingTop: 32,
             paddingBottom: 48,
             maxWidth: 1152,
             width: "100%",

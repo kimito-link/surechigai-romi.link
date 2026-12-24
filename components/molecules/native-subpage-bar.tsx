@@ -7,14 +7,17 @@
  *   iPhone では画面端スワイプでしか戻れず、Android では戻るキー頼みだった。
  */
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { router } from "expo-router";
 import MaterialIcons from "@/lib/icons/material-icons";
-import { navigate, navigateBack } from "@/lib/navigation";
+import { navigateBack } from "@/lib/navigation";
 import { color, palette } from "@/theme/tokens";
 
+/**
+ * 戻る。履歴が無い（共有リンク・通知から直接開いた）ときはホームに置き換える。
+ * ★2026-12-23: 以前はホームを push していたので、ホームから戻るとまた同じ画面に戻った。
+ *   判定は navigateBack（lib/navigation/app-routes.ts）に1つにまとめた。
+ */
 export function goBackOrHome() {
-  if (router.canGoBack()) navigateBack();
-  else navigate.toHome();
+  navigateBack();
 }
 
 export function NativeSubpageBar({ title }: { title: string }) {

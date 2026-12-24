@@ -11,6 +11,7 @@ vi.mock("expo-router", () => ({
     push: vi.fn(),
     replace: vi.fn(),
     back: vi.fn(),
+    canGoBack: vi.fn(() => true),
   },
 }));
 
@@ -189,6 +190,14 @@ describe("app-routes", () => {
     it("should call router.back", () => {
       navigateBack();
       expect(router.back).toHaveBeenCalled();
+    });
+
+    it("戻る先が無いとき（リンクから直接開いた等）はホームへ置き換える", () => {
+      vi.mocked(router.canGoBack).mockReturnValueOnce(false);
+      vi.mocked(router.back).mockClear();
+      navigateBack();
+      expect(router.back).not.toHaveBeenCalled();
+      expect(router.replace).toHaveBeenCalledWith("/");
     });
   });
 

@@ -68,6 +68,16 @@ describe("ストアの版を読む", () => {
     expect(releaseNoteHeadline(undefined)).toBeNull();
     expect(releaseNoteHeadline(`・${"あ".repeat(60)}`)?.length).toBe(40);
   });
+
+  it("いまのリリースノートの一言が、更新のお知らせに切れずに載る（40字以内・こまかな直しではない）", () => {
+    const headline = releaseNoteHeadline(read("release-notes/CURRENT-ja.txt"));
+    expect(headline).toBeTruthy();
+    expect(headline!.endsWith("…")).toBe(false);
+    // api/app-latest が返した一言を、アプリ側の読み取りがそのまま受け取れること
+    expect(readStoreLatest({ ok: true, ios: "9.9.9", android: "9.9.9", notes: { ios: headline, android: headline } })?.notes.ios).toBe(
+      headline,
+    );
+  });
 });
 
 describe("案内を出すか", () => {

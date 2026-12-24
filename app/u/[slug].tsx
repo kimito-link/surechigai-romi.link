@@ -20,6 +20,8 @@ import { hasClerkSessionInStorage } from "@/lib/has-clerk-session";
 import { navigateReplace } from "@/lib/navigation";
 import { goBackOrHome } from "@/components/molecules/native-subpage-bar";
 import { useAuth } from "@/hooks/use-auth";
+import { HeaderBackButton } from "@/components/molecules/header-back-button";
+import { shouldShowGuestCta, type GuestCtaInput } from "@/lib/auth/auth-ready-policy";
 import { openExternalUrl, openTwitterProfile } from "@/lib/navigation/external-links";
 
 /** 本人が kimito.link の公開ページを作る入口（管理画面）。ここからは作らない・公開しない */
@@ -55,7 +57,7 @@ export default function ShareLocationScreen() {
   useReleaseBootWhen(trpcReady);
   if (!trpcReady) {
     return (
-      <ScreenContainer containerClassName="bg-background" showFooter={false}>
+      <ScreenContainer containerClassName="bg-background" showFooter={Platform.OS !== "web"} nativeTitle="軌跡">
         <BrandLoadingScreen />
       </ScreenContainer>
     );
@@ -145,21 +147,21 @@ function ProfileHeaderContent({
  *   この画面はアプリでは Web 版ではなくアプリの画面なのに、ログインの確認だけが Web 用の作りだった。
  * - Web: 公開 `/u/*` は Clerk を読まない軽いシェルなので、従来どおり保存された印で判定する。
  * - アプリ: 常に Clerk のプロバイダの中なので、ほかの画面と同じ useAuth() を使う。
- * ready が false の間（確認中）は、ログイン向け・未ログイン向けのどちらも出さない。
+ * 確認中は、ログイン向け・未ログイン向けのどちらも出さない（判断は lib/auth/auth-ready-policy.ts の1か所）。
  */
-function useWebViewerAuth(): { isAuthenticated: boolean; ready: boolean } {
+function useWebViewerAuth(): GuestCtaInput {
   // 静的に書き出した HTML と食い違わないよう、読むのは描画の後（従来どおり）。
-  // ready は最初から true: 静的 HTML にログインの誘いを含めたままにする（後から出すと画面がずれ、集客が落ちる）。
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  // webSessionHint を渡す＝Clerk を待たない: 静的 HTML にログインの誘いを含めたままにする（後から出すと画面がずれ、集客が落ちる）。
+  const [webSessionHint, setWebSessionHint] = useState(false);
   useEffect(() => {
-    setIsAuthenticated(hasClerkSessionInStorage());
+    setWebSessionHint(hasClerkSessionInStorage());
   }, []);
-  return { isAuthenticated, ready: true };
+  return { platformOs: "web", isAuthenticated: false, isAuthReady: true, webSessionHint };
 }
 
-function useNativeViewerAuth(): { isAuthenticated: boolean; ready: boolean } {
+function useNativeViewerAuth(): GuestCtaInput {
   const { isAuthenticated, isAuthReadyForUI } = useAuth();
-  return { isAuthenticated, ready: isAuthReadyForUI };
+  return { platformOs: Platform.OS, isAuthenticated, isAuthReady: isAuthReadyForUI };
 }
 
 // Platform.OS はビルドごとに固定なので、フックの呼び順は変わらない。
@@ -179,7 +181,7 @@ function ShareLocationScreenInner() {
   const { slug: slugParam } = params;
   const slug = typeof slugParam === "string" ? slugParam : slugParam?.[0] ?? "";
   const viewer = useViewerAuth();
-  const showGuestPrompt = viewer.ready && !viewer.isAuthenticated;
+  const showGuestPrompt = shouldShowGuestCta(viewer);
   // X を開けなかったことをユーザーに伝えるため（無言 false にしない）
   const [xLinkFailed, setXLinkFailed] = useState(false);
 
@@ -209,7 +211,9 @@ function ShareLocationScreenInner() {
   const openLoginGuide = useLoginGuide();
   const handleCreateOwnYear = () => {
     // viewer はアプリでは useAuth、Web では保存済みの印。どちらかでログイン済みなら自分の年まとめへ
-    if (viewer.isAuthenticated || authContextSignedIn) {
+    // （Web の軽いシェルは isAuthenticated が常に false なので、保存済みの印 webSessionHint も見る。
+    //   Clerk の読み込み待ちでログイン済みの人をログイン案内に送らない。2026-12-24 別 AI レビュー）
+    if (viewer.isAuthenticated || viewer.webSessionHint === true || authContextSignedIn) {
       navigate.toReview("public_year", summaryYear);
       return;
     }
@@ -257,8 +261,15 @@ function ShareLocationScreenInner() {
       containerClassName="bg-background"
       // アプリでは下のメニューを付ける（Web の公開 /u/ は Clerk を読まない軽いシェルなので従来どおり外す）。
       showFooter={Platform.OS !== "web"}
-      // アプリでは headerSlot が出ないので、戻るボタン付きの上のバーをこの題で出す。
-      nativeTitle="軌跡"
+      /* アプリ: 他の画面と同じヘッダー（戻る・ロゴ・アカウント・メニュー）を ScreenContainer が出す（2026-12-23）。
+         狭い画面で「軌跡」が版番号とログインボタンに押されないよう、画面名だけの細いヘッダーにする。
+         Web: 公開 /u/ は Clerk を読まない軽いシェルなので、下の headerSlot（PublicShareHeader）のまま。 */
+      headerProps={{
+        title: "軌跡",
+        variant: "compact",
+        showLoginButton: showGuestPrompt,
+        leftElement: <HeaderBackButton onPress={goBackOrHome} />,
+      }}
       headerSlot={
         <PublicShareHeader
           title="軌跡"

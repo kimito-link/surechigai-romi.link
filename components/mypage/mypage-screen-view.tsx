@@ -35,6 +35,7 @@ import type { ShareCardPreview } from "@/hooks/use-prefetched-share-card";
 import { color, palette } from "@/theme/tokens";
 import { FollowersChip } from "@/components/molecules/followers-chip";
 import { navigate } from "@/lib/navigation";
+import { openAppPage } from "@/lib/navigation/in-app-page-link";
 import {
   TRAIL_VISIBILITY_VALUES,
   trailVisibilityDescription,
@@ -630,24 +631,24 @@ export function MypageScreenView(props: MypageScreenViewProps) {
           {/* アカウント削除は上の「アカウント」欄に移した（折りたたみの外・すぐ見える場所。5.1.1(v)） */}
         </View>
 
-        {/* リーガルリンク */}
+        {/* リーガルリンク。アプリでは Web 版（Safari）ではなくアプリ内の画面で開く（2026-12-23） */}
         <View style={styles.legalSection}>
           <Pressable
-            onPress={() => Linking.openURL("https://surechigai.kimito.link/terms")}
+            onPress={() => openAppPage("https://surechigai.kimito.link/terms")}
             style={({ pressed }) => [styles.legalLink, pressed && { opacity: 0.7 }]}
           >
             <Text style={styles.legalLinkText}>利用規約</Text>
           </Pressable>
           <Text style={styles.legalSep}>・</Text>
           <Pressable
-            onPress={() => Linking.openURL("https://surechigai.kimito.link/privacy")}
+            onPress={() => openAppPage("https://surechigai.kimito.link/privacy")}
             style={({ pressed }) => [styles.legalLink, pressed && { opacity: 0.7 }]}
           >
             <Text style={styles.legalLinkText}>プライバシーポリシー</Text>
           </Pressable>
           <Text style={styles.legalSep}>・</Text>
           <Pressable
-            onPress={() => Linking.openURL("https://surechigai.kimito.link/support")}
+            onPress={() => openAppPage("https://surechigai.kimito.link/support")}
             style={({ pressed }) => [styles.legalLink, pressed && { opacity: 0.7 }]}
           >
             <Text style={styles.legalLinkText}>サポート</Text>

@@ -37,11 +37,8 @@ import { useSignIn } from "@clerk/expo/legacy";
 import { openKimitoAuthSession } from "@/lib/auth/open-kimito-auth-session";
 import { hasClerkSessionHint } from "@/lib/clerk-public-routes";
 import { rememberNativeSession } from "@/lib/auth/native-session-hint";
-
-/** ログイン済みの印が無い人に、ゲスト画面を出すまで待つ時間。 */
-const GUEST_WAIT_MS = 1000;
-/** ログイン済みの印がある人に、Clerk の確認を待つ上限（これを過ぎたら通信不調とみてゲスト扱い）。 */
-const SIGNED_IN_HINT_WAIT_MS = 8000;
+import { authReadyTimeoutMs } from "@/lib/auth/auth-ready-policy";
+import { asyncStoragePersister } from "@/lib/query-persister";
 import { readKimitoFollowers } from "@/lib/kimito-followers";
 import { parseTicketFromCallback } from "@/shared/kimito-native-auth";
 import {
@@ -229,6 +226,18 @@ function buildUserFromClerk(clerkUser: any): Auth.User | null {
   };
 }
 
+/**
+ * ログアウト・アカウント切り替えのとき、前の人の React Query キャッシュを端末の保存からも消す（2026-12-23）。
+ * メモリ上のキャッシュは lib/query-cache-owner-guard.tsx が持ち主の変化を見て捨てる。
+ */
+async function removePersistedQueryCache(): Promise<void> {
+  try {
+    await asyncStoragePersister.removeClient();
+  } catch (err) {
+    console.warn("[Auth] query cache remove failed:", err);
+  }
+}
+
 export function ClerkAuthBridge({ children }: { children: ReactNode }) {
   const { user: clerkUser, isLoaded: clerkIsLoaded } = useUser();
   const { signOut, getToken } = useClerkAuth();
@@ -258,6 +267,7 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
             await Auth.removeSessionToken();
             await Auth.clearUserInfo();
             await clearAllTokenData();
+            await removePersistedQueryCache();
           } catch (signOutErr) {
             console.warn(
               "[Auth] signOut before account switch failed:",
@@ -405,6 +415,7 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
       await Auth.removeSessionToken();
       await Auth.clearUserInfo();
       await clearAllTokenData();
+      await removePersistedQueryCache();
     }
   }, [signOut]);
 
@@ -488,10 +499,10 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
     if (clerkIsLoaded) return;
     // ★ログイン済みの印がある人は、Clerk の確認が終わるまで長めに待つ（2026-12-23）。
     //   1秒で切ると、ログイン済みなのにゲスト向けの「はじめる」が出る（iPhone 1.0.3 の実損）。
-    //   印が無い人（初めての人・ログアウト済み）は従来どおり1秒でゲスト画面を出す。
+    //   印が無いアプリ（印を持たない版から上げた直後の初回起動など）は4秒、Web は1秒（lib/auth/auth-ready-policy.ts）。
     const t = setTimeout(
       () => setAuthReadyTimeout(true),
-      hasClerkSessionHint() ? SIGNED_IN_HINT_WAIT_MS : GUEST_WAIT_MS,
+      authReadyTimeoutMs({ platformOs: Platform.OS, hasSessionHint: hasClerkSessionHint() }),
     );
     return () => clearTimeout(t);
   }, [clerkIsLoaded]);

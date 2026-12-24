@@ -10,6 +10,7 @@ import {
   RefreshControl,
   Pressable,
   ActivityIndicator,
+  Platform,
 } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { useCallback } from "react";
@@ -21,6 +22,7 @@ import { BrandLoadingScreen } from "@/components/atoms/brand-loading-screen";
 import { useReleaseBootWhen } from "@/components/boot/use-release-boot";
 import { useAuth } from "@/hooks/use-auth";
 import { trpc } from "@/lib/trpc";
+import { shouldShowGuestCta } from "@/lib/auth/auth-ready-policy";
 import { useTrpcReady } from "@/lib/trpc-ready-context";
 import { navigate } from "@/lib/navigation";
 import { parseCategories } from "@/modules/encounter/core/category";
@@ -75,7 +77,11 @@ function PrefectureCreatorsScreenInner() {
   const { prefecture } = useLocalSearchParams<{ prefecture: string }>();
   const { isAuthenticated, isAuthReadyForUI } = useAuth();
   // ★ログインの確認が終わるまでは未ログイン向けの案内を出さない（2026-12-23。確認中に「はじめる」が一瞬出ていた）。
-  const showGuestPrompt = isAuthReadyForUI && !isAuthenticated;
+  const showGuestPrompt = shouldShowGuestCta({
+    platformOs: Platform.OS,
+    isAuthenticated,
+    isAuthReady: isAuthReadyForUI,
+  });
 
   const prefName = typeof prefecture === "string" ? prefecture : prefecture?.[0] ?? "";
 
@@ -115,7 +121,7 @@ function PrefectureCreatorsScreenInner() {
 
   if (!prefName) {
     return (
-      <ScreenContainer containerClassName="bg-background">
+      <ScreenContainer containerClassName="bg-background" nativeTitle="都道府県別">
         <View style={styles.centered}>
           <Text style={styles.errorText}>都道府県が指定されていません</Text>
           <Pressable onPress={goZukan} style={styles.outlineBtn}>
@@ -129,6 +135,7 @@ function PrefectureCreatorsScreenInner() {
   return (
     <ScreenContainer
       containerClassName="bg-background"
+      nativeTitle={`${prefName}のクリエイター`}
       headerProps={{ showLoginButton: showGuestPrompt }}
     >
       {showGuestPrompt ? (

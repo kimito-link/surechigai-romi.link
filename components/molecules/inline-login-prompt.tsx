@@ -4,6 +4,7 @@ import MaterialIcons from "@/lib/icons/material-icons";
 import { loginCtaNote } from "@/lib/native-app-shell";
 import { KimitoLoginCta } from "@/components/molecules/kimito-login-cta";
 import { useLoginGuide } from "@/hooks/use-login-guide";
+import { useAuth } from "@/hooks/use-auth";
 import { buildSignInAutoXHref } from "@/lib/clerk-route";
 import { color, palette } from "@/theme/tokens";
 
@@ -39,6 +40,14 @@ export function InlineLoginPrompt({
   const pathname = usePathname();
   const openLoginGuide = useLoginGuide();
   const resolvedReturnTo = returnTo ?? normalizeReturnTo(pathname);
+  const { isAuthenticated, isAuthReadyForUI } = useAuth();
+
+  // ★2026-12-23: ログイン済みの人に「はじめる」を出すと、押した先が「別のアカウントを追加」の
+  //   ログイン画面になり混乱させた（iOS 実機）。呼び出し側が出し分けを忘れても、ここで消す。
+  if (isAuthenticated) return null;
+  // ログインの確認が終わるまでは出さない（ログイン済みの人に一瞬「はじめる」を見せない。2026-12-24 別 AI レビュー）。
+  // 未ログインの軽いシェルは最初から確認済み扱い、Clerk のシェルも最長 1 秒で確認済みになる。
+  if (!isAuthReadyForUI) return null;
 
   return (
     <View style={styles.wrap}>

@@ -1,0 +1,88 @@
+{
+  "reviewedSha": "a36980208eeab18495ac905ea5361d3eff5bcf2f",
+  "base": "46aae41522c0bf5fb1fd96986ccb999fbc783f78",
+  "at": "2026-12-24T03:34:51+00:00",
+  "fixedBy": "claude",
+  "what": "アプリのタブ外の画面にもヘッダー・下のメニュー・メニューを付け、ログイン確認と切り替えをまとめて直す",
+  "why": "アプリでログイン済みなのに『はじめる』が出る・相手のページにメニューが無い件（りんくさん 12/23）",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".decision-receipts.json",
+    "__tests__/boot-veil-release.test.ts",
+    "__tests__/launch-loading-brand.test.ts",
+    "__tests__/native-auth-not-web-only.test.ts",
+    "__tests__/native-subpage-back.test.ts",
+    "__tests__/store-update.test.ts",
+    "app/(tabs)/index.tsx",
+    "app/install-instructions.tsx",
+    "app/logout.tsx",
+    "app/special-thanks.tsx",
+    "app/u/[slug].tsx",
+    "app/zukan/[prefecture].tsx",
+    "components/auth/auth-page-shell.tsx",
+    "components/legal/legal-page.tsx",
+    "components/molecules/inline-login-prompt.tsx",
+    "components/molecules/native-subpage-bar.tsx",
+    "components/mypage/mypage-screen-view.tsx",
+    "components/organisms/precision-tile-map.tsx",
+    "components/organisms/screen-container.tsx",
+    "components/providers/clerk-auth-bridge.tsx",
+    "components/providers/clerk-root-provider.tsx",
+    "docs/INDEX.md",
+    "docs/RELEASE-LOGIN-CHECK.md",
+    "lib/auth/__tests__/auth-ready-policy.test.ts",
+    "lib/auth/__tests__/query-cache-owner.test.ts",
+    "lib/auth/auth-ready-policy.ts",
+    "lib/auth/query-cache-owner.ts",
+    "lib/navigation/__tests__/in-app-page-link.test.ts",
+    "lib/navigation/__tests__/navigation.test.ts",
+    "lib/navigation/app-routes.ts",
+    "lib/navigation/in-app-page-link.ts",
+    "lib/query-cache-owner-guard.tsx",
+    "release-notes/CURRENT-ja.txt"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 126h10m)"
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 9,
+      "status": "unavailable",
+      "reason": "rc=1 ... Your workspace is out of credits. Add credits to continue."
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 863,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "重大",
+          "file": "lib/auth/query-cache-owner.ts",
+          "line": 34,
+          "reason": "`storedOwner === null` のときキャッシュを残して `nextOwner` を今の人にする。32行目は記録なしの未ログイン（`null === null`）も keep する。取得できたクエリは永続化され、除外は encounter / zukan / settings / ogp / safety / dashboard / presence だけなので `auth.me`（email を含む users 行）と `premium.status` は残る（lib/query-persist-policy.ts:4-30）。AuthQuerySync が無効化するのも zukan / encounter / settings / dashboard / presence だけ（lib/query-auth-sync.tsx:27-31）。staleTime は 30 分、refetchOnWindowFocus は false（components/providers/clerk-root-provider.tsx:278-280）。次のアカウントに前の人のプロフィールとプレミアム状態が最大30分出る。購入ボタンは `PURCHASE_AVAILABLE = false`（app/premium.tsx:49）なのでこの差分では課金リクエストは飛ばず、表示上の有料判定はキャッシュの isSuccess をそのまま使う（lib/premium-features.ts:48）。",
+          "handled": "直した: 記録そのものが無い（この仕組みの前の保存）は undefined として1度捨てる。未ログインは \"__guest__\" で記録して区別（lib/auth/query-cache-owner.ts・lib/query-cache-owner-guard.tsx、テスト追加）"
+        },
+        {
+          "severity": "高",
+          "file": "app/u/[slug].tsx",
+          "line": 208,
+          "reason": "年まとめの分岐は `viewer.isAuthenticated || authContextSignedIn` だけを見る。Web の `useWebViewerAuth` は `isAuthenticated: false` を固定で返し、保存済みの印は `webSessionHint` にしか入らない（153行）。`useAuth().isAuthenticated` は Clerk の user が載るまで false（components/providers/clerk-auth-bridge.tsx:427）。その間のタップは `openLoginGuide` に進む。",
+          "handled": "直した: Web の軽いシェルでは保存済みの印 viewer.webSessionHint も見て、ログイン済みの人を年まとめへ進める（app/u/[slug].tsx）"
+        },
+        {
+          "severity": "中",
+          "file": "components/molecules/inline-login-prompt.tsx",
+          "line": 47,
+          "reason": "非表示条件は `isAuthenticated` だけ。Clerk の読み込み中はこれが false のまま（components/providers/clerk-auth-bridge.tsx:427）。components/road/road-public-screen.tsx:237 は `isAuthReady` を見ずに `!isAuthenticated` でこの部品を出すので、確認が終わる前に「はじめる」が出て `openLoginGuide` を呼べる。",
+          "handled": "直した: InlineLoginPrompt は isAuthReadyForUI が true になるまで出さない（未ログインの軽いシェルは最初から true、Clerk のシェルも最長1秒）"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

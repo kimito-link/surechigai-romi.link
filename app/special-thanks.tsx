@@ -5,7 +5,7 @@ import { ScreenContainer } from "@/components/organisms/screen-container";
 import { useResponsive } from "@/hooks/use-responsive";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { Image } from "expo-image";
-import { navigateBack } from "@/lib/navigation";
+import { goBackOrHome } from "@/components/molecules/native-subpage-bar";
 
 export default function SpecialThanksScreen() {
   const { isDesktop } = useResponsive();
@@ -54,7 +54,7 @@ export default function SpecialThanksScreen() {
               <View style={styles.dotGreen} />
             </View>
             <Text style={styles.terminalTitle}>SYSTEM / SPECIAL_THANKS.exe</Text>
-            <Pressable onPress={navigateBack} style={styles.closeButton}>
+            <Pressable onPress={goBackOrHome} style={styles.closeButton}>
               <MaterialIcons name="close" size={20} color={color.textWhite} />
             </Pressable>
           </View>
@@ -108,7 +108,7 @@ export default function SpecialThanksScreen() {
 
         <Pressable
           style={({ pressed }) => [styles.backButton, pressed && { opacity: 0.8 }]}
-          onPress={navigateBack}
+          onPress={goBackOrHome}
         >
           <Text style={styles.backButtonText}>[ 戻る ]</Text>
         </Pressable>

@@ -45,7 +45,9 @@ describe("アプリの画面のログイン確認を Web 用の作りにしな�
 
   it("ログイン済みの印がある人は、Clerk の確認を1秒で打ち切らない", () => {
     const bridge = readFileSync(join(ROOT, "components/providers/clerk-auth-bridge.tsx"), "utf8");
-    expect(bridge).toMatch(/hasClerkSessionHint\(\)\s*\?\s*SIGNED_IN_HINT_WAIT_MS\s*:\s*GUEST_WAIT_MS/);
+    expect(bridge).toMatch(/authReadyTimeoutMs\(\{\s*platformOs: Platform\.OS,\s*hasSessionHint: hasClerkSessionHint\(\)\s*\}\)/);
+    const policy = readFileSync(join(ROOT, "lib/auth/auth-ready-policy.ts"), "utf8");
+    expect(policy).toMatch(/if \(input\.hasSessionHint\) return SIGNED_IN_HINT_WAIT_MS;/);
     expect(bridge).toMatch(/rememberNativeSession\(isAuthenticated\)/);
   });
 
@@ -92,8 +94,9 @@ describe("タブ外の画面にも下のメニュー（Web・アプリ共通）"
 
   it("/u/[slug] はアプリで戻るボタン付きの上のバーを出し、Web はログインの誘いを静的 HTML に残す", () => {
     const u = readFileSync(join(ROOT, "app/u/[slug].tsx"), "utf8");
-    expect(u).toMatch(/nativeTitle="軌跡"/);
-    expect(u).toMatch(/return \{ isAuthenticated, ready: true \}/);
+    expect(u).toMatch(/leftElement: <HeaderBackButton onPress=\{goBackOrHome\} \/>/);
+    expect(u).toMatch(/return \{ platformOs: "web", isAuthenticated: false, isAuthReady: true, webSessionHint \}/);
+    expect(u).toMatch(/shouldShowGuestCta\(viewer\)/);
   });
 
   it("下のメニューはアプリでタブを積み重ねない（dismissTo で戻る）", () => {
