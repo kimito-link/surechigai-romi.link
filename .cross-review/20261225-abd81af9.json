@@ -1,0 +1,37 @@
+{
+  "reviewedSha": "abd81af91bd164217fc6d55627ec7d297ed5ffdf",
+  "base": "86a5b4604208da3d362244494f9f3f66fc1175cb",
+  "at": "2026-12-24T17:03:17+00:00",
+  "fixedBy": "claude",
+  "what": "Android の R8 が Expo のレコードの目印 @Field/@Required の名前を変え、SecureStoreOptions への変換が NPE になって起動画面で止まる不具合を、keep ルール2行で直し、消えたら止まるテストを足した",
+  "why": "Play の 1.0.4（versionCode 609）が実機で起動画面から進まなかった。R8 は Play の最適化基準のため残す",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    "__tests__/android-r8-expo-records.test.ts",
+    "app.config.ts"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 112h33m)"
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 5,
+      "log": "20261225-015707-review-codex.log",
+      "status": "unavailable",
+      "reason": "rc=1 Your workspace is out of credits. Add credits to continue."
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 366,
+      "log": "20261225-015707-review-grok.log",
+      "status": "ran",
+      "findings": []
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
