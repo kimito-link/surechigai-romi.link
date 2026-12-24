@@ -28,6 +28,7 @@ import { AppDownloadCta } from "@/components/molecules/app-download-cta";
 import { SIGN_IN_AUTO_X_HREF } from "@/lib/clerk-route";
 import { RadarGuestPreview } from "@/components/organisms/one-tap-guest-previews";
 import { useLoginGuide } from "@/hooks/use-login-guide";
+import { OshiSearchEntry } from "@/components/post/oshi-search-entry";
 import { color, palette, touchTarget } from "@/theme/tokens";
 import {
   GuestHomeShellHeader,
@@ -38,6 +39,8 @@ import { trpc } from "@/lib/trpc";
 import { useTrpcReady } from "@/lib/trpc-ready-context";
 import { useWebSideNavActive } from "@/components/organisms/web-side-nav";
 import { WEB_APP_FOOTER_HEIGHT } from "@/components/organisms/web-app-footer";
+import { HomeRoadEntry } from "@/components/road/home-road-entry";
+import { LiveEventBanner } from "@/components/events/live-event-banner";
 
 const AVATAR_RINKU = require("@/assets/images/characters/link/link-yukkuri-smile-mouth-open.png");
 const AVATAR_KONTA = require("@/assets/images/characters/konta/kitsune-yukkuri-smile-mouth-open.png");
@@ -570,6 +573,7 @@ export function PostGuestScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
+        <LiveEventBanner />
         {/* ファーストビュー: レーダー上の顔アイコン ＋ 1タップXログイン */}
         {isSplitLayout ? (
           <View style={[styles.splitContainer, { minHeight: Math.min(540, availableHeight - 40) }]}>
@@ -594,6 +598,7 @@ export function PostGuestScreen() {
               </View>
               {xSuperpowerMiniStrip}
               {ctaSection}
+              <OshiSearchEntry />
               {benefitCards}
               {appDownloadNode}
             </View>
@@ -616,6 +621,7 @@ export function PostGuestScreen() {
               <RadarGuestPreview />
             </View>
             {ctaSection}
+            <OshiSearchEntry />
             {benefitCards}
             {appDownloadNode}
           </View>
@@ -623,6 +629,7 @@ export function PostGuestScreen() {
 
         {/* セクション1: 旅人タイル＆3部門すれ違ひランキング（tsuioku-no-kirameki 準拠 ＋ 公開tRPC連動） */}
         <View style={styles.belowFoldWrapper}>
+          <HomeRoadEntry />
           <GuestLiveRankingSection isSplitLayout={isSplitLayout} />
 
           {/* セクション2: なぜ 𝕏 連携なのか？（絵札OGP実物プレビュー ＋ フォロワーが増える3ステップ） */}

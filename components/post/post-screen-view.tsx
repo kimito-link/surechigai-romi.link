@@ -33,9 +33,11 @@ import appConfig from "@/app.config.json";
 import { latLngToRadarPercent } from "@/lib/japan-radar-position";
 import { type EncounterItem } from "@/lib/post/encounter-shared";
 import { ReportModal } from "@/components/post/report-modal";
+import { HomeRoadEntry } from "@/components/road/home-road-entry";
 import { navigate } from "@/lib/navigation/app-routes";
 import { styles } from "@/components/post/post-screen-styles";
 import type { useMySignal } from "@/hooks/use-my-signal";
+import { LiveEventBanner } from "@/components/events/live-event-banner";
 
 const JapanRadarMap = lazy(() =>
   import("@/components/organisms/japan-radar-map").then((m) => ({ default: m.JapanRadarMap })),
@@ -92,6 +94,8 @@ export type PostScreenViewProps = {
   pausedUntilLabel: string | null;
   unopened: EncounterItem[];
   emptyState: ReactNode;
+  /** まだ足あとが無い人向けの「現在地を登録してシェア」。画面の一番上に出す */
+  firstCheckinCard?: ReactNode;
   signalGrid: ReactNode;
   openModalVisible: boolean;
   openItem: EncounterItem | null;
@@ -130,6 +134,7 @@ export function PostScreenView(props: PostScreenViewProps) {
     pausedUntilLabel,
     unopened,
     emptyState,
+    firstCheckinCard = null,
     signalGrid,
     openModalVisible,
     openItem,
@@ -260,7 +265,10 @@ export function PostScreenView(props: PostScreenViewProps) {
         </View>
         {isAuthenticated ? (
           <ScrollView style={styles.desktopRightPane} showsVerticalScrollIndicator={false}>
+            {firstCheckinCard}
+            <LiveEventBanner />
             {nearbyEntry}
+            <HomeRoadEntry />
             {mySignal ? (
               <HomeStatusLine
                 checkedInToday={mySignal.checkedInToday}
@@ -286,6 +294,8 @@ export function PostScreenView(props: PostScreenViewProps) {
         contentContainerStyle={[styles.mobileScrollContent, { paddingBottom: tabInset }]}
         showsVerticalScrollIndicator={false}
       >
+        {isAuthenticated ? firstCheckinCard : null}
+        <LiveEventBanner />
         {isAuthenticated && mySignal ? (
           <HomeStatusLine
             checkedInToday={mySignal.checkedInToday}
@@ -308,6 +318,7 @@ export function PostScreenView(props: PostScreenViewProps) {
         )}
         </View>
         {nearbyEntry}
+        {isAuthenticated ? <HomeRoadEntry /> : null}
         {emptyState}
         {signalGrid}
         <View style={styles.mobileFooter}>{renderSisterBanners(true)}</View>

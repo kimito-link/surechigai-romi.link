@@ -86,3 +86,20 @@ describe("checkinFunnelSteps", () => {
     );
   });
 });
+
+describe("creator_search（ホームの推し検索）", () => {
+  it("step creator_search と entry home が許可されている", () => {
+    expect(normalizeFunnelEvent({ step: "creator_search", entry: "home" })).toEqual({
+      step: "creator_search",
+      entry: "home",
+    });
+  });
+
+  it("ホームの入口は検索実行時に creator_search / home で数える", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const src = readFileSync(resolve(__dirname, "../components/post/oshi-search-entry.tsx"), "utf8");
+    expect(src).toContain('trackFunnel("creator_search", "home")');
+    expect(src.match(/trackFunnel\(/g)?.length).toBe(1);
+  });
+});

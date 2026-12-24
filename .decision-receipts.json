@@ -1189,6 +1189,127 @@
       ]
     },
     {
+      "at": "2026-12-22T07:30:21.708Z",
+      "responsibility": "道の状況の公開ページ /road（ルート）",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "app/road.tsx"
+      ]
+    },
+    {
+      "at": "2026-12-22T07:30:21.760Z",
+      "responsibility": "道の状況の公開ページ本体（地図・リスト・通報・ログイン誘導）",
+      "decision": "REUSE",
+      "canonicalSource": "components/organisms/precision-tile-map.tsx",
+      "scopePaths": [
+        "components/road/road-public-screen.tsx"
+      ]
+    },
+    {
+      "at": "2026-12-22T07:30:21.798Z",
+      "responsibility": "ホームから /road への入口",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "components/road/home-road-entry.tsx"
+      ]
+    },
+    {
+      "at": "2026-12-22T07:30:21.848Z",
+      "responsibility": "/road の純関数（中心の URL・入口・通報メール・並び）",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "lib/road-public.ts"
+      ]
+    },
+    {
+      "at": "2026-12-22T07:30:21.884Z",
+      "responsibility": "道の状況の公開ページのテスト",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/road-public.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-22T07:29:34.787Z",
+      "responsibility": "year-review-season-window",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "modules/encounter/core/year-review-season.ts"
+      ]
+    },
+    {
+      "at": "2026-12-22T07:29:34.841Z",
+      "responsibility": "public-year-summary-aggregation",
+      "decision": "REUSE",
+      "canonicalSource": "modules/encounter/core/year-review.ts",
+      "scopePaths": [
+        "modules/encounter/core/public-year-summary.ts"
+      ]
+    },
+    {
+      "at": "2026-12-22T07:29:34.898Z",
+      "responsibility": "public-year-summary-card",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "components/molecules/public-year-summary.tsx"
+      ]
+    },
+    {
+      "at": "2026-12-22T07:30:16.515Z",
+      "responsibility": "year-review-entry-tests",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/public-year-summary.test.ts",
+        "__tests__/year-review-season.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-22T07:30:30.804Z",
+      "responsibility": "event-day-venue-screen (会場のいま: 既存 event/eventParticipation API を画面から使う)",
+      "decision": "REUSE",
+      "canonicalSource": "modules/event/api/event.ts",
+      "scopePaths": [
+        "app/events.tsx",
+        "components/events/events-screen.tsx",
+        "components/events/live-event-banner.tsx"
+      ]
+    },
+    {
+      "at": "2026-12-22T07:30:30.871Z",
+      "responsibility": "event-day pure helpers (会場座標の抽出は parseCoordinateInput を再利用、JST日程・通報mailto)",
+      "decision": "REUSE",
+      "canonicalSource": "lib/parse-coordinate-input.ts",
+      "scopePaths": [
+        "modules/event/core/event-day.ts",
+        "__tests__/event-day.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-22T07:30:31.004Z",
+      "responsibility": "operator script to create/golive event rows (events スキーマに準拠した SQL)",
+      "decision": "LOCAL",
+      "canonicalSource": "drizzle/schema/event.ts",
+      "scopePaths": [
+        "scripts/create-event.mjs"
+      ]
+    },
+    {
+      "at": "2026-12-22T07:27:58.473Z",
+      "responsibility": "home-oshi-creator-search-entry",
+      "decision": "REUSE",
+      "canonicalSource": "modules/encounter/core/creator-search.ts",
+      "scopePaths": [
+        "components/post/oshi-search-entry.tsx"
+      ]
+    },
+    {
       "at": "2026-12-22T03:04:29.262Z",
       "responsibility": "ストア版で古いアプリに更新を促す判定（既存の update-notice は Web 配信差分用で別責務）",
       "decision": "LOCAL",
@@ -1262,6 +1383,97 @@
         "lib/x/person-link.ts",
         "scripts/check-person-display.mjs",
         "scripts/lib/person-display-check.mjs"
+      ]
+    },
+    {
+      "at": "2026-12-23T03:53:47.560Z",
+      "responsibility": "忘れ物さがしの範囲・並び・記録の空き・X本文・地図リンクの共通定義",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "modules/encounter/core/lost-item.ts"
+      ]
+    },
+    {
+      "at": "2026-12-23T03:53:47.590Z",
+      "responsibility": "忘れ物さがしの見た印を端末に保存(AsyncStorage)",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "lib/lost-item-seen.ts"
+      ]
+    },
+    {
+      "at": "2026-12-23T03:53:47.622Z",
+      "responsibility": "忘れ物さがし画面(足あとを新しい順にたどる・ここで落としましたのX下書き)。地図は PrecisionTileMap を再利用",
+      "decision": "REUSE",
+      "canonicalSource": "components/organisms/precision-tile-map.tsx",
+      "scopePaths": [
+        "components/lost/lost-search-screen.tsx"
+      ]
+    },
+    {
+      "at": "2026-12-23T03:53:47.653Z",
+      "responsibility": "軌跡タブに置く忘れ物さがしの入口",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "components/lost/lost-entry.tsx"
+      ]
+    },
+    {
+      "at": "2026-12-23T03:53:47.685Z",
+      "responsibility": "忘れ物さがしのルート(認証ゲートは app/review.tsx と同じ形)",
+      "decision": "REUSE",
+      "canonicalSource": "app/review.tsx",
+      "scopePaths": [
+        "app/lost.tsx"
+      ]
+    },
+    {
+      "at": "2026-12-23T03:53:47.718Z",
+      "responsibility": "忘れ物さがしの回帰テスト。テストは __tests__/ に集約する既存慣習に従う",
+      "decision": "REUSE",
+      "canonicalSource": "modules/encounter/core/lost-item.ts",
+      "scopePaths": [
+        "__tests__/lost-item.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-23T04:43:19.259Z",
+      "responsibility": "まだ足あとが無い人のホーム最上部に出す『現在地を登録してシェア』カード。押すと既存の start パラメータで現在地タブの測位を始め、join=1 でシェア本文を切り替える。CheckinCtaButton(丸い浮きボタン)とは見た目と文脈が違うため別部品",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "components/post/first-checkin-share-card.tsx"
+      ]
+    },
+    {
+      "at": "2026-12-23T04:43:19.287Z",
+      "responsibility": "参加シェア本文とカード表示条件の回帰テスト。テストは __tests__/ に集約する既存慣習に従う",
+      "decision": "REUSE",
+      "canonicalSource": "lib/share.ts",
+      "scopePaths": [
+        "__tests__/join-share-text.test.ts",
+        "__tests__/first-checkin-share-card.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-23T04:33:48.482Z",
+      "responsibility": "シェアURLの地点ヒントを本人の足あと(DB)で照合する OGP なりすまし対策(地点の型と組み立ては lib/ogp/share-meta を再利用)",
+      "decision": "REUSE",
+      "canonicalSource": "lib/ogp/share-meta.ts",
+      "scopePaths": [
+        "lib/ogp/verify-share-location.ts"
+      ]
+    },
+    {
+      "at": "2026-12-23T04:33:48.505Z",
+      "responsibility": "OGP なりすまし対策・返した後の凍結の回帰テスト",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/verify-share-location.test.ts"
       ]
     }
   ]

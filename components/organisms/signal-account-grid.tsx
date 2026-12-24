@@ -2,8 +2,7 @@ import MaterialIcons from "@/lib/icons/material-icons";
 import { Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { palette } from "@/theme/tokens";
 import { formatEncounterDate } from "@/lib/post/encounter-shared";
-import { CreatorAvatar } from "@/components/molecules/creator-avatar";
-import { normalizeTwitterUsername } from "@/lib/twitter-username";
+import { PersonIdentity } from "@/components/molecules/person-identity";
 import { toPublicPlaceLabel } from "@/lib/public-place-label";
 
 export type SignalAccountItem = {
@@ -58,21 +57,6 @@ function displayNameFor(item: SignalAccountItem): string {
   return item.partnerDisplayName || item.partnerName || item.partnerUsername || "ロミユーザー";
 }
 
-/**
- * @handle 表示。取れないときはカード識別用に ID を出す。
- *
- * ★partnerName（表示名）へフォールバックしてはいけない（2026-08-07）。
- * users.name は表示名（例「君斗りんく@動員ちゃれんじ」）で X ハンドルではないため、
- * 拾うと「@君斗りんく@動員ちゃれんじ」のような不正な表示になり、
- * X プロフィールリンクも必ず404になる。検証は normalizeTwitterUsername に一本化する
- * （ここに正規表現をコピーすると zukan で7回起きた退行の温床になる）。
- */
-function usernameFor(item: SignalAccountItem): string {
-  const handle = normalizeTwitterUsername(item.partnerUsername);
-  if (handle) return `@${handle}`;
-  return `ID ${item.partnerId ?? item.id}`;
-}
-
 function AccountCard({
   item,
   isDesktop,
@@ -83,69 +67,52 @@ function AccountCard({
   onPress: () => void;
 }) {
   const grade = TIER_GRADE[item.tier] ?? TIER_GRADE[1];
-  const count =
-    typeof item.partnerFollowersCount === "number"
-      ? formatCount(item.partnerFollowersCount)
-      : `${formatCount(item.partnerTotalEncounters)}回`;
+  const unread = !item.openedByMe;
 
+  // ★カード全体を1つの Pressable にしない。人の部分（押すと X）と封筒を開く部分を並べる
+  //   （入れ子にすると Web で button の入れ子になり hydration エラー）。
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${displayNameFor(item)}、${labelFor(item)}${item.openedByMe ? "" : "、未開封"}`}
-      style={({ pressed }) => [
+    <View
+      style={[
         styles.card,
         { width: isDesktop ? "49%" : "100%" },
-        !item.openedByMe && styles.cardUnread,
-        pressed && { opacity: 0.78, transform: [{ scale: 0.995 }] },
+        unread && styles.cardUnread,
       ]}
     >
-      {/* CreatorAvatar は kimito OGP 除外 → X CDN 実画像 → unavatar → イニシャル の順で
-          解決する（zukan と同じ部品）。twitterHandle を必ず渡すこと。渡さないと
-          unavatar フォールバックが効かずイニシャル表示に落ちる。 */}
-      <CreatorAvatar
-        src={item.partnerProfileImage}
-        alt={displayNameFor(item)}
-        fallbackInitial={displayNameFor(item).slice(0, 1)}
-        size={44}
-        twitterHandle={item.partnerUsername}
+      <PersonIdentity
+        displayName={displayNameFor(item)}
+        handle={item.partnerUsername}
+        profileImage={item.partnerProfileImage}
+        followersCount={item.partnerFollowersCount}
+        avatarSize={42}
         recyclingKey={String(item.partnerId ?? item.id)}
-        style={styles.avatar}
+        nameAccessory={unread ? <Text style={styles.unreadLabel}>未開封</Text> : null}
       />
 
-      <View style={styles.accountMain}>
-        <View style={styles.nameRow}>
-          <Text style={styles.accountName} numberOfLines={1}>
-            {displayNameFor(item)}
-          </Text>
-          {!item.openedByMe ? <Text style={styles.unreadLabel}>未開封</Text> : null}
-        </View>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`${displayNameFor(item)}とのすれ違いを${unread ? "開く" : "見る"}、${labelFor(item)}`}
+        style={({ pressed }) => [styles.openRow, pressed && { opacity: 0.78 }]}
+      >
         {/* どこで・いつすれ違ったかを先に見せる(docs/investigation/dashboard-redesign-2026-07-14.md Step6) */}
-        <View style={styles.metaRow}>
-          <Text style={styles.accountPlace} numberOfLines={1}>
-            {labelFor(item)}
-            {item.occurredAt ? ` · ${formatEncounterDate(item.occurredAt)}` : ""}
-          </Text>
+        <Text style={styles.accountPlace} numberOfLines={1}>
+          {labelFor(item)}
+          {item.occurredAt ? ` · ${formatEncounterDate(item.occurredAt)}` : ""}
+          {`  ·  すれ違い ${formatCount(item.partnerTotalEncounters)}回`}
+        </Text>
+        <View style={styles.openRight}>
+          <View
+            style={[styles.gradeBadge, { borderColor: grade.color }]}
+            accessibilityLabel={`等級 ${grade.label}`}
+          >
+            <Text style={styles.gradeText}>{grade.label}</Text>
+          </View>
+          <Text style={styles.openLabel}>{unread ? "開く" : "見る"}</Text>
+          <MaterialIcons name="chevron-right" size={18} color="#64748B" />
         </View>
-        <View style={styles.subMetaRow}>
-          <Text style={styles.accountHandle} numberOfLines={1}>
-            {usernameFor(item)}
-          </Text>
-          <Text style={styles.accountCount} numberOfLines={1}>
-            {count}
-          </Text>
-        </View>
-      </View>
-
-      <View style={styles.rightMeta}>
-        <View
-          style={[styles.gradeBadge, { borderColor: grade.color }]}
-          accessibilityLabel={`等級 ${grade.label}`}
-        >
-          <Text style={styles.gradeText}>{grade.label}</Text>
-        </View>
-      </View>
-    </Pressable>
+      </Pressable>
+    </View>
   );
 }
 
@@ -269,8 +236,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#E2E8F0",
     backgroundColor: "#FFFFFF",
-    flexDirection: "row",
-    alignItems: "center",
+    gap: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
     shadowColor: palette.black,
@@ -279,32 +245,30 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 1,
   },
+  openRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    minHeight: 32,
+    paddingTop: 6,
+    borderTopWidth: 1,
+    borderTopColor: "#F1F5F9",
+  },
+  openRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    flexShrink: 0,
+  },
+  openLabel: {
+    color: "#00427B",
+    fontSize: 12,
+    fontWeight: "800",
+  },
   cardUnread: {
     borderColor: "#BFDBFE",
     backgroundColor: "#F8FBFF",
-  },
-  avatar: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: "#E2E8F0",
-  },
-  accountMain: {
-    flex: 1,
-    minWidth: 0,
-    marginLeft: 12,
-  },
-  nameRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-  },
-  accountName: {
-    color: "#0F172A",
-    fontSize: 14,
-    fontWeight: "800",
-    lineHeight: 20,
-    flexShrink: 1,
   },
   unreadLabel: {
     color: "#00427B",
@@ -312,40 +276,11 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     lineHeight: 16,
   },
-  metaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 2,
-  },
   accountPlace: {
     color: "#334155",
     fontSize: 12,
     fontWeight: "700",
     flexShrink: 1,
-  },
-  subMetaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginTop: 2,
-  },
-  accountHandle: {
-    color: "#475569",
-    fontSize: 12,
-    lineHeight: 16,
-    flexShrink: 1,
-  },
-  accountCount: {
-    color: "#475569",
-    fontSize: 12,
-    fontWeight: "700",
-    lineHeight: 16,
-  },
-  rightMeta: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginLeft: 8,
   },
   gradeBadge: {
     minWidth: 22,

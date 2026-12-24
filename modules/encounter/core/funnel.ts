@@ -29,6 +29,13 @@ export const FUNNEL_STEPS = [
   // 世界観版 LP（public/lp/index.html）。説明版と混ぜないよう step を分ける（2026-12-05）
   "lpw_view",
   "lpw_cta",
+  // 公開ページ /road（道の状況・直近3時間）を開いた。ゲストも数える（2026-12-22）
+  "road_view",
+  // イベント当日の「会場のいま」画面（app/events.tsx）を開いた／「いまここにいる」を押して参加した（2026-12-22）
+  "events_view",
+  "event_join",
+  // ホームの「推しの足あとを探す」で検索を実行した（components/post/oshi-search-entry.tsx、2026-12-22）
+  "creator_search",
 ] as const;
 
 export const FUNNEL_ENTRIES = [
@@ -39,6 +46,8 @@ export const FUNNEL_ENTRIES = [
   // map_share をどの画面から出したか
   "checkin",
   "mypage",
+  // 忘れ物さがしの「ここで落としました」（app/lost.tsx）
+  "lost_item",
   // アプリ説明ページの流入元。配る URL に ?from=x 等を付ける。許可外は "none" に寄せる（public/lp/simple/）
   "from_x",
   "from_line",
@@ -47,6 +56,18 @@ export const FUNNEL_ENTRIES = [
   "from_story",
   // X 等のシェアカード /s/<id> を人が開いた（middleware.ts が share_view に付け、/u/<slug>?from=share でログイン完了まで運ぶ）
   "from_share",
+  // ホーム・メニューに置いた入口（road_view・creator_search で共用）
+  "home",
+  "menu",
+  // 年末（12/1〜1/15）だけ出す「〇〇年の足あと」の入口。どこから /review に来たかを分ける（2026-12-22）
+  "season_checkin",
+  "season_mypage",
+  "season_menu",
+  // 公開ページ /u/<slug> の年まとめから「自分の〇〇年も作る」で来た
+  "public_year",
+  // 「会場のいま」画面への入口（メニュー／ホームのライブ中バナー）
+  "event_menu",
+  "event_banner",
   "none",
 ] as const;
 

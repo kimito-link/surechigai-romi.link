@@ -2,7 +2,7 @@ import MaterialIcons from "@/lib/icons/material-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { formatRelativeJa } from "@/lib/date-utils";
 import type { PrefectureCreatorListRow } from "@/modules/encounter/core/prefecture-creator-types";
-import { CreatorAvatar } from "@/components/molecules/creator-avatar";
+import { PersonIdentity } from "@/components/molecules/person-identity";
 import { CategoryChips } from "@/components/molecules/category-chips";
 import { palette } from "@/theme/tokens";
 
@@ -19,7 +19,9 @@ type PrefectureCreatorCardProps = {
 
 /**
  * surechigai-nico の CreatorRow 相当。
- * アバター + 表示名 + （任意）@handle + 最終滞在。タップで /u/<shareSlug> へ。
+ * 人の部分（アイコン・名前・@ID・フォロワー数）は PersonIdentity で、押すと X が開く。
+ * その下の「最終滞在・軌跡を見る」の行を押すと /u/<shareSlug> へ。
+ * ★カード全体を1つの Pressable にしない（Web で button の入れ子になる）。
  */
 export function PrefectureCreatorCard({
   creator,
@@ -27,79 +29,62 @@ export function PrefectureCreatorCard({
   viewerCategories,
   stayedText,
 }: PrefectureCreatorCardProps) {
-  const fallbackInitial = (creator.displayName || creator.twitterHandle || "?").slice(0, 1);
   const canOpen = Boolean(creator.shareSlug && onPress);
 
-  const content = (
+  const trailRow = (
     <>
-      <CreatorAvatar
-        src={creator.profileImage}
-        alt={creator.displayName}
-        fallbackInitial={fallbackInitial}
-        recyclingKey={`creator-${creator.userId}-${creator.twitterHandle ?? "x"}`}
-        twitterHandle={creator.twitterHandle}
-        style={styles.avatar}
-      />
-
-      <View style={styles.info}>
-        <Text style={styles.displayName} numberOfLines={1}>
-          {creator.displayName}
-        </Text>
-        {creator.twitterHandle ? (
-          <Text style={styles.handle} numberOfLines={1}>
-            @{creator.twitterHandle.replace(/^@/, "")}
-          </Text>
-        ) : null}
-        <Text style={styles.stayedMeta}>
-          {stayedText ?? `この県に最後に滞在: ${formatRelativeJa(creator.lastStayedAt)}`}
-        </Text>
-        {creator.categories.length > 0 ? (
-          <View style={styles.categoryRow}>
-            <CategoryChips ids={creator.categories} highlight={viewerCategories} />
-          </View>
-        ) : null}
-      </View>
-
+      <Text style={styles.stayedMeta} numberOfLines={2}>
+        {stayedText ?? `この県に最後に滞在: ${formatRelativeJa(creator.lastStayedAt)}`}
+      </Text>
       {creator.isLive ? (
         <View style={styles.liveBadge} accessibilityLabel="LIVE">
           <View style={styles.liveDot} />
           <Text style={styles.liveText}>LIVE</Text>
         </View>
-      ) : canOpen ? (
-        <MaterialIcons name="chevron-right" size={22} color="#9CA3AF" />
+      ) : null}
+      {canOpen ? (
+        <View style={styles.trailLink}>
+          <Text style={styles.trailLinkText}>足あとを見る</Text>
+          <MaterialIcons name="chevron-right" size={18} color={palette.kimitoBlue} />
+        </View>
       ) : null}
     </>
   );
 
-  if (!canOpen) {
-    return (
-      <View style={[styles.card, creator.isLive && styles.cardLive]}>
-        {content}
-      </View>
-    );
-  }
-
   return (
-    <Pressable
-      onPress={() => onPress!(creator.shareSlug!)}
-      style={({ pressed }) => [
-        styles.card,
-        creator.isLive && styles.cardLive,
-        pressed && styles.cardPressed,
-      ]}
-      accessibilityRole="link"
-      accessibilityLabel={`${creator.displayName}の軌跡を見る`}
-    >
-      {content}
-    </Pressable>
+    <View style={[styles.card, creator.isLive && styles.cardLive]}>
+      <PersonIdentity
+        displayName={creator.displayName}
+        handle={creator.twitterHandle}
+        profileImage={creator.profileImage}
+        followersCount={creator.followersCount}
+        recyclingKey={`creator-${creator.userId}-${creator.twitterHandle ?? "x"}`}
+        avatarSize={48}
+      />
+      {creator.categories.length > 0 ? (
+        <View style={styles.categoryRow}>
+          <CategoryChips ids={creator.categories} highlight={viewerCategories} />
+        </View>
+      ) : null}
+      {canOpen ? (
+        <Pressable
+          onPress={() => onPress!(creator.shareSlug!)}
+          style={({ pressed }) => [styles.trailRow, pressed && styles.trailRowPressed]}
+          accessibilityRole="link"
+          accessibilityLabel={`${creator.displayName}の足あとを見る`}
+        >
+          {trailRow}
+        </Pressable>
+      ) : (
+        <View style={styles.trailRow}>{trailRow}</View>
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
+    gap: 8,
     paddingVertical: 14,
     paddingHorizontal: 16,
     backgroundColor: "#FFFFFF",
@@ -111,37 +96,36 @@ const styles = StyleSheet.create({
     borderColor: "#FCA5A5",
     backgroundColor: "#FFFBFB",
   },
-  cardPressed: {
-    borderColor: palette.kimitoBlue,
-    opacity: 0.92,
-  },
-  avatar: {
-    flexShrink: 0,
-  },
-  info: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  displayName: {
-    fontSize: 15,
-    fontWeight: "800",
-    color: "#1A202C",
-    lineHeight: 20,
-  },
-  handle: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: "#1D9BF0",
-  },
   stayedMeta: {
+    flex: 1,
     fontSize: 11,
     color: "#8A7960",
-    marginTop: 2,
     lineHeight: 16,
   },
   categoryRow: {
-    marginTop: 4,
+    marginTop: 0,
+  },
+  trailRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    minHeight: 32,
+    paddingTop: 6,
+    borderTopWidth: 1,
+    borderTopColor: "#0000000F",
+  },
+  trailRowPressed: {
+    opacity: 0.7,
+  },
+  trailLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexShrink: 0,
+  },
+  trailLinkText: {
+    color: palette.kimitoBlue,
+    fontSize: 12,
+    fontWeight: "800",
   },
   liveBadge: {
     flexDirection: "row",

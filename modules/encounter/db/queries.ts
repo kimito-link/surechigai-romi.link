@@ -19,6 +19,7 @@ import {
   userSettings,
   users,
   twitterUserCache,
+  twitterFollowStatus,
 } from "../../../drizzle/schema/index.js";
 import { H3_RES_5, H3_RES_7, kRing, toGrid, toH3Cell, toH3ParentCell } from "../core/geo.js";
 import type { NearbyCandidate, TimeshiftCandidate } from "../core/matching.js";
@@ -54,6 +55,19 @@ import { resolveListProfileImage } from "../../../lib/profile-image.js";
 import type { ClerkTwitterProfile } from "../../../lib/clerk-twitter-profile.js";
 
 /** Clerk の X プロフィールを twitter_user_cache 行と同じ形にそろえる（フォロワー数は持たない） */
+/** キャッシュにも Clerk にも無いが、本人の X ログイン記録に @ID が残っている人 */
+function followInfoAsCache(info: TwitterFollowInfo | undefined) {
+  const handle = normalizeTwitterUsername(info?.twitterUsername);
+  if (!handle) return undefined;
+  return {
+    twitterUsername: handle,
+    twitterId: info?.twitterId ?? null,
+    displayName: null as string | null,
+    profileImage: null as string | null,
+    followersCount: null as number | null,
+  };
+}
+
 function clerkProfileAsCache(profile: ClerkTwitterProfile | undefined) {
   if (!profile) return undefined;
   return {
@@ -61,12 +75,10 @@ function clerkProfileAsCache(profile: ClerkTwitterProfile | undefined) {
     twitterId: profile.twitterId,
     displayName: profile.displayName,
     profileImage: profile.profileImage,
-    followersCount: null as number | null,
+    followersCount: (profile.followersCount ?? null) as number | null,
   };
 }
 
-/** encounter 経路では follow 情報を使わない（X API を増やさないため）。毎回生成しないよう固定。 */
-const EMPTY_FOLLOW_MAP: Map<number, TwitterFollowInfo> = new Map();
 import { hasAmbiguousShareSlugChars, randomShareSlug } from "../../../lib/share-slug.js";
 
 type DB = PostgresJsDatabase<typeof schema>;
@@ -840,20 +852,44 @@ export async function getMyEncounters(
   //
   // クエリは1本に保つこと。__tests__/get-my-encounters-contract.test.ts が
   // 「twitter_user_cache は1回だけ発行」という契約を固定している。
+  // X でログインしたことがある人は twitter_follow_status に本人の X ID・@ID が残っている
+  // （DB を引くだけで X API は呼ばない）。都道府県クリエイター一覧はこれで引き当てているのに、
+  // すれ違い一覧は空 Map を渡していて、表示名を X で変えた人・Apple 名で登録した人が
+  // 頭文字アイコン・@ID 無し・X に飛べない状態になっていた（2026-12-23 りんくさんの報告）。
+  const followRows = await db
+    .select({
+      userId: twitterFollowStatus.userId,
+      twitterUsername: twitterFollowStatus.twitterUsername,
+      twitterId: twitterFollowStatus.twitterId,
+    })
+    .from(twitterFollowStatus)
+    .where(inArray(twitterFollowStatus.userId, visiblePartnerIds));
+  const followByUserId = new Map<number, TwitterFollowInfo>();
+  for (const r of followRows ?? []) {
+    if (followByUserId.has(r.userId)) continue;
+    followByUserId.set(r.userId, { twitterUsername: r.twitterUsername, twitterId: r.twitterId });
+  }
+
   const cacheDisplayNames = [
     ...new Set(visiblePartners.map((p) => p.name).filter((n): n is string => !!n)),
   ];
   const cacheHandleCandidates = [
     ...new Set(
       visiblePartners
-        .map((p) => normalizeTwitterUsername(p.name))
+        .flatMap((p) => [
+          normalizeTwitterUsername(p.name),
+          normalizeTwitterUsername(followByUserId.get(p.id)?.twitterUsername),
+        ])
         .filter((n): n is string => !!n),
     ),
   ];
   const cacheTwitterIds = [
     ...new Set(
       visiblePartners
-        .map((p) => extractTwitterIdFromOpenId(p.openId))
+        .flatMap((p) => [
+          extractTwitterIdFromOpenId(p.openId),
+          followByUserId.get(p.id)?.twitterId ?? null,
+        ])
         .filter((id): id is string => !!id),
     ),
   ];
@@ -906,10 +942,12 @@ export async function getMyEncounters(
       (p) =>
         !resolveTwitterCacheForUser(
           { id: p.id, openId: p.openId, name: p.name },
-          EMPTY_FOLLOW_MAP,
+          followByUserId,
           cacheByTwitterId,
           cacheByUsername,
-        ) && !(p.name && cacheByDisplayName.get(p.name)),
+        ) &&
+        !(p.name && cacheByDisplayName.get(p.name)) &&
+        !normalizeTwitterUsername(followByUserId.get(p.id)?.twitterUsername),
     )
     .map((p) => p.openId);
   let clerkProfiles = new Map<string, ClerkTwitterProfile>();
@@ -972,15 +1010,17 @@ export async function getMyEncounters(
     // 多段解決（twitterUsername ヒント → openId の twitterId → 表示名がハンドル形式なら採用）に
     // 委譲する。followByUserId は encounter 経路では使わないので空 Map を渡す（X API を増やさない）。
     // 最後に displayName 一致のキャッシュで補う。
+    const followInfo = followByUserId.get(partner.id);
     const cachedTwitter =
       resolveTwitterCacheForUser(
         { id: partner.id, openId: partner.openId, name: partner.name },
-        EMPTY_FOLLOW_MAP,
+        followByUserId,
         cacheByTwitterId,
         cacheByUsername,
       ) ??
       (partner.name ? cacheByDisplayName.get(partner.name) : undefined) ??
-      clerkProfileAsCache(clerkProfiles.get(partner.openId));
+      clerkProfileAsCache(clerkProfiles.get(partner.openId)) ??
+      followInfoAsCache(followInfo);
 
     // ハンドルはキャッシュ由来の検証済みの値だけを使う。
     // partner.name（表示名）へフォールバックしてはいけない ← それが今回の不具合の本体。
@@ -1015,10 +1055,14 @@ export async function getMyEncounters(
         : null,
       // followersCount は他人については表示しない方針だが、キャッシュにあれば返す。
       // 0 は「未取得」と区別できないので null にする（syncClerkTwitterProfileToDb は 0 で INSERT する）。
-      partnerFollowersCount:
-        typeof cachedTwitter?.followersCount === "number" && cachedTwitter.followersCount > 0
-          ? cachedTwitter.followersCount
-          : null,
+      partnerFollowersCount: (() => {
+        // Clerk / ログイン記録で @ID が分かった人も、キャッシュに同じ @ID があればフォロワー数を使う
+        const fromCache = resolvedHandle
+          ? cacheByUsername.get(resolvedHandle.toLowerCase())?.followersCount
+          : undefined;
+        const n = cachedTwitter?.followersCount ?? fromCache;
+        return typeof n === "number" && n > 0 ? n : null;
+      })(),
     });
   }
 
@@ -1392,6 +1436,7 @@ export async function getCreatorsByPrefecture(
       displayName: profile.displayName,
       twitterHandle: profile.twitterHandle,
       profileImage: profile.profileImage,
+      followersCount: profile.followersCount,
       shareSlug: isValidShareSlug(user.shareSlug) ? user.shareSlug : null,
       lastStayedAt,
       isLive: now - lastStayedAt.getTime() < LIVE_WINDOW_MS,
@@ -1544,6 +1589,45 @@ export async function hasEncounterBetween(
   return rows.length > 0;
 }
 
+/**
+ * 本人の足あと1件（共有カード用。忘れ物さがしの「ここで落としました」）。
+ * 本人のもの・削除されていない・座標があるものだけ。正確な座標のまま返す。
+ */
+export async function getOwnLocationForShare(
+  db: DB,
+  userId: number,
+  locationId: number,
+): Promise<{
+  lat: number;
+  lng: number;
+  municipality: string | null;
+  prefecture: string | null;
+  address: string | null;
+  recordedAt: Date;
+} | null> {
+  const rows = await db
+    .select({
+      lat: locations.lat,
+      lng: locations.lng,
+      municipality: locations.municipality,
+      prefecture: locations.prefecture,
+      address: locations.address,
+      recordedAt: locations.recordedAt,
+    })
+    .from(locations)
+    .where(
+      and(
+        eq(locations.id, locationId),
+        eq(locations.userId, userId),
+        isNull(locations.deletedAt),
+      ),
+    )
+    .limit(1);
+  const row = rows[0];
+  if (!row || row.lat == null || row.lng == null) return null;
+  return { ...row, lat: row.lat, lng: row.lng };
+}
+
 /** 本人の足あとをソフト削除（地図・公開・マッチングから除外）。 */
 export async function softDeleteLocation(
   db: DB,
@@ -1617,7 +1701,7 @@ export async function setLocationVisibility(
   return { ok: updated.length > 0 };
 }
 
-async function canViewerAccessOwnerTrail(
+export async function canViewerAccessOwnerTrail(
   db: DB,
   ownerUserId: number,
   viewerUserId: number | null | undefined,
@@ -1728,6 +1812,8 @@ export type PublicTrailResult = {
   name: string | null;
   username: string | null;
   profileImage: string | null;
+  /** X のフォロワー数。分からないときは null（数字は作らない） */
+  followersCount: number | null;
   shareSlug: string;
   paused: boolean;
   precise: boolean;
@@ -1762,12 +1848,14 @@ export async function getPublicTrailByShareSlug(
   if (u.isSuspended) return null;
 
   let username = usernameFromName(u.name);
+  let clerkFollowers: number | null = null;
   if (!username && u.openId.startsWith("clerk:")) {
     const { fetchClerkTwitterProfiles } = await import(
       "../../../server/clerk-profile-sync.js"
     );
     const profiles = await fetchClerkTwitterProfiles([u.openId]);
     username = normalizeTwitterUsername(profiles.get(u.openId)?.twitterUsername);
+    clerkFollowers = profiles.get(u.openId)?.followersCount ?? null;
   }
   if (!username && u.name) {
     const { lookupCacheByDisplayNameFuzzy } = await import(
@@ -1784,6 +1872,24 @@ export async function getPublicTrailByShareSlug(
     );
     profileImage = (await lookupCacheByDisplayNameFuzzy(db, u.name))?.profileImage ?? null;
   }
+
+  // 表示名でも Clerk でも見つからない人は、本人の X ログイン記録から @ID を引く（2026-12-23）。
+  // フォロワー数はキャッシュ（同じ @ID）→ kimito.link 共通アカウントの値の順。無ければ null。
+  const tw = await resolvePresenceTwitter(db, u.id, u.name);
+  if (!username) username = tw.username;
+  if (!profileImage && username === tw.username) profileImage = tw.profileImage;
+  let followersCount: number | null =
+    username && username === tw.username ? tw.followersCount : null;
+  if (followersCount === null && username) {
+    const [hit] = await db
+      .select({ followersCount: twitterUserCache.followersCount })
+      .from(twitterUserCache)
+      .where(sql`lower(${twitterUserCache.twitterUsername}) = ${username.toLowerCase()}`)
+      .limit(1);
+    const n = hit?.followersCount;
+    followersCount = typeof n === "number" && n > 0 ? n : null;
+  }
+  if (followersCount === null && clerkFollowers && clerkFollowers > 0) followersCount = clerkFollowers;
 
   const settingsRows = await db
     .select()
@@ -1822,6 +1928,7 @@ export async function getPublicTrailByShareSlug(
       name: u.name,
       username,
       profileImage,
+      followersCount,
       shareSlug: slug,
       paused: true,
       precise,
@@ -1889,6 +1996,7 @@ export async function getPublicTrailByShareSlug(
     name: u.name,
     username,
     profileImage,
+    followersCount,
     shareSlug: slug,
     paused: false,
     precise,
@@ -2196,6 +2304,106 @@ export async function getSharedFootprintAt(
   };
 }
 
+/**
+ * その人が本当に（公開で）記録した足あとのうち、指定の座標に重なるものを引く。2026-12-23。
+ *
+ * 経緯: /u/<slug>?v=<足あとの無い時刻>&area=x&lat=..&lng=.. のように URL の値だけで、
+ * 他人のページに「x にいるよ」のカードを描けてしまった（なりすまし）。URL の地点は
+ * 「この足あとを指している」という手がかりとしてだけ使い、地名・座標はこの行から取る。
+ *
+ * 正確な座標（lat/lng）が無い古い行は、OGP と同じく丸め座標（latGrid/lngGrid）で照合する。
+ * toleranceDeg は緯度経度の差の上限（0.0005 ≒ 50m）。いちばん近い行を返す。
+ */
+export async function findSharedFootprintNear(
+  db: DB,
+  slug: string,
+  lat: number,
+  lng: number,
+  toleranceDeg: number,
+): Promise<SharedFootprintLookup> {
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || !(toleranceDeg > 0)) {
+    return { status: "missing" };
+  }
+  const userRows = await db
+    .select({ id: users.id, isSuspended: users.isSuspended })
+    .from(users)
+    .where(eq(users.shareSlug, slug))
+    .limit(1);
+  const u = userRows[0];
+  if (!u) return { status: "missing" };
+  if (u.isSuspended) return { status: "hidden" };
+
+  const settingsRows = await db
+    .select({ locationPausedUntil: userSettings.locationPausedUntil })
+    .from(userSettings)
+    .where(eq(userSettings.userId, u.id))
+    .limit(1);
+  const pausedUntil = settingsRows[0]?.locationPausedUntil;
+  if (pausedUntil && pausedUntil.getTime() > Date.now()) return { status: "hidden" };
+
+  const latLo = lat - toleranceDeg;
+  const latHi = lat + toleranceDeg;
+  const lngLo = lng - toleranceDeg;
+  const lngHi = lng + toleranceDeg;
+  const rows = await db
+    .select({
+      lat: locations.lat,
+      lng: locations.lng,
+      latGrid: locations.latGrid,
+      lngGrid: locations.lngGrid,
+      municipality: locations.municipality,
+      prefecture: locations.prefecture,
+      address: locations.address,
+      recordedAt: locations.recordedAt,
+      visibility: locations.visibility,
+    })
+    .from(locations)
+    .where(
+      and(
+        eq(locations.userId, u.id),
+        isNull(locations.deletedAt),
+        or(
+          and(
+            gte(locations.lat, latLo),
+            lte(locations.lat, latHi),
+            gte(locations.lng, lngLo),
+            lte(locations.lng, lngHi),
+          ),
+          and(
+            isNull(locations.lat),
+            gte(locations.latGrid, latLo),
+            lte(locations.latGrid, latHi),
+            gte(locations.lngGrid, lngLo),
+            lte(locations.lngGrid, lngHi),
+          ),
+        ),
+      ),
+    )
+    .orderBy(desc(locations.recordedAt))
+    .limit(50);
+
+  let best: { row: (typeof rows)[number]; lat: number; lng: number; dist: number } | null = null;
+  for (const row of rows) {
+    if (!isLocationVisibleToOthers(row.visibility)) continue;
+    const pLat = row.lat ?? row.latGrid;
+    const pLng = row.lng ?? row.lngGrid;
+    if (pLat == null || pLng == null) continue;
+    const dist = Math.max(Math.abs(pLat - lat), Math.abs(pLng - lng));
+    if (dist > toleranceDeg) continue;
+    if (!best || dist < best.dist) best = { row, lat: pLat, lng: pLng, dist };
+  }
+  if (!best) return { status: "missing" };
+  return {
+    status: "found",
+    area: best.row.municipality,
+    prefecture: best.row.prefecture,
+    address: best.row.lat != null ? best.row.address : null,
+    lat: best.lat,
+    lng: best.lng,
+    recordedAt: best.row.recordedAt,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // sweep: 48h超 locations 削除
 // ---------------------------------------------------------------------------
@@ -2425,7 +2633,7 @@ export type LivePresenceMarker = {
   profileImage: string | null;
   /** X のハンドル（@ なし）。キャッシュから引けて形式が正しいときだけ。「みんなの居場所」の「Xを見る」用 */
   username: string | null;
-  /** X のフォロワー数（キャッシュに有るときだけ。X は呼ばない）。人の札に出す（2026-12-23） */
+  /** X のフォロワー数。キャッシュに無い・0 なら null（数字は作らない） */
   followersCount: number | null;
   lat: number;
   lng: number;
@@ -2478,6 +2686,57 @@ export async function updateLivePresencePosition(
   return { ok: true, masked };
 }
 
+/**
+ * 居場所マーカー用に X の @ID・アイコン・フォロワー数を引く。
+ * 表示名の一致（あいまい）→ 本人の X ログイン記録（twitter_follow_status）の @ID の順。
+ * 表示名だけだと、X の名前を変えた人・Apple 名で登録した人が「X を見る」から消えていた（2026-12-23）。
+ */
+export async function resolvePresenceTwitter(
+  db: DB,
+  userId: number,
+  name: string | null,
+): Promise<{ profileImage: string | null; username: string | null; followersCount: number | null }> {
+  type Cached = {
+    twitterUsername: string | null;
+    profileImage: string | null;
+    followersCount: number | null;
+  };
+  let cached: Cached | null = null;
+  if (name) {
+    const { lookupCacheByDisplayNameFuzzy } = await import(
+      "../../../server/creator-profile-enricher.js"
+    );
+    cached = await lookupCacheByDisplayNameFuzzy(db, name);
+  }
+  let username = normalizeTwitterUsername(cached?.twitterUsername);
+  if (!username) {
+    const [follow] = await db
+      .select({ twitterUsername: twitterFollowStatus.twitterUsername })
+      .from(twitterFollowStatus)
+      .where(eq(twitterFollowStatus.userId, userId))
+      .limit(1);
+    username = normalizeTwitterUsername(follow?.twitterUsername);
+    if (username) {
+      const [byName] = await db
+        .select({
+          twitterUsername: twitterUserCache.twitterUsername,
+          profileImage: twitterUserCache.profileImage,
+          followersCount: twitterUserCache.followersCount,
+        })
+        .from(twitterUserCache)
+        .where(sql`lower(${twitterUserCache.twitterUsername}) = ${username.toLowerCase()}`)
+        .limit(1);
+      cached = byName ?? null;
+    }
+  }
+  const n = cached?.followersCount;
+  return {
+    profileImage: username ? resolveListProfileImage(username, cached?.profileImage) : null,
+    username,
+    followersCount: typeof n === "number" && n > 0 ? n : null,
+  };
+}
+
 export async function listLivePresenceForViewer(
   db: DB,
   viewerUserId: number,
@@ -2526,18 +2785,11 @@ export async function listLivePresenceForViewer(
       if (blockSet.has(`${a}-${b}`)) continue;
     }
 
-    let profileImage: string | null = null;
-    let username: string | null = null;
-    let followersCount: number | null = null;
-    if (row.name) {
-      const { lookupCacheByDisplayNameFuzzy } = await import(
-        "../../../server/creator-profile-enricher.js"
-      );
-      const cached = await lookupCacheByDisplayNameFuzzy(db, row.name);
-      profileImage = cached?.profileImage ?? null;
-      username = normalizeTwitterUsername(cached?.twitterUsername);
-      followersCount = typeof cached?.followersCount === "number" ? cached.followersCount : null;
-    }
+    const { profileImage, username, followersCount } = await resolvePresenceTwitter(
+      db,
+      row.userId,
+      row.name,
+    );
 
     const { latGrid, lngGrid } = toGrid(row.livePresenceLat, row.livePresenceLng);
     const h3R8 = toH3Cell(latGrid, lngGrid, 8);
