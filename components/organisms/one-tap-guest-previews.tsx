@@ -91,7 +91,7 @@ export function CheckinGuestPreview() {
             </View>
             <View style={styles.pinHandlePill}>
               <Text style={styles.pinHandleText} numberOfLines={1}>
-                @kimitolink · #聖地巡礼
+                【デモ】@yukkurilink · #聖地巡礼
               </Text>
             </View>
           </View>
@@ -133,7 +133,7 @@ export function TrailGuestPreview() {
                 contentFit="cover"
               />
               <Text style={styles.trailUserText} numberOfLines={1}>
-                「東京駅で交差！」 こん太（キャラの見本）
+                「東京駅で交差！」 こん太【デモ】
               </Text>
             </View>
             <View style={styles.trailUserChip}>
@@ -144,7 +144,7 @@ export function TrailGuestPreview() {
                 contentFit="cover"
               />
               <Text style={styles.trailUserText} numberOfLines={1}>
-                「聖地巡礼中！」 たぬ姉（キャラの見本）
+                「聖地巡礼中！」 たぬ姉【デモ】
               </Text>
             </View>
           </View>
@@ -321,7 +321,7 @@ export function RadarGuestPreview() {
           </View>
           <View style={styles.radarHandleTagPrimary}>
             <Text style={styles.radarHandleTagPrimaryText} numberOfLines={1}>
-              @kimitolink
+              【デモ】@yukkurilink
             </Text>
           </View>
         </View>

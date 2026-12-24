@@ -752,6 +752,10 @@ export type EncounterListItem = {
   partnerDisplayName: string | null;
   partnerProfileImage: string | null;
   partnerFollowersCount: number | null;
+  /** 相手のアプリ内プロフィール（/u/<slug>）。kimito.link の公開ページが無い人の行き先 */
+  partnerShareSlug: string | null;
+  /** 相手の kimito.link 公開プロフィール。あると確かめられたときだけ（押すとここへ） */
+  partnerKimitoUrl: string | null;
 };
 
 /**
@@ -826,6 +830,7 @@ export async function getMyEncounters(
       hitokotoUpdatedAt: users.hitokotoUpdatedAt,
       categories: users.categories,
       isSuspended: users.isSuspended,
+      shareSlug: users.shareSlug,
     })
     .from(users)
     .where(inArray(users.id, partnerIds));
@@ -1046,6 +1051,8 @@ export async function getMyEncounters(
       openedByMe,
       partnerTotalEncounters,
       partnerUsername: resolvedHandle,
+      partnerShareSlug: isValidShareSlug(partner.shareSlug) ? partner.shareSlug : null,
+      partnerKimitoUrl: null,
       partnerDisplayName: cachedTwitter?.displayName ?? partner.name,
       // ハンドルが取れれば X CDN 実画像 → unavatar の順で解決する（X API は呼ばない）。
       // kimito OGP / Clerk プロキシは resolveListProfileImage 側で弾かれる。
@@ -1064,6 +1071,15 @@ export async function getMyEncounters(
         return typeof n === "number" && n > 0 ? n : null;
       })(),
     });
+  }
+
+  // 押したときの行き先: kimito.link の公開ページがあるか（共有 Clerk の username で確かめる）
+  const { lookupKimitoPublicPages } = await import("../../../server/kimito-public-page.js");
+  const kimitoPages = await lookupKimitoPublicPages(items.map((it) => it.partnerUsername));
+  for (const it of items) {
+    it.partnerKimitoUrl = it.partnerUsername
+      ? kimitoPages.get(it.partnerUsername.toLowerCase()) ?? null
+      : null;
   }
 
   return items;
@@ -1437,6 +1453,7 @@ export async function getCreatorsByPrefecture(
       twitterHandle: profile.twitterHandle,
       profileImage: profile.profileImage,
       followersCount: profile.followersCount,
+      kimitoProfileUrl: null,
       shareSlug: isValidShareSlug(user.shareSlug) ? user.shareSlug : null,
       lastStayedAt,
       isLive: now - lastStayedAt.getTime() < LIVE_WINDOW_MS,
@@ -1445,6 +1462,7 @@ export async function getCreatorsByPrefecture(
     });
   }
 
+  await attachKimitoProfileUrls(items);
   return items.sort((a, b) => b.lastStayedAt.getTime() - a.lastStayedAt.getTime());
 }
 
@@ -1814,6 +1832,10 @@ export type PublicTrailResult = {
   profileImage: string | null;
   /** X のフォロワー数。分からないときは null（数字は作らない） */
   followersCount: number | null;
+  /** kimito.link 公開プロフィール。あると確かめられたときだけ */
+  kimitoProfileUrl: string | null;
+  /** 見ている人がこのページの本人か（本人にだけ「kimito.link でページを作る」を出す） */
+  isOwner: boolean;
   shareSlug: string;
   paused: boolean;
   precise: boolean;
@@ -1891,6 +1913,12 @@ export async function getPublicTrailByShareSlug(
   }
   if (followersCount === null && clerkFollowers && clerkFollowers > 0) followersCount = clerkFollowers;
 
+  const { lookupKimitoPublicPages } = await import("../../../server/kimito-public-page.js");
+  const kimitoProfileUrl = username
+    ? (await lookupKimitoPublicPages([username])).get(username.toLowerCase()) ?? null
+    : null;
+  const viewerIsOwner = viewerUserId != null && viewerUserId === u.id;
+
   const settingsRows = await db
     .select()
     .from(userSettings)
@@ -1929,6 +1957,8 @@ export async function getPublicTrailByShareSlug(
       username,
       profileImage,
       followersCount,
+      kimitoProfileUrl,
+      isOwner: viewerIsOwner,
       shareSlug: slug,
       paused: true,
       precise,
@@ -1997,6 +2027,8 @@ export async function getPublicTrailByShareSlug(
     username,
     profileImage,
     followersCount,
+    kimitoProfileUrl,
+    isOwner,
     shareSlug: slug,
     paused: false,
     precise,
@@ -2670,6 +2702,10 @@ export type LivePresenceMarker = {
   username: string | null;
   /** X のフォロワー数。キャッシュに無い・0 なら null（数字は作らない） */
   followersCount: number | null;
+  /** アプリ内プロフィール（/u/<slug>） */
+  shareSlug: string | null;
+  /** kimito.link 公開プロフィール。あると確かめられたときだけ */
+  kimitoProfileUrl: string | null;
   lat: number;
   lng: number;
   place: string | null;
@@ -2772,6 +2808,18 @@ export async function resolvePresenceTwitter(
   };
 }
 
+/** 一覧の各行に kimito.link 公開プロフィールの URL を付ける（確かめられた人だけ） */
+export async function attachKimitoProfileUrls(
+  rows: Array<{ twitterHandle: string | null; kimitoProfileUrl: string | null }>,
+): Promise<void> {
+  if (rows.length === 0) return;
+  const { lookupKimitoPublicPages } = await import("../../../server/kimito-public-page.js");
+  const pages = await lookupKimitoPublicPages(rows.map((r) => r.twitterHandle));
+  for (const r of rows) {
+    r.kimitoProfileUrl = r.twitterHandle ? pages.get(r.twitterHandle.toLowerCase()) ?? null : null;
+  }
+}
+
 export async function listLivePresenceForViewer(
   db: DB,
   viewerUserId: number,
@@ -2790,6 +2838,7 @@ export async function listLivePresenceForViewer(
       homeMaskCell: userSettings.homeMaskCell,
       name: users.name,
       isSuspended: users.isSuspended,
+      shareSlug: users.shareSlug,
     })
     .from(userSettings)
     .innerJoin(users, eq(users.id, userSettings.userId))
@@ -2837,6 +2886,8 @@ export async function listLivePresenceForViewer(
       profileImage,
       username,
       followersCount,
+      shareSlug: isValidShareSlug(row.shareSlug) ? row.shareSlug : null,
+      kimitoProfileUrl: null,
       lat: row.livePresenceLat,
       lng: row.livePresenceLng,
       place: row.livePresenceMunicipality ?? null,
@@ -2845,6 +2896,11 @@ export async function listLivePresenceForViewer(
     });
   }
 
+  if (out.length > 0) {
+    const { lookupKimitoPublicPages } = await import("../../../server/kimito-public-page.js");
+    const pages = await lookupKimitoPublicPages(out.map((m) => m.username));
+    for (const m of out) m.kimitoProfileUrl = m.username ? pages.get(m.username.toLowerCase()) ?? null : null;
+  }
   return out;
 }
 

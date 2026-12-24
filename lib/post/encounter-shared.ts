@@ -15,6 +15,8 @@ export type EncounterItem = {
   partnerDisplayName?: string | null;
   partnerProfileImage?: string | null;
   partnerFollowersCount?: number | null;
+  partnerShareSlug?: string | null;
+  partnerKimitoUrl?: string | null;
   /**
    * 相手の属性カテゴリ（カンマ区切りの生値）。parseCategories で配列にする。
    * ★サーバー（EncounterListItem）は以前から返していたが、この型が受けていなかったため

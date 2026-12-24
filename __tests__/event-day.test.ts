@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildEventReportMailto,
   canJoinNow,
+  isEventLiveAt,
   extractVenueCoordinates,
   formatEventWhenJst,
   mergeLiveAndUpcoming,
@@ -69,5 +70,33 @@ describe("funnel: 会場のいま", () => {
     expect(normalizeFunnelEvent({ step: "events_view", entry: "event_banner" })?.entry).toBe("event_banner");
     expect(normalizeFunnelEvent({ step: "event_join" })).toEqual({ step: "event_join", entry: "none" });
     for (const v of [...FUNNEL_STEPS, ...FUNNEL_ENTRIES]) expect(v.length).toBeLessThanOrEqual(32);
+  });
+});
+
+describe("isEventLiveAt（登録した開始・終了で自動的にライブ／終了）", () => {
+  const c109 = { status: "upcoming", startAt: "2026-12-29T01:30:00Z", endAt: "2026-12-31T08:00:00Z" };
+  it("開始前は予定のまま、開始時刻からライブ、終了時刻で自動的に終わる", () => {
+    expect(isEventLiveAt(c109, new Date("2026-12-29T00:00:00Z"))).toBe(false);
+    expect(isEventLiveAt(c109, new Date("2026-12-29T01:30:00Z"))).toBe(true);
+    expect(isEventLiveAt(c109, new Date("2026-12-30T12:00:00Z"))).toBe(true);
+    expect(isEventLiveAt(c109, new Date("2026-12-31T08:00:00Z"))).toBe(false);
+  });
+  it("手でライブにしたものは開始前でもライブ、ただし終了時刻を過ぎたら終わり", () => {
+    expect(isEventLiveAt({ ...c109, status: "live" }, new Date("2026-12-28T12:00:00Z"))).toBe(true);
+    expect(isEventLiveAt({ ...c109, status: "live" }, new Date("2026-12-31T09:00:00Z"))).toBe(false);
+    // サーバーの listLivePublic は liveCheckinAt の無い live を出さないので、画面でもライブにしない
+    expect(isEventLiveAt({ ...c109, status: "live", liveCheckinAt: null }, new Date("2026-12-30T00:00:00Z"))).toBe(false);
+    expect(isEventLiveAt({ ...c109, status: "live", liveCheckinAt: "2026-12-29T00:00:00Z" }, new Date("2026-12-30T00:00:00Z"))).toBe(true);
+  });
+  it("中止・終了にしたものは時刻に関係なくライブにならない", () => {
+    expect(isEventLiveAt({ ...c109, status: "canceled" }, new Date("2026-12-30T00:00:00Z"))).toBe(false);
+    expect(isEventLiveAt({ ...c109, status: "ended" }, new Date("2026-12-30T00:00:00Z"))).toBe(false);
+  });
+  it("終了時刻が無い予定は、開始後ずっとライブ", () => {
+    expect(isEventLiveAt({ status: "upcoming", startAt: "2026-12-29T01:30:00Z", endAt: null }, new Date("2027-01-05T00:00:00Z"))).toBe(true);
+  });
+  it("「いまここにいる」は同じ判定で押せる", () => {
+    expect(canJoinNow(c109, new Date("2026-12-30T00:00:00Z"))).toBe(true);
+    expect(canJoinNow(c109, new Date("2026-12-28T00:00:00Z"))).toBe(false);
   });
 });

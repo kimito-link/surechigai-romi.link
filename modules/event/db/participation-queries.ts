@@ -2,7 +2,7 @@
  * event_participations テーブルへの Drizzle クエリ層。
  */
 
-import { and, eq, inArray, isNull, desc, asc, sql, or, gte } from "drizzle-orm";
+import { and, eq, inArray, isNull, desc, asc, sql, or, gte, gt } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import * as schema from "../../../drizzle/schema/index.js";
 import {
@@ -138,7 +138,9 @@ export async function listMyUpcomingParticipations(
         eq(eventParticipations.userId, userId),
         isNull(eventParticipations.deletedAt),
         sql`${events.status} NOT IN ('ended','canceled')`,
-        or(gte(events.startAt, now), eq(events.status, "live")),
+        // 開始前・手でライブにしたもの・終了時刻前のもの（登録した日時で自動的にライブになる集まり、#287）
+        // 終了時刻の無い集まりも、listLivePublic（queries.ts）と同じく開始後はライブとして残す
+        or(gte(events.startAt, now), eq(events.status, "live"), isNull(events.endAt), gt(events.endAt, now)),
       ),
     )
     .orderBy(asc(events.startAt))

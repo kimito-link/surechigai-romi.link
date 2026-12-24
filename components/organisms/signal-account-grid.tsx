@@ -13,6 +13,8 @@ export type SignalAccountItem = {
   partnerDisplayName?: string | null;
   partnerProfileImage?: string | null;
   partnerFollowersCount?: number | null;
+  partnerShareSlug?: string | null;
+  partnerKimitoUrl?: string | null;
   partnerTotalEncounters: number;
   tier: number;
   areaName: string | null;
@@ -84,6 +86,8 @@ function AccountCard({
         handle={item.partnerUsername}
         profileImage={item.partnerProfileImage}
         followersCount={item.partnerFollowersCount}
+        kimitoProfileUrl={item.partnerKimitoUrl}
+        shareSlug={item.partnerShareSlug}
         avatarSize={42}
         recyclingKey={String(item.partnerId ?? item.id)}
         nameAccessory={unread ? <Text style={styles.unreadLabel}>未開封</Text> : null}

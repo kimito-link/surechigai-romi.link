@@ -1,0 +1,52 @@
+{
+  "reviewedSha": "10077b86907f62218deea35ce16d58db6eea095e",
+  "base": "46aae41522c0bf5fb1fd96986ccb999fbc783f78",
+  "at": "2026-12-24T03:03:02+00:00",
+  "fixedBy": "claude",
+  "what": "集まりを登録した開始・終了の日時で自動的にライブ表示・終了にする（C109 の手動切り替えをなくす）",
+  "why": "コミケ C109 で手動のライブ切り替えを忘れても、当日正しく出るようにするため",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    "__tests__/event-day.test.ts",
+    "modules/event/core/event-day.ts",
+    "modules/event/db/queries.ts",
+    "scripts/create-event.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 126h40m)"
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 248,
+      "status": "unavailable",
+      "reason": "rc=1 ... Your workspace is out of credits. Add credits to continue."
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 749,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "modules/event/db/participation-queries.ts",
+          "line": 141,
+          "reason": "自動ライブは status を upcoming のままにし（scripts/create-event.mjs:86）、listLivePublic は queries.ts:71 で開始済みの upcoming をライブに含める。この条件は startAt >= now か status = live だけを残すので、開始後は両方が偽になり、当日の参加表明が「これから／ライブ中」から外れる。dashboard.mySignal がこの関数を呼ぶ（modules/encounter/db/dashboard-queries.ts:127）。",
+          "handled": "見送り: 指摘どおり開始後の upcoming が外れる。直すファイル participation-queries.ts はこの PR のレビュー対象に入っていないので、別 PR で直す（#287、C109 初日 12/29 まで）"
+        },
+        {
+          "severity": "低",
+          "file": "modules/event/core/event-day.ts",
+          "line": 86,
+          "reason": "status が live なら liveCheckinAt を見ずに true を返す。listLivePublic は queries.ts:70 で status が live かつ liveCheckinAt が NOT NULL のときだけ含める。両方のコメントは同じ判定と書いているが、liveCheckinAt の無い live はここだけライブになる。",
+          "handled": "直した: isEventLiveAt は status=live でも liveCheckinAt が null ならライブにしない（listLivePublic と同じ）。liveCheckinAt を渡さない呼び出しは従来どおり。__tests__/event-day.test.ts に見張り"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
