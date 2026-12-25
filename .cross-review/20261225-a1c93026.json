@@ -1,0 +1,88 @@
+{
+  "reviewedSha": "a1c9302686b5d2bb62113b3f9d0d8812b1bb9dae",
+  "base": "1bbf571d677791d8081df9193ef978f7de488d80",
+  "at": "2026-12-25T04:24:23+00:00",
+  "fixedBy": "claude",
+  "what": "すれ違い一覧でXをつないでいない相手（Clerk で見つかりX連携なし）を「X 未連携」と出す",
+  "why": "X アカウント不明と出ていたが、本当は X 未連携の人と区別したい",
+  "focus": "Clerk に聞けなかった人と X 無しの人の区別・getUser 失敗時・一括取得の取りこぼし",
+  "files": [
+    "__tests__/clerk-no-x-partner.test.ts",
+    "components/molecules/person-identity.tsx",
+    "components/organisms/signal-account-grid.tsx",
+    "components/post/encounter-open-modal.tsx",
+    "lib/post/encounter-shared.ts",
+    "modules/encounter/db/queries.ts",
+    "server/clerk-profile-sync.ts"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 568,
+      "log": "20261225-131448-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "server/clerk-profile-sync.ts",
+          "line": 88,
+          "reason": "`onNoX` は `extractTwitterProfileFromClerkUser` が null の全員に呼ばれる。この関数は `verification.status` が空でも `verified` でもない X アカウントを除外し（lib/clerk-twitter-profile.ts:55-60）、ハンドルを正規化できないと null を返す（同63-77行）。X 連携がある人も `clerkNoX` に入り、queries.ts:1076 で `partnerXLinked` が false になって「X 未連携」になる。getUser 成功時の102行も同じ条件で、失敗の catch（104行）は `onNoX` を呼ばない。",
+          "handled": "直した: X の連携を1つも持たない人だけを「X 未連携」にする hasNoXExternalAccount を lib/clerk-twitter-profile.ts に足し、一括・個別の両方で使う。壊れた X 連携の人は「X アカウント不明」のまま（テストに user_broken_x を追加）"
+        }
+      ]
+    },
+    {
+      "name": "neon",
+      "model": "gemini-4-neon-high",
+      "seconds": 307,
+      "log": "20261225-131544-review-neon.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "server/clerk-profile-sync.ts",
+          "line": 86,
+          "reason": "`extractTwitterProfileFromClerkUser(clerkUser)` が `null` を返した全ケースを `onNoX`（「X 未連携」）にしているが、`lib/clerk-twitter-profile.ts:53-75` は X の `externalAccount` が存在しても `verification.status` が `verified` 以外（`unverified` 等）や `username` 欠損のときに `null` を返すため、連携破損・ハンドル未取得の X 連携済みユーザーも「X 未連携」と誤表示される（また `externalAccounts` 無しでも `clerkUser.username` 等があれば非 `null` を返すため、`partnerXLinked: true` になるケースと噛み合わない）。同じ問題が `getUser` フォールバック側の 100-102 行目にもある。",
+          "handled": "直した: 上と同じ（hasNoXExternalAccount）。X 連携が無く clerkUser.username だけある人を true にするのは手動設定を尊重する既存の決まりなのでそのまま"
+        },
+        {
+          "severity": "中",
+          "file": "server/clerk-profile-sync.ts",
+          "line": 81,
+          "reason": "`getUserList({ userId: chunk, limit: CLERK_USER_LIST_LIMIT })` の結果を1ページ分だけ読み、直後の 91 行目で `return result` しているため、`page.totalCount > page.data.length` のページングや一部 ID の未返却（取りこぼし）が起きても `offset` による続行取得や未返却 ID の `getUser` フォールバックが行われず、対象ユーザーは `result` にも `onNoX` にも入らず「X アカウント不明」に落ちる。",
+          "handled": "見送り: userId をかたまり（500件以下）で渡し limit も 500 なので1ページで全員返る。返らない ID は Clerk に居ない人で、「X アカウント不明」が正しい"
+        },
+        {
+          "severity": "中",
+          "file": "server/clerk-profile-sync.ts",
+          "line": 79,
+          "reason": "`getUserList` ループ内で処理済み ID を記録せずに都度 `onNoX` を呼んでいるため、複数チャンク（500件超）の2チャンク目以降で `getUserList` が失敗した場合（または `onNoX` が例外を投げた場合）、96-107 行目の `catch` 後フォールバックが既に成功済みの1チャンク目を含む全 `uniqueIds` に `getUser` を再発行し、同一 `openId` への `onNoX` 二重呼出と不要な API 消費が起きる。",
+          "handled": "直した: 一括で答えが出た ID を answered に記録し、途中のかたまりで失敗したときの個別取得から外す（二重の onNoX と余分な API 呼び出しが無くなる）"
+        },
+        {
+          "severity": "中",
+          "file": "modules/encounter/db/queries.ts",
+          "line": 962,
+          "reason": "`unresolvedClerkOpenIds` の絞り込みで `!(p.name && cacheByDisplayName.get(p.name))`（および `resolveTwitterCacheForUser` の表示名ハンドル一致）が Clerk 照会より先に評価されるため、X 未連携（Apple・Google のみ）の相手でも `users.name` が `twitter_user_cache` の表示名と偶然一致すると Clerk に問い合わせず 1038 行目でキャッシュを採用し、1076 行目で `partnerXLinked: true` になってしまう（`modules/encounter/db/prefecture-creator-profiles.ts:252-260` にある `hasXEvidence` 相当のガードが無い）。",
+          "handled": "直した: 表示名の一致だけで見つかった Clerk の人も一括照会に入れ、Clerk のプロフィールを表示名一致より先に使う。X 未連携と確かめた人には表示名が同じだけの他人の @ID を当てない（都道府県一覧の hasXEvidence と同じ考え）"
+        },
+        {
+          "severity": "低",
+          "file": "components/molecules/person-identity.tsx",
+          "line": 100,
+          "reason": "`handle` が `null` かつ `xLinked === false` のとき「X 未連携」を表示するが、直後の 103-109 行目が `followers !== null` のみで分岐しているため、X を繋いでいないと確定した相手にも「フォロワー未取得」が並んで表示される。",
+          "handled": "見送り: 本人の決まり（person-display-x-link）で、人の札はフォロワー数が無ければ必ず「フォロワー未取得」と並べる"
+        },
+        {
+          "severity": "低",
+          "file": "__tests__/clerk-no-x-partner.test.ts",
+          "line": 21,
+          "reason": "テストが `getUserList` の正常系（渡した2人全員が `data` に含まれるケース）しか検証しておらず、一括取得で返らなかった ID・`CLERK_SECRET_KEY` 未設定・`getUserList` 失敗後の `getUser` 成功／失敗（失敗時に `onNoX` が呼ばれないこと）・`getMyEncounters` の `partnerXLinked` 出力が未検証のまま。また 22 行目で書き換えた `process.env.CLERK_SECRET_KEY` を後始末していない。",
+          "handled": "直した: CLERK_SECRET_KEY を afterEach で元に戻す。壊れた X 連携の場合をテストに追加。getMyEncounters の契約テスト 21 件も通過"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

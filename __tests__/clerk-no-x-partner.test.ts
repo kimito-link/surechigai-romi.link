@@ -1,4 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const savedKey = process.env.CLERK_SECRET_KEY;
+afterEach(() => {
+  if (savedKey === undefined) delete process.env.CLERK_SECRET_KEY;
+  else process.env.CLERK_SECRET_KEY = savedKey;
+});
 
 // Clerk の一覧取得だけを差し替える（X 連携あり1人・Apple だけ1人）
 vi.mock("@clerk/backend", () => ({
@@ -11,6 +17,8 @@ vi.mock("@clerk/backend", () => ({
             externalAccounts: [{ provider: "oauth_x", username: "yukkurikonta", verification: { status: "verified" } }],
           },
           { id: "user_apple", externalAccounts: [{ provider: "oauth_apple", username: null }] },
+          // X をつないだが連携が壊れている人は「X 未連携」ではない（「X アカウント不明」のまま）
+          { id: "user_broken_x", externalAccounts: [{ provider: "oauth_x", username: "broken", verification: { status: "expired" } }] },
         ],
       }),
     },
@@ -22,7 +30,7 @@ describe("fetchClerkTwitterProfiles の onNoX", () => {
     process.env.CLERK_SECRET_KEY = "sk_test_dummy";
     const { fetchClerkTwitterProfiles } = await import("../server/clerk-profile-sync");
     const noX: string[] = [];
-    const m = await fetchClerkTwitterProfiles(["clerk:user_x", "clerk:user_apple"], (id) => noX.push(id));
+    const m = await fetchClerkTwitterProfiles(["clerk:user_x", "clerk:user_apple", "clerk:user_broken_x"], (id) => noX.push(id));
     expect(m.get("clerk:user_x")?.twitterUsername).toBe("yukkurikonta");
     expect(noX).toEqual(["clerk:user_apple"]);
   });

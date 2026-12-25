@@ -9,6 +9,7 @@ import { twitterUserCache } from "../drizzle/schema/index.js";
 import {
   extractClerkUserIdFromOpenId,
   extractTwitterProfileFromClerkUser,
+  hasNoXExternalAccount,
   type ClerkTwitterProfile,
 } from "../lib/clerk-twitter-profile.js";
 import { normalizeTwitterUsername } from "../lib/twitter-username.js";
@@ -75,6 +76,8 @@ export async function fetchClerkTwitterProfiles(
   // Clerk のレート制限に当たると一覧全体のプロフィールが欠けるため、
   // 一括が失敗したときだけ従来の個別取得にフォールバックする（表示を止めない）。
   const CLERK_USER_LIST_LIMIT = 500;
+  // 一括で答えが出た人（X あり・X なし）。途中のかたまりで失敗したとき、個別取得で聞き直さない
+  const answered = new Set<string>();
   try {
     for (let i = 0; i < uniqueIds.length; i += CLERK_USER_LIST_LIMIT) {
       const chunk = uniqueIds.slice(i, i + CLERK_USER_LIST_LIMIT);
@@ -85,7 +88,8 @@ export async function fetchClerkTwitterProfiles(
       for (const clerkUser of page.data) {
         const profile = extractTwitterProfileFromClerkUser(clerkUser);
         if (profile) result.set(`clerk:${clerkUser.id}`, profile);
-        else onNoX?.(`clerk:${clerkUser.id}`);
+        else if (hasNoXExternalAccount(clerkUser)) onNoX?.(`clerk:${clerkUser.id}`);
+        answered.add(clerkUser.id);
       }
     }
     return result;
@@ -94,12 +98,12 @@ export async function fetchClerkTwitterProfiles(
   }
 
   await Promise.all(
-    uniqueIds.map(async (clerkUserId) => {
+    uniqueIds.filter((id) => !answered.has(id)).map(async (clerkUserId) => {
       try {
         const clerkUser = await clerk.users.getUser(clerkUserId);
         const profile = extractTwitterProfileFromClerkUser(clerkUser);
         if (profile) result.set(`clerk:${clerkUserId}`, profile);
-        else onNoX?.(`clerk:${clerkUserId}`);
+        else if (hasNoXExternalAccount(clerkUser)) onNoX?.(`clerk:${clerkUserId}`);
       } catch (err) {
         console.warn("[ClerkProfileSync] getUser failed:", clerkUserId, err);
       }

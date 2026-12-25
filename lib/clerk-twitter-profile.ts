@@ -41,6 +41,17 @@ function isXProvider(provider: string | null | undefined): boolean {
   );
 }
 
+/**
+ * X の連携（壊れていても）を1つも持っていない人か。Apple・Google だけで入った人は true。
+ * 「X 未連携」と出すのはこの人だけ。X をつないだが壊れている・ハンドルが取れない人は「X アカウント不明」のまま。
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function hasNoXExternalAccount(clerkUser: any): boolean {
+  const accounts = clerkUser?.externalAccounts;
+  if (!Array.isArray(accounts)) return false;
+  return !accounts.some((a: { provider?: string | null }) => isXProvider(a?.provider));
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function extractTwitterProfileFromClerkUser(clerkUser: any): ClerkTwitterProfile | null {
   // X 連携だけを探す。以前は `?? externalAccounts[0]` で「1つ目のアカウント」に

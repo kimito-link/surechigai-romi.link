@@ -959,7 +959,8 @@ export async function getMyEncounters(
           cacheByTwitterId,
           cacheByUsername,
         ) &&
-        !(p.name && cacheByDisplayName.get(p.name)) &&
+        // 表示名の一致だけで見つかった人も Clerk に聞く（Apple・Google だけの人が、X の誰かと同じ表示名なだけで
+        // その人の @ID を当てられないように。都道府県一覧の hasXEvidence と同じ考え。一括1リクエストなので数は増えない）
         !normalizeTwitterUsername(followByUserId.get(p.id)?.twitterUsername),
     )
     .map((p) => p.openId);
@@ -1035,8 +1036,9 @@ export async function getMyEncounters(
         cacheByTwitterId,
         cacheByUsername,
       ) ??
-      (partner.name ? cacheByDisplayName.get(partner.name) : undefined) ??
       clerkProfileAsCache(clerkProfiles.get(partner.openId)) ??
+      // X をつないでいないと Clerk で確かめた人には、表示名が同じだけの他人の @ID を当てない
+      (partner.name && !clerkNoX.has(partner.openId) ? cacheByDisplayName.get(partner.name) : undefined) ??
       followInfoAsCache(followInfo);
 
     // ハンドルはキャッシュ由来の検証済みの値だけを使う。
