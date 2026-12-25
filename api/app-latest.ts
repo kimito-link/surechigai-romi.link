@@ -26,7 +26,9 @@ type IosLatest = { version: string | null; notes: string | null };
 async function fetchIos(): Promise<IosLatest> {
   try {
     const res = await fetch(
-      `https://itunes.apple.com/lookup?bundleId=${BUNDLE_ID}&country=jp`,
+      // ★2026-12-25: 1.0.5 公開の30分後も、こちらの取得だけ 1.0.4 が返った（Apple 側の CDN の古い写し）。
+      // 分ごとに変わる値を足して、古い写しを避ける。
+      `https://itunes.apple.com/lookup?bundleId=${BUNDLE_ID}&country=jp&t=${Math.floor(Date.now() / 60_000)}`,
       { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) },
     );
     if (!res.ok) return { version: null, notes: null };

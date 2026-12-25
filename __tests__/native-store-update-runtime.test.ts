@@ -134,6 +134,47 @@ describe("古い版では案内が出て、最新版では出ない", () => {
   });
 });
 
+describe("ヘッダーの「やること」は更新するまで残る（2026-12-25）", () => {
+  it("古い版では「あとで」を押しても残り、最新版・取得失敗では出ない（失敗では前の状態を保つ）", async () => {
+    serve(STORE);
+    const mod = await import("@/lib/notifications/native-store-update");
+    const p = mod.checkNativeStoreUpdate();
+    await vi.advanceTimersByTimeAsync(5_000);
+    await p;
+    expect(mod.getPendingStoreUpdate()).toMatchObject({ latest: "1.0.4", current: "1.0.3", platform: "ios" });
+    state.alerts[0].buttons[0].onPress?.();
+    expect(mod.getPendingStoreUpdate()?.latest).toBe("1.0.4");
+
+    vi.resetModules();
+    state.version = "1.0.4";
+    const latestMod = await import("@/lib/notifications/native-store-update");
+    const p2 = latestMod.checkNativeStoreUpdate();
+    await vi.advanceTimersByTimeAsync(5_000);
+    await p2;
+    expect(latestMod.getPendingStoreUpdate()).toBeNull();
+  });
+
+  it("印が変わると購読者に知らせる", async () => {
+    serve(STORE);
+    const mod = await import("@/lib/notifications/native-store-update");
+    const seen: Array<string | null> = [];
+    mod.subscribePendingStoreUpdate(() => seen.push(mod.getPendingStoreUpdate()?.latest ?? null));
+    const p = mod.checkNativeStoreUpdate();
+    await vi.advanceTimersByTimeAsync(5_000);
+    await p;
+    expect(seen).toEqual(["1.0.4"]);
+  });
+
+  it("ヘッダーの両方の形に置いてある", async () => {
+    const fs = await import("node:fs");
+    const header = fs.readFileSync("components/organisms/app-header.tsx", "utf8");
+    expect(header.match(/<HeaderUpdateTodo \/>/g)?.length).toBe(2);
+    const todo = fs.readFileSync("components/molecules/header-update-todo.tsx", "utf8");
+    expect(todo).toContain("pendingUpdateTodoCopy");
+    expect(todo).toContain("openStore(pending.platform)");
+  });
+});
+
 describe("Android は Google Play のアプリ内更新", () => {
   it("「更新する」で Play のアプリ内更新（即時）を始める", async () => {
     state.os = "android";

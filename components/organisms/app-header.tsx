@@ -16,6 +16,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useLoginGuide } from "@/hooks/use-login-guide";
 import { LazyGlobalMenu } from "@/lib/lazy-heavy-components";
 import { HeaderCheckinButton } from "@/components/molecules/header-checkin-button";
+import { HeaderUpdateTodo } from "@/components/molecules/header-update-todo";
 import { HeaderUserButton } from "@/components/organisms/header-user-button";
 import { HeaderKimitoDashboardLink } from "@/components/organisms/header-kimito-dashboard-link";
 import { BrandTagline } from "@/components/molecules/brand-tagline";
@@ -192,6 +193,7 @@ export function AppHeader({
               ) : (
                 <HeaderUserButton />
               )}
+              <HeaderUpdateTodo />
               {menuButton}
             </View>
           </View>
@@ -310,6 +312,9 @@ export function AppHeader({
             {/* 本家 kimito.link のマイページ（共通アカウントの拠点）への導線。ログイン中だけ描く。
                 判定は金型 components/auth/kimito-dashboard-link.tsx、配線は header-kimito-dashboard-link.tsx。 */}
             <HeaderKimitoDashboardLink />
+
+            {/* ストアに新しい版があるとき（iOS / Android）だけ、赤い印つきの「やること」 */}
+            <HeaderUpdateTodo />
 
             {showMenu && (
               <Pressable

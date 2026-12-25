@@ -186,3 +186,51 @@ export function storeAppUrl(platform: StorePlatform, ids: { ascAppId: string; pl
     ? `itms-apps://apps.apple.com/app/id${ids.ascAppId}`
     : `market://details?id=${ids.playPackageName}`;
 }
+
+/**
+ * ヘッダーの「やること」に残す更新の案内（「あとで」に関係なく、更新するまで出し続ける）。
+ * 2026-12-25 りんくさん: 起動時のダイアログだけでは「あとで」で消えて気づけない。
+ * ココナラのヘッダーのように、右上のお知らせに赤い印を付け、押すと一覧に出す。
+ */
+export type PendingStoreUpdate = {
+  platform: StorePlatform;
+  current: string;
+  latest: string;
+  note: string | null;
+  force: boolean;
+};
+
+export function pendingStoreUpdate(input: {
+  platform: StorePlatform | null;
+  current: string | null | undefined;
+  latest: string | null | undefined;
+  note: string | null;
+  minimum: string | null | undefined;
+}): PendingStoreUpdate | null {
+  if (!input.platform) return null;
+  const current = normalizeVersion(input.current);
+  const latest = normalizeVersion(input.latest);
+  if (!current || !latest || compareVersions(latest, current) <= 0) return null;
+  const minimum = normalizeVersion(input.minimum);
+  return {
+    platform: input.platform,
+    current,
+    latest,
+    note: input.note,
+    force: Boolean(minimum && compareVersions(current, minimum) < 0),
+  };
+}
+
+export function pendingUpdateTodoCopy(update: PendingStoreUpdate): {
+  title: string;
+  body: string;
+  action: string;
+} {
+  const store = update.platform === "ios" ? "App Store" : "Google Play";
+  const improved = update.note ? `良くなったこと: ${update.note}` : "新しい機能や直しが入っています。";
+  return {
+    title: "すれ違ひ通信をバージョンアップしてください",
+    body: `${store} に ${update.latest} が出ています（いまは ${update.current}）。\n${improved}`,
+    action: "更新する",
+  };
+}

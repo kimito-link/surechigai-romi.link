@@ -1543,6 +1543,15 @@
         "components/molecules/map-tile.tsx",
         "__tests__/map-tile-retry.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-25T22:49:16.835Z",
+      "responsibility": "ヘッダー右上の更新やること(ベル＋赤印)。判定は shared/store-update、ストアを開くのは native-store-update を再利用",
+      "decision": "REUSE",
+      "canonicalSource": "lib/notifications/native-store-update.ts",
+      "scopePaths": [
+        "components/molecules/header-update-todo.tsx"
+      ]
     }
   ]
 }
