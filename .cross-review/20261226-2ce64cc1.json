@@ -1,0 +1,122 @@
+{
+  "reviewedSha": "2ce64cc1878f944fb274ca21122a98e4b3e57b6b",
+  "base": "931b72eec4d4de241fc2eff009f9ad55838978af",
+  "at": "2026-12-25T23:09:01+00:00",
+  "fixedBy": "claude",
+  "what": "ストアに新しい版があるあいだ、ネイティブのヘッダー右上にベル＋赤印の「やること」を出し「すれ違ひ通信をバージョンアップしてください」→ストア/Play アプリ内更新。iTunes lookup に分ごとの値を足して Apple CDN の古い写しを避ける",
+  "why": "りんくさん 12-25 指示（起動時ダイアログは「あとで」で消えるので、消えない入口がほしい）",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".decision-receipts.json",
+    "__tests__/native-store-update-runtime.test.ts",
+    "__tests__/store-update.test.ts",
+    "api/app-latest.ts",
+    "components/molecules/header-update-todo.tsx",
+    "components/organisms/app-header.tsx",
+    "lib/notifications/native-store-update.ts",
+    "shared/store-update.ts"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "model": "gemini-4-neon-high",
+      "seconds": 274,
+      "log": "20261226-075417-review-neon.log",
+      "fenced": false,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "components/organisms/app-header.tsx",
+          "line": 317,
+          "reason": "compact/full ヘッダーでは狭い幅（<480px）でも actionRow（flexShrink: 0, gap: 8）に HeaderKimitoDashboardLink（「kimito.link マイページ」約155px）・HeaderUpdateTodo（44px）・menuButton（44px）が横並びになるため、360〜390px のネイティブ端末では合計約260pxを占め、左側の BrandHomeLink（ロゴ+区切り線だけで約77px）や leftElement を圧迫して画面タイトルが欠けるか横にはみ出す（focused 側のように HeaderKimitoDashboardLink を2段目へ逃がしていない）",
+          "handled": "直した: ネイティブの狭い幅（<480px）ではベルを 36px に縮め、400px 未満で更新の「やること」があるあいだは「kimito.link マイページ」の札をベルにゆずる（更新すれば戻る）"
+        },
+        {
+          "severity": "中",
+          "file": "components/molecules/header-update-todo.tsx",
+          "line": 53,
+          "reason": "ネイティブ専用のボトムシートとして使う components/ui/modal.tsx の type=\"bottom\" は overlayBottom が画面下端ぴったり（padding: 0）に貼り付き、bottomContainer も scrollContentContainer（padding: 20）も useSafeAreaInsets().bottom を加算していないため、iOS のホームインジケータや Android のナビゲーションバーと最下部の「更新する」ボタン（styles.action）が重なる",
+          "handled": "直した: シートの「更新する」の下に useSafeAreaInsets().bottom の余白を足し、ホームインジケータと重ならないようにした"
+        },
+        {
+          "severity": "中",
+          "file": "components/post/guest-home-shell-header.tsx",
+          "line": 31,
+          "reason": "app/_layout.tsx の UpdateNotificationHost は未ログイン時でも checkNativeStoreUpdate() を実行して起動時ダイアログを出すが、未ログインのネイティブ版ホームタブ（app/(tabs)/index.tsx → PostGuestScreen）は AppHeader ではなく GuestHomeShellHeader を使っており HeaderUpdateTodo が配置されていないため、「あとで」後にホーム画面から消えない入口が出ない",
+          "handled": "直した: 未ログインのホーム（GuestHomeShellHeader）のネイティブ側にも、ログインボタンの左に <HeaderUpdateTodo compact /> を置いた。Web は .web.tsx で何も描かない"
+        },
+        {
+          "severity": "低",
+          "file": "components/molecules/header-update-todo.tsx",
+          "line": 15,
+          "reason": ".web.tsx の分離がなく AppHeader から静的 import されるため、Web では常に null を返すにもかかわらず lib/notifications/native-store-update.ts（expo・AsyncStorage・expo-constants 等）と components/ui/modal.tsx が AppHeader を使う Web チャンク（OneTapGuestShell を含む）に取り込まれる",
+          "handled": "直した: header-update-todo.web.tsx（null を返すだけ）を足し、Web のチャンクに版確認・Modal を入れない"
+        },
+        {
+          "severity": "低",
+          "file": "lib/notifications/native-store-update.ts",
+          "line": 121,
+          "reason": "lastCheckedAt = now が fetchLatest(platform) の前に記録され失敗時に戻さないため、起動時にオフラインやタイムアウトで取得失敗すると pending が null のままになり、通信回復後に前面復帰しても RECHECK_INTERVAL_MS（30分間）は再取得されずヘッダーの「やること」が出ない",
+          "handled": "直した: 取得に失敗したら lastCheckedAt を 0 に戻し、次の前面復帰で取り直す（前の印は残す）"
+        },
+        {
+          "severity": "低",
+          "file": "__tests__/native-store-update-runtime.test.ts",
+          "line": 138,
+          "reason": "テスト名に「取得失敗では出ない（失敗では前の状態を保つ）」とあるが、実装されたアサーションは古い版と最新版の2パターンのみで、fetch 失敗時の初期状態および前回 pending 状態の維持を検証していない",
+          "handled": "直した: 「取得に失敗したときは前の状態を保ち、次の前面復帰で取り直す」「起動時に取得失敗なら出さない」のテストを足し、元のテスト名から取得失敗を外した"
+        }
+      ]
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 151,
+      "log": "20261226-075416-review-codex.log",
+      "fenced": false,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "api/app-latest.ts",
+          "line": 31,
+          "reason": "分単位の値は Edge Function 実行時にしか更新されず、API 応答自体は `s-maxage=3600, stale-while-revalidate=86400` でキャッシュされるため、公開後も旧版を1時間以上返し得て今回の古い写し対策になりません。",
+          "handled": "直した: 取れたときの Cache-Control を s-maxage=300, stale-while-revalidate=300 に、片方だけ取れたときは s-maxage=60 に短くした"
+        },
+        {
+          "severity": "低",
+          "file": "components/molecules/header-update-todo.tsx",
+          "line": 114,
+          "reason": "`kimitoOrange`（#DD6500）背景と16pxの白文字のコントラスト比は約3.54:1で、WCAG AAの4.5:1およびDESIGN.mdのCTA配色契約を満たしません。",
+          "handled": "直した: 「更新する」は DESIGN.md の CTA どおり紺（kimitoBlue）の地に白文字にした（約 10:1）"
+        }
+      ]
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 882,
+      "log": "20261226-075415-review-grok.log",
+      "fenced": true,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "components/post/guest-home-shell-header.tsx",
+          "line": 93,
+          "reason": "未ログインの初期画面は AppHeader ではなくこのヘッダーです（app/(tabs)/index.tsx:46 が PostGuestScreen、components/post/post-guest-screen.tsx:544 が GuestHomeShellHeader）。右上はログインの Pressable だけで、HeaderUpdateTodo は components/organisms/app-header.tsx の2箇所にしかありません。起動時のダイアログを「あとで」で閉じたあと、この画面にはベルが残りません。",
+          "handled": "直した: neon の同じ指摘と同じ対応（未ログインのホームのネイティブ側にベルを置いた）"
+        },
+        {
+          "severity": "低",
+          "file": "components/molecules/header-update-todo.tsx",
+          "line": 106,
+          "reason": "バッジ文字は fontSize 10 の白（palette.white）で、地は 100 行目の palette.red500（#EF4444）です。白と #EF4444 のコントラストは約 3.8:1 で、palette.ts が小さい文字に書いている WCAG AA 4.5:1 に届きません。",
+          "handled": "直した: 赤い印を red600（#DC2626、白文字で約 4.8:1）にし、文字も 11px に上げた"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

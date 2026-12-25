@@ -1552,6 +1552,15 @@
       "scopePaths": [
         "components/molecules/header-update-todo.tsx"
       ]
+    },
+    {
+      "at": "2026-12-25T23:16:23.441Z",
+      "responsibility": "Web 版の更新やること（何も描かない）。ネイティブ版 header-update-todo.tsx と同じ名前で出す",
+      "decision": "REUSE",
+      "canonicalSource": "components/molecules/header-update-todo.tsx",
+      "scopePaths": [
+        "components/molecules/header-update-todo.web.tsx"
+      ]
     }
   ]
 }

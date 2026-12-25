@@ -132,7 +132,9 @@ export async function checkNativeStoreUpdate(): Promise<void> {
   ]);
 
   const current = Constants.expoConfig?.version ?? null;
-  // 取れなかったときは前の状態を残す（通信の失敗で印が消えたり出たりしないように）
+  // 取れなかったときは前の状態を残す（通信の失敗で印が消えたり出たりしないように）。
+  // 次に前面へ戻ったときに取り直せるよう、30分の間引きも解く。
+  if (!latest) lastCheckedAt = 0;
   if (latest) {
     setPending(
       pendingStoreUpdate({
