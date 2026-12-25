@@ -39,7 +39,11 @@ type AppDownloadCtaProps = {
 };
 
 const DEFAULT_HEADLINE = "この足あとを、あなたの現在地からたどる";
-const DEFAULT_NOTE = "アプリなら、すれ違った人と足あとが自動で残ります";
+// ★2026-12-25 前は「アプリなら、すれ違った人と足あとが自動で残ります」だった。すれ違ひと足あとはサーバーが
+//   記録した場所から決めるので Web でも同じように残り、アプリだけの利点ではない（自動で位置を送り続けるのは
+//   画面を開いている間だけ・iOS は手動。lib/live-presence-manual.ts）。シリーズの決まり「利点は本当にあることだけ」
+//   （本家 shared/kimito-hub/kimito-app-invite.ts）に合わせ、ゲストのトップと同じ言葉にした。
+const DEFAULT_NOTE = "ホーム画面のアイコンから、いつでもすぐに開けます";
 
 /** 公式バッジ（public/store-badges/）。幅は高さ48pxのときの実寸（Apple 108.85:40 / Google 646:250）。 */
 const BADGE: Record<StoreLink["kind"], { src: string; alt: string; width: number }> = {
