@@ -10,6 +10,7 @@ import { useMemo, useState } from "react";
 import { View, Text, Image, Pressable, StyleSheet, Platform, type LayoutChangeEvent } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import MaterialIcons from "@/lib/icons/material-icons";
+import { MapTile } from "@/components/molecules/map-tile";
 import { color, palette } from "@/theme/tokens";
 import { clamp, fitCenterZoom } from "@/lib/map/tile-geo";
 import { getVisibleTiles, metersPerPixelAtLat, projectPoint } from "@/components/organisms/precision-tile-map";
@@ -103,11 +104,10 @@ export function NearbyPresenceMap({
       {view ? (
         <>
           {view.tiles.map((t) => (
-            <Image
+            <MapTile
               key={`${view.zoom}:${t.key}`}
-              source={{ uri: t.url }}
+              url={t.url}
               style={[styles.tile, { left: t.left, top: t.top }]}
-              accessibilityIgnoresInvertColors
             />
           ))}
 
