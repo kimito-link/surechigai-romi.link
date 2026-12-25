@@ -28,6 +28,7 @@ import {
   storeAppUrl,
   storeUpdateCopy,
   pendingStoreUpdate,
+  compareVersions,
   type PendingStoreUpdate,
   type StorePlatform,
 } from "@/shared/store-update";
@@ -136,15 +137,25 @@ export async function checkNativeStoreUpdate(): Promise<void> {
   // 次に前面へ戻ったときに取り直せるよう、30分の間引きも解く。
   if (!latest) lastCheckedAt = 0;
   if (latest) {
-    setPending(
-      pendingStoreUpdate({
-        platform,
-        current,
-        latest,
-        note,
-        minimum: MINIMUM_SUPPORTED_VERSION[platform],
-      }),
-    );
+    const next = pendingStoreUpdate({
+      platform,
+      current,
+      latest,
+      note,
+      minimum: MINIMUM_SUPPORTED_VERSION[platform],
+    });
+    // 一度知った新しい版より古い値が返ってきたら（CDN の古い写し）、印は下げずに次の前面復帰で取り直す。
+    // 端末側が更新して current が追いついたときは、ふつうに消す。
+    const staleAnswer =
+      pending != null &&
+      compareVersions(latest, pending.latest) < 0 &&
+      (current == null || compareVersions(current, pending.latest) < 0);
+    if (staleAnswer) {
+      // 古い写しでは案内（ダイアログ）も出さない
+      lastCheckedAt = 0;
+      return;
+    }
+    setPending(next);
   }
 
   const decision = decideStoreUpdate({

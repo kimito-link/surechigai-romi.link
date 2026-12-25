@@ -95,11 +95,13 @@ export function AppHeader({
   const { width: windowWidth } = useWindowDimensions();
   const accountMaxWidth = windowWidth < 400 ? 168 : windowWidth < 520 ? 220 : 260;
   const isNarrow = windowWidth < 480;
-  // 360〜390px では「kimito.link マイページ」＋ベル＋メニューで題名が押し出される。
+  // 480px 未満（402〜414px の iPhone・Pixel を含む）では「kimito.link マイページ」＋ベル＋メニューで題名が押し出される。
   // 更新の「やること」があるあいだだけ、マイページの札をゆずる（更新すれば戻る）。
-  const yieldDashboardToTodo = useHasPendingStoreUpdate() && windowWidth < 400;
+  const hasPendingUpdate = useHasPendingStoreUpdate();
+  const yieldDashboardToTodo = hasPendingUpdate && isNarrow;
   const isCompactAccount = windowWidth < 520;
-  const isLoginGlyphOnly = windowWidth < 360;
+  // 更新の「やること」があるあいだは、ベルのぶん 400px 未満でもログインを記号だけにする
+  const isLoginGlyphOnly = windowWidth < 360 || (hasPendingUpdate && windowWidth < 400);
   const webChromeStyle = useWebHeaderStyle();
 
 

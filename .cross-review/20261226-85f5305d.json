@@ -1,0 +1,83 @@
+{
+  "reviewedSha": "85f5305dbaa7080f9946281aa6fe761cb43a8a4e",
+  "base": "931b72eec4d4de241fc2eff009f9ad55838978af",
+  "at": "2026-12-25T23:40:25+00:00",
+  "fixedBy": "claude",
+  "what": "PR 311 の別AIレビュー指摘10件の直し: 未ログインのホーム(ネイティブ)にもベル、Web は header-update-todo.web.tsx で何も描かない、シート下のセーフエリア余白、狭い幅でベル36px・400px未満で更新中はマイページ札をゆずる、更新ボタンを紺地に白・赤印 red600、取得失敗で30分の間引きを解く、/api/app-latest のキャッシュを5分に",
+  "why": "前回レビュー(20261226-2ce64cc1)の指摘を直したため。りんくさん 12-25 指示の消えない更新の入口",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".cross-review/20261226-2ce64cc1.json",
+    ".decision-receipts.json",
+    "__tests__/native-store-update-runtime.test.ts",
+    "__tests__/store-update.test.ts",
+    "api/app-latest.ts",
+    "components/molecules/header-update-todo.tsx",
+    "components/molecules/header-update-todo.web.tsx",
+    "components/organisms/app-header.tsx",
+    "components/post/guest-home-shell-header.tsx",
+    "lib/notifications/native-store-update.ts",
+    "shared/store-update.ts"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "model": "gemini-4-neon-high",
+      "seconds": 268,
+      "log": "20261226-082154-review-neon.log",
+      "fenced": false,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "components/organisms/app-header.tsx",
+          "line": 99,
+          "reason": "`yieldDashboardToTodo` のしきい値が `windowWidth < 400` のため、400〜440px の主要ネイティブ端末（iPhone 16 Pro 402px・Pixel 412px・iPhone 11 414px 等）では `actionRow`（`flexShrink: 0, gap: 8`）に `HeaderKimitoDashboardLink`（「kimito.link マイページ」約155px）・`HeaderUpdateTodo`（36px）・`menuButton`（44px）が3つ並び計約251pxを占める。`shell` 左右余白32px・`topRowNarrow` の `gap: 8`・`BrandHomeLink`（compact 時）のロゴ48px＋区切り線＋余白の計77pxを差し引くとタイトル幅が約34〜46px（2〜3文字）しか残らず、`full` では `v1.0.x`（`flexShrink: 0`）も加わりタイトルがほぼ消えるため、しきい値は `isNarrow`（`< 480`）と揃える必要がある",
+          "handled": "直した: マイページの札をゆずる境目を isNarrow（480px 未満）にそろえた。402〜414px の端末でも題名が残る"
+        },
+        {
+          "severity": "低",
+          "file": "components/organisms/app-header.tsx",
+          "line": 320,
+          "reason": "未ログインで `showLoginButton` を有効にするネイティブ画面（`OneTapGuestShell` → `TabScreenHeader` 経由のチェックイン・軌跡・さがす・マイページ）では `HeaderKimitoDashboardLink` が描画されず `yieldDashboardToTodo` が効かない一方、`loginButton` は `isLoginGlyphOnly`（`windowWidth < 360`）未満まで約114pxのまま残るため、360〜375px 幅で `HeaderUpdateTodo`（36px）と `menuButton`（44px）が横並びになると `actionRow` が約210pxを占め、左の `BrandHomeLink` ロゴ＋区切り線77pxの後ろにタイトル幅が約33〜48pxしか残らず「マイページ」等が途中で切れる",
+          "handled": "直した: 更新の「やること」があるあいだは 400px 未満でもログインボタンを記号だけにして、ベルとメニューの場所を空ける"
+        }
+      ]
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 120,
+      "log": "20261226-082154-review-codex.log",
+      "fenced": false,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "lib/notifications/native-store-update.ts",
+          "line": 139,
+          "reason": "`pending` が 1.0.5 を保持中でも、後続取得が旧キャッシュの 1.0.4 を成功値として返すと `setPending(null)` でベルが消え、`latest` は truthy のため30分間再確認されません。",
+          "handled": "直した: 一度知った新しい版より古い値が返ったら（current も追いついていなければ）印を下げず、ダイアログも出さず、30分の間引きを解いて次の前面復帰で取り直す（テスト追加）"
+        }
+      ]
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1108,
+      "log": "20261226-082153-review-grok.log",
+      "fenced": true,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "components/organisms/app-header.tsx",
+          "line": 100,
+          "reason": "`yieldDashboardToTodo` は幅400未満のログイン中だけ `HeaderKimitoDashboardLink` を外す。札は flexShrink 未指定（paddingHorizontal 12・枠2px・12pxの「kimito.link マイページ」）、ベルは400以上480未満で36px、メニューは44px、`actionRow` は gap 8 かつ flexShrink 0。画面余白32・topRow の gap 8・ロゴ `Math.round(30×209/132)=48` と区切りを除くと、幅400では札の文字と題名の合計が約160pxで、縮まない札が下限でも約130pxを占める。compact の題名「マイページ」（14px・`numberOfLines={1}`、TabScreenHeader）は約70px必要なので切れる。未ログインは札が無く、360px以上のログインボタン（flexShrink 0・paddingHorizontal 14・「ではじめる」）が同じ行に残るため、375〜393pxの未ログインタブ（OneTapGuestShe",
+          "handled": "直した: マイページの札をゆずる境目を isNarrow（480px 未満）にそろえた。402〜414px の端末でも題名が残る"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

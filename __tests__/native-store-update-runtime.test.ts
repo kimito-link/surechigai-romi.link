@@ -158,6 +158,28 @@ describe("ヘッダーの「やること」は更新するまで残る（2026-12
     expect(mod.getPendingStoreUpdate()?.latest).toBe("1.0.5");
   });
 
+  it("一度 1.0.5 を知ったあと、古い写しの 1.0.4 が返っても印は消さず、次の前面復帰で取り直す", async () => {
+    serve({ ...STORE, ios: "1.0.5" });
+    const mod = await import("@/lib/notifications/native-store-update");
+    const p = mod.checkNativeStoreUpdate();
+    await vi.advanceTimersByTimeAsync(5_000);
+    await p;
+    expect(mod.getPendingStoreUpdate()?.latest).toBe("1.0.5");
+    state.alerts[0].buttons[0].onPress?.();
+
+    await vi.advanceTimersByTimeAsync(31 * 60 * 1000);
+    serve({ ...STORE, ios: "1.0.4" });
+    await mod.checkNativeStoreUpdate();
+    expect(mod.getPendingStoreUpdate()?.latest).toBe("1.0.5");
+
+    // 30分待たずに取り直す
+    const fetchMock = vi.fn(async () => ({ ok: true, json: async () => ({ ...STORE, ios: "1.0.5" }) }));
+    vi.stubGlobal("fetch", fetchMock);
+    await mod.checkNativeStoreUpdate();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(mod.getPendingStoreUpdate()?.latest).toBe("1.0.5");
+  });
+
   it("起動時に取得失敗なら出さない", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); }));
     const mod = await import("@/lib/notifications/native-store-update");
