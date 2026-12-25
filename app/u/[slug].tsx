@@ -78,6 +78,7 @@ function ProfileHeaderContent({
   fallbackInitial,
   username,
   followersCount,
+  xLinked,
   linked = false,
 }: {
   profileImage: string | null;
@@ -85,6 +86,8 @@ function ProfileHeaderContent({
   fallbackInitial: string;
   username: string | null;
   followersCount: number | null | undefined;
+  /** false=X の連携が1つも無いと確かめられた人（「X 未連携」）。null・undefined=分からない（「X アカウント不明」） */
+  xLinked?: boolean | null;
   /** 行ごと押せる（kimito.link のページへ）ときだけ @ID をリンクの見た目にする */
   linked?: boolean;
 }) {
@@ -124,7 +127,13 @@ function ProfileHeaderContent({
             </View>
           </>
         ) : (
-          <Text style={styles.handleMissing}>X アカウント不明</Text>
+          // @ID が無い人も4つの並びは崩さない（一覧の PersonIdentity と同じ言い方）。数は作らない
+          <View style={styles.handleRow}>
+            <Text style={styles.handleMissing}>
+              {xLinked === false ? "X 未連携" : "X アカウント不明"}
+            </Text>
+            <Text style={styles.handleMissing}>フォロワー未取得</Text>
+          </View>
         )}
       </View>
     </>
@@ -351,6 +360,7 @@ function ShareLocationScreenInner() {
                     fallbackInitial={fallbackInitial}
                     username={trailQuery.data.username}
                     followersCount={trailQuery.data.followersCount}
+                    xLinked={trailQuery.data.xLinked}
                     linked
                   />
                 </Pressable>
@@ -362,6 +372,7 @@ function ShareLocationScreenInner() {
                     fallbackInitial={fallbackInitial}
                     username={trailQuery.data.username}
                     followersCount={trailQuery.data.followersCount}
+                    xLinked={trailQuery.data.xLinked}
                   />
                 </View>
               )}
