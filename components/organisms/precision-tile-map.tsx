@@ -45,6 +45,7 @@ import {
 } from "@/components/map/road-report-pins";
 import type { RoadReportMarker } from "@/modules/encounter/core/road-report";
 import { tileUrl, TILE_ATTRIBUTION } from "@/lib/map/tile-url";
+import { MapTile } from "@/components/molecules/map-tile";
 
 export {
   TILE_SIZE,
@@ -295,9 +296,9 @@ const MAX_ZOOM = 19;
   return (
     <View style={[styles.mapFrame, { width: mapWidth, height: mapHeight }, containerStyle]}>
       {tiles.map((tile) => (
-        <Image
+        <MapTile
           key={tile.key}
-          source={{ uri: tile.url }}
+          url={tile.url}
           style={[
             styles.mapTile,
             {

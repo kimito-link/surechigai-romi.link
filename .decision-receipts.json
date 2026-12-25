@@ -1532,6 +1532,17 @@
       "scopePaths": [
         "app/e/[id].tsx"
       ]
+    },
+    {
+      "at": "2026-12-25T03:48:37.006Z",
+      "responsibility": "map-tile-retry-on-failure",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "lib/map/tile-retry.ts",
+        "components/molecules/map-tile.tsx",
+        "__tests__/map-tile-retry.test.ts"
+      ]
     }
   ]
 }
