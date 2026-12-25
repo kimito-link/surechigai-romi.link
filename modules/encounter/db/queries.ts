@@ -1920,7 +1920,11 @@ export async function getPublicTrailByShareSlug(
       clerkImage = pickListAvatarImage(p?.profileImage);
     }
   }
-  const nameForLookup = clerkAnswered && !clerkUsername ? null : u.name;
+  // Clerk が X のプロフィール無しと答えた人は、表示名が @ID の形をしていても @ID にしない（表示名は名前であって @ID ではない。
+  // 残すと「X 未連携」の人に別人の @ID・画像・フォロワー数が付く）。一覧の getMyEncounters も表示名をハンドルにしない
+  const clerkSaysNoProfile = clerkAnswered && !clerkUsername;
+  if (clerkSaysNoProfile) username = null;
+  const nameForLookup = clerkSaysNoProfile ? null : u.name;
   if (!username && nameForLookup) {
     const { lookupCacheByDisplayNameFuzzy } = await import(
       "../../../server/creator-profile-enricher.js"

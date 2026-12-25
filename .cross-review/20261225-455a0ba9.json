@@ -1,0 +1,45 @@
+{
+  "reviewedSha": "455a0ba9db9a1d258975f3e6e8cbe80ef5966826",
+  "base": "70284cdd9445ed3990af3eb5910ab8a721703134",
+  "at": "2026-12-25T05:35:33+00:00",
+  "fixedBy": "claude",
+  "what": "足あとのページ /u/<slug> で @ID が無い人も「X 未連携／X アカウント不明」とフォロワー未取得を並べ、Clerk が X プロフィール無しと答えた人には表示名で別人の @ID・画像を探さない",
+  "why": "人の札はアイコン・名前・@ID・フォロワー数をセットで出す決まり。一覧(#308)と同じ規則に揃える",
+  "focus": "Clerk に聞けなかった人の扱い・本人の X ログイン記録の引き方・停止中ページの経路",
+  "files": [
+    "__tests__/trail-page-x-not-linked.test.ts",
+    "app/u/[slug].tsx",
+    "modules/encounter/db/queries.ts"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 570,
+      "log": "20261225-142558-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "modules/encounter/db/queries.ts",
+          "line": 1968,
+          "reason": "1896行の `usernameFromName(u.name)` が Clerk より前に、表示名を `normalizeTwitterUsername` で通った文字列（英数字と `_` の1〜15文字）のまま `username` に入れる。1923行で Clerk がプロフィール無しのとき `nameForLookup` を null にしてもこの `username` は残る。1968行は `username` があると `clerkNoX` を見ないので、Clerk が X の連携無しと答えても `xLinked` は true になる。1952行の `twitterUserCache` と 1963行の kimito.link 検索がその文字列で実行され、画面は「X 未連携」を出さず @ID を出す。一覧は 1048行のとおり、表示名そのものはハンドルにしない。",
+          "handled": "直した: Clerk が X のプロフィール無しと答えた人は、表示名が @ID の形でも username を null に戻す（clerkSaysNoProfile）。その人は xLinked が false になり「X 未連携」と出て、別人の @ID・画像・フォロワー数・kimito.link の検索に使われない"
+        },
+        {
+          "severity": "低",
+          "file": "__tests__/trail-page-x-not-linked.test.ts",
+          "line": 17,
+          "reason": "`slice` が `getPublicTrailByShareSlug` の先頭からファイル末尾までを見て、20行は `lookupCacheByDisplayNameFuzzy(db, u.name)` という字面が無いことだけを確認している。1896行の `usernameFromName(u.name)` が残っていてもこのテストは成功する。",
+          "handled": "直した: テストに「if (clerkSaysNoProfile) username = null;」と clerkSaysNoProfile を使った nameForLookup の行があることを足し、表示名由来の @ID が残る書き方に戻ると赤になるようにした"
+        }
+      ]
+    },
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 1h49m)"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

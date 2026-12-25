@@ -15,7 +15,10 @@ describe("/u の人の行", () => {
 
   it("Clerk が X なしと答えた人には表示名で別人の @ID を探さない", () => {
     const fn = queries.slice(queries.indexOf("export async function getPublicTrailByShareSlug"));
-    expect(fn).toContain("const nameForLookup = clerkAnswered && !clerkUsername ? null : u.name;");
+    expect(fn).toContain("const clerkSaysNoProfile = clerkAnswered && !clerkUsername;");
+    // 表示名が @ID の形（英数字）でも、Clerk が X なしと答えたら @ID にしない
+    expect(fn).toContain("if (clerkSaysNoProfile) username = null;");
+    expect(fn).toContain("const nameForLookup = clerkSaysNoProfile ? null : u.name;");
     expect(fn).toContain("resolvePresenceTwitter(db, u.id, nameForLookup)");
     expect(fn).not.toMatch(/lookupCacheByDisplayNameFuzzy\(db, u\.name\)/);
   });
