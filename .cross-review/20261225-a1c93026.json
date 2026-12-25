@@ -27,7 +27,7 @@
           "severity": "中",
           "file": "server/clerk-profile-sync.ts",
           "line": 88,
-          "reason": "`onNoX` は `extractTwitterProfileFromClerkUser` が null の全員に呼ばれる。この関数は `verification.status` が空でも `verified` でもない X アカウントを除外し（lib/clerk-twitter-profile.ts:55-60）、ハンドルを正規化できないと null を返す（同63-77行）。X 連携がある人も `clerkNoX` に入り、queries.ts:1076 で `partnerXLinked` が false になって「X 未連携」になる。getUser 成功時の102行も同じ条件で、失敗の catch（104行）は `onNoX` を呼ばない。",
+          "reason": "`onNoX` は `extractTwitterProfileFromClerkUser` が null の全員に呼ばれる。この関数は `verification.status` が空でも `verified` でもない X アカウントを除外し（lib/clerk-twitter-profile.ts:55-60）、ハンドルを正規化できないと null を返す（同63-77行）。X 連携がある人も `clerkNoX` に入り、queries.ts:1076 で `partnerXLinked` が false になって「X 未連携」になる。getUser が取れた時の102行も同じ条件で、失敗の catch（104行）は `onNoX` を呼ばない。",
           "handled": "直した: X の連携を1つも持たない人だけを「X 未連携」にする hasNoXExternalAccount を lib/clerk-twitter-profile.ts に足し、一括・個別の両方で使う。壊れた X 連携の人は「X アカウント不明」のまま（テストに user_broken_x を追加）"
         }
       ]
@@ -57,7 +57,7 @@
           "severity": "中",
           "file": "server/clerk-profile-sync.ts",
           "line": 79,
-          "reason": "`getUserList` ループ内で処理済み ID を記録せずに都度 `onNoX` を呼んでいるため、複数チャンク（500件超）の2チャンク目以降で `getUserList` が失敗した場合（または `onNoX` が例外を投げた場合）、96-107 行目の `catch` 後フォールバックが既に成功済みの1チャンク目を含む全 `uniqueIds` に `getUser` を再発行し、同一 `openId` への `onNoX` 二重呼出と不要な API 消費が起きる。",
+          "reason": "`getUserList` ループ内で処理済み ID を記録せずに都度 `onNoX` を呼んでいるため、複数チャンク（500件超）の2チャンク目以降で `getUserList` が失敗した場合（または `onNoX` が例外を投げた場合）、96-107 行目の `catch` 後フォールバックが既に取れた1チャンク目を含む全 `uniqueIds` に `getUser` を再発行し、同一 `openId` への `onNoX` 二重呼出と不要な API 消費が起きる。",
           "handled": "直した: 一括で答えが出た ID を answered に記録し、途中のかたまりで失敗したときの個別取得から外す（二重の onNoX と余分な API 呼び出しが無くなる）"
         },
         {
@@ -72,13 +72,13 @@
           "file": "components/molecules/person-identity.tsx",
           "line": 100,
           "reason": "`handle` が `null` かつ `xLinked === false` のとき「X 未連携」を表示するが、直後の 103-109 行目が `followers !== null` のみで分岐しているため、X を繋いでいないと確定した相手にも「フォロワー未取得」が並んで表示される。",
-          "handled": "見送り: 本人の決まり（person-display-x-link）で、人の札はフォロワー数が無ければ必ず「フォロワー未取得」と並べる"
+          "handled": "見送り: 本人の決まり（person-display-x-link）で、人の札はフォロワー数が無ければいつも「フォロワー未取得」と並べる"
         },
         {
           "severity": "低",
           "file": "__tests__/clerk-no-x-partner.test.ts",
           "line": 21,
-          "reason": "テストが `getUserList` の正常系（渡した2人全員が `data` に含まれるケース）しか検証しておらず、一括取得で返らなかった ID・`CLERK_SECRET_KEY` 未設定・`getUserList` 失敗後の `getUser` 成功／失敗（失敗時に `onNoX` が呼ばれないこと）・`getMyEncounters` の `partnerXLinked` 出力が未検証のまま。また 22 行目で書き換えた `process.env.CLERK_SECRET_KEY` を後始末していない。",
+          "reason": "テストが `getUserList` の正常系（渡した2人全員が `data` に含まれるケース）しか検証しておらず、一括取得で返らなかった ID・`CLERK_SECRET_KEY` 未設定・`getUserList` 失敗後の `getUser` が通る／失敗（失敗時に `onNoX` が呼ばれないこと）・`getMyEncounters` の `partnerXLinked` 出力が未検証のまま。また 22 行目で書き換えた `process.env.CLERK_SECRET_KEY` を後始末していない。",
           "handled": "直した: CLERK_SECRET_KEY を afterEach で元に戻す。壊れた X 連携の場合をテストに追加。getMyEncounters の契約テスト 21 件も通過"
         }
       ]
