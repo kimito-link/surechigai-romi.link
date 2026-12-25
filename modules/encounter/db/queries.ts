@@ -752,6 +752,8 @@ export type EncounterListItem = {
   partnerDisplayName: string | null;
   partnerProfileImage: string | null;
   partnerFollowersCount: number | null;
+  /** false: Clerk で確かめて X をつないでいない人（Apple・Google だけ）。画面は「X 未連携」。分からなければ null */
+  partnerXLinked?: boolean | null;
   /** 相手のアプリ内プロフィール（/u/<slug>）。kimito.link の公開ページが無い人の行き先 */
   partnerShareSlug: string | null;
   /** 相手の kimito.link 公開プロフィール。あると確かめられたときだけ（押すとここへ） */
@@ -957,17 +959,25 @@ export async function getMyEncounters(
           cacheByTwitterId,
           cacheByUsername,
         ) &&
-        !(p.name && cacheByDisplayName.get(p.name)) &&
+        // 表示名の一致だけで見つかった人も Clerk に聞く（Apple・Google だけの人が、X の誰かと同じ表示名なだけで
+        // その人の @ID を当てられないように。都道府県一覧の hasXEvidence と同じ考え。一括1リクエストなので数は増えない）
         !normalizeTwitterUsername(followByUserId.get(p.id)?.twitterUsername),
     )
     .map((p) => p.openId);
   let clerkProfiles = new Map<string, ClerkTwitterProfile>();
+  // Clerk で見つかったが X をつないでいない人（Apple・Google だけ）。「X 未連携」と出す
+  const clerkNoX = new Set<string>();
+  // Clerk で見つかったが X のプロフィールが取れなかった人（X なし・X 連携が壊れている）。表示名一致の @ID を当てない
+  const clerkNoProfile = new Set<string>();
   if (unresolvedClerkOpenIds.length > 0) {
     try {
       const { fetchClerkTwitterProfiles } = await import(
         "../../../server/clerk-profile-sync.js"
       );
-      clerkProfiles = await fetchClerkTwitterProfiles(unresolvedClerkOpenIds);
+      clerkProfiles = await fetchClerkTwitterProfiles(unresolvedClerkOpenIds, (openId, noX) => {
+        clerkNoProfile.add(openId);
+        if (noX) clerkNoX.add(openId);
+      });
     } catch (err) {
       console.warn("[getMyEncounters] Clerk profile fallback failed:", err);
     }
@@ -1029,13 +1039,16 @@ export async function getMyEncounters(
         cacheByTwitterId,
         cacheByUsername,
       ) ??
-      (partner.name ? cacheByDisplayName.get(partner.name) : undefined) ??
       clerkProfileAsCache(clerkProfiles.get(partner.openId)) ??
+      // Clerk に聞いて X のプロフィールが無かった人（X なし・壊れた X 連携）には、表示名が同じだけの他人の @ID を当てない。
+      // 表示名一致は Clerk に聞けなかった人だけの最後の手がかり
+      (partner.name && !clerkNoProfile.has(partner.openId) ? cacheByDisplayName.get(partner.name) : undefined) ??
       followInfoAsCache(followInfo);
 
     // ハンドルはキャッシュ由来の検証済みの値だけを使う。
     // partner.name（表示名）へフォールバックしてはいけない ← それが今回の不具合の本体。
     const resolvedHandle = normalizeTwitterUsername(cachedTwitter?.twitterUsername);
+    const noX = !resolvedHandle && clerkNoX.has(partner.openId);
 
     const partnerTotalEncounters = totalByPartnerId.get(partnerId) ?? 0;
 
@@ -1066,6 +1079,7 @@ export async function getMyEncounters(
       partnerProfileImage: resolvedHandle
         ? resolveListProfileImage(resolvedHandle, cachedTwitter?.profileImage)
         : null,
+      partnerXLinked: resolvedHandle ? true : noX ? false : null,
       // followersCount は他人については表示しない方針だが、キャッシュにあれば返す。
       // 0 は「未取得」と区別できないので null にする（syncClerkTwitterProfileToDb は 0 で INSERT する）。
       partnerFollowersCount: (() => {

@@ -9,6 +9,7 @@ import { twitterUserCache } from "../drizzle/schema/index.js";
 import {
   extractClerkUserIdFromOpenId,
   extractTwitterProfileFromClerkUser,
+  hasNoXExternalAccount,
   type ClerkTwitterProfile,
 } from "../lib/clerk-twitter-profile.js";
 import { normalizeTwitterUsername } from "../lib/twitter-username.js";
@@ -47,9 +48,15 @@ export async function syncClerkTwitterProfileToDb(
     });
 }
 
-/** openId が clerk:* のユーザー向けに Clerk API から X プロフィールを取得する。 */
+/**
+ * openId が clerk:* のユーザー向けに Clerk API から X プロフィールを取得する。
+ * onNoProfile: Clerk でその人は見つかったが X のプロフィールが取れなかったときに呼ぶ。noX=true は X の連携が1つも無い人
+ * （Apple・Google だけで入った人。「X 未連携」と出す）、false は X の連携が壊れている・ハンドルが無い人。
+ * Clerk に聞けなかった人とは分ける＝聞けなかった人は「X アカウント不明」のまま）。
+ */
 export async function fetchClerkTwitterProfiles(
   openIds: string[],
+  onNoProfile?: (openId: string, noX: boolean) => void,
 ): Promise<Map<string, ClerkTwitterProfile>> {
   const secretKey = process.env.CLERK_SECRET_KEY?.trim();
   const result = new Map<string, ClerkTwitterProfile>();
@@ -70,6 +77,8 @@ export async function fetchClerkTwitterProfiles(
   // Clerk のレート制限に当たると一覧全体のプロフィールが欠けるため、
   // 一括が失敗したときだけ従来の個別取得にフォールバックする（表示を止めない）。
   const CLERK_USER_LIST_LIMIT = 500;
+  // 一括で答えが出た人（X あり・X なし）。途中のかたまりで失敗したとき、個別取得で聞き直さない
+  const answered = new Set<string>();
   try {
     for (let i = 0; i < uniqueIds.length; i += CLERK_USER_LIST_LIMIT) {
       const chunk = uniqueIds.slice(i, i + CLERK_USER_LIST_LIMIT);
@@ -80,6 +89,8 @@ export async function fetchClerkTwitterProfiles(
       for (const clerkUser of page.data) {
         const profile = extractTwitterProfileFromClerkUser(clerkUser);
         if (profile) result.set(`clerk:${clerkUser.id}`, profile);
+        else onNoProfile?.(`clerk:${clerkUser.id}`, hasNoXExternalAccount(clerkUser));
+        answered.add(clerkUser.id);
       }
     }
     return result;
@@ -88,11 +99,12 @@ export async function fetchClerkTwitterProfiles(
   }
 
   await Promise.all(
-    uniqueIds.map(async (clerkUserId) => {
+    uniqueIds.filter((id) => !answered.has(id)).map(async (clerkUserId) => {
       try {
         const clerkUser = await clerk.users.getUser(clerkUserId);
         const profile = extractTwitterProfileFromClerkUser(clerkUser);
         if (profile) result.set(`clerk:${clerkUserId}`, profile);
+        else onNoProfile?.(`clerk:${clerkUserId}`, hasNoXExternalAccount(clerkUser));
       } catch (err) {
         console.warn("[ClerkProfileSync] getUser failed:", clerkUserId, err);
       }

@@ -5,7 +5,7 @@
  *   2026-12-23 11:07 りんくさんの決まり（kimito.link シリーズ共通）。行き先は lib/x/person-link.ts の personTarget。
  *
  * - フォロワー数が取れていない人は数字を作らず「フォロワー未取得」。
- * - @ID が分からない人は「X アカウント不明」。
+ * - @ID が分からない人は「X アカウント不明」。X をつないでいないと確かめられた人（xLinked === false）は「X 未連携」。
  * - ゲスト・退会した人（unavailable）は押せない形にし、@ID・画像を出さない。
  * - ★これを別の Pressable の中に入れない（Web で button の入れ子になり hydration エラーになる）。
  *   カード全体を押せるようにしたいときは、これと並べて別の Pressable を置く。
@@ -24,6 +24,8 @@ export type PersonIdentityProps = {
   handle: string | null | undefined;
   profileImage: string | null | undefined;
   followersCount: number | null | undefined;
+  /** false: X をつないでいないと確かめられた人（Apple・Google だけ）。「X 未連携」と出す */
+  xLinked?: boolean | null;
   /** サーバーが確かめた kimito.link 公開プロフィール（あれば押すとここ） */
   kimitoProfileUrl?: string | null;
   /** アプリ内プロフィール /u/<slug>（kimito.link のページが無い人の行き先） */
@@ -46,6 +48,7 @@ export function PersonIdentity({
   handle: rawHandle,
   profileImage,
   followersCount,
+  xLinked,
   kimitoProfileUrl,
   shareSlug,
   unavailable = false,
@@ -94,7 +97,7 @@ export function PersonIdentity({
               </Text>
             ) : (
               <Text style={styles.missing} numberOfLines={1}>
-                X アカウント不明
+                {xLinked === false ? "X 未連携" : "X アカウント不明"}
               </Text>
             )}
             {followers !== null ? (

@@ -200,6 +200,7 @@ export function EncounterOpenModal({
               handle={item.partnerUsername}
               profileImage={item.partnerProfileImage}
               followersCount={item.partnerFollowersCount}
+              xLinked={item.partnerXLinked}
               kimitoProfileUrl={item.partnerKimitoUrl}
               shareSlug={item.partnerShareSlug}
               avatarSize={72}
