@@ -1856,6 +1856,8 @@ export type PublicTrailResult = {
   followersCount: number | null;
   /** kimito.link 公開プロフィール。あると確かめられたときだけ */
   kimitoProfileUrl: string | null;
+  /** true=@ID が分かった／false=X の連携が1つも無いと Clerk が答えた／null=分からない */
+  xLinked: boolean | null;
   /** 見ている人がこのページの本人か（本人にだけ「kimito.link でページを作る」を出す） */
   isOwner: boolean;
   shareSlug: string;
@@ -1895,14 +1897,22 @@ export async function getPublicTrailByShareSlug(
   let clerkFollowers: number | null = null;
   let clerkImage: string | null = null;
   let clerkUsername: string | null = null;
+  // Clerk が「この人に X のプロフィールは無い」と答えたら、表示名が同じなだけの別人の @ID・画像を当てない
+  // （一覧の #308 と同じ規則。表示名で探すのは Clerk に聞けなかった人だけ）。
+  let clerkAnswered = false;
+  let clerkNoX = false;
   if (u.openId.startsWith("clerk:")) {
     // ★12-24: @ID が名前から分かる人も Clerk を引く。X ログインのアイコン（Clerk 保存）と
     //   kimito.link 共通アカウントのフォロワー数がいちばん新しく正しい（キャッシュは古い・unavatar は崩れた絵）。
     const { fetchClerkTwitterProfiles } = await import(
       "../../../server/clerk-profile-sync.js"
     );
-    const profiles = await fetchClerkTwitterProfiles([u.openId]);
+    const profiles = await fetchClerkTwitterProfiles([u.openId], (_openId, noX) => {
+      clerkAnswered = true;
+      clerkNoX = noX;
+    });
     const p = profiles.get(u.openId);
+    if (p) clerkAnswered = true;
     clerkUsername = normalizeTwitterUsername(p?.twitterUsername);
     if (!username) username = clerkUsername;
     if (username && clerkUsername && clerkUsername.toLowerCase() === username.toLowerCase()) {
@@ -1910,25 +1920,30 @@ export async function getPublicTrailByShareSlug(
       clerkImage = pickListAvatarImage(p?.profileImage);
     }
   }
-  if (!username && u.name) {
+  // Clerk が X のプロフィール無しと答えた人は、表示名が @ID の形をしていても @ID にしない（表示名は名前であって @ID ではない。
+  // 残すと「X 未連携」の人に別人の @ID・画像・フォロワー数が付く）。一覧の getMyEncounters も表示名をハンドルにしない
+  const clerkSaysNoProfile = clerkAnswered && !clerkUsername;
+  if (clerkSaysNoProfile) username = null;
+  const nameForLookup = clerkSaysNoProfile ? null : u.name;
+  if (!username && nameForLookup) {
     const { lookupCacheByDisplayNameFuzzy } = await import(
       "../../../server/creator-profile-enricher.js"
     );
-    const hit = await lookupCacheByDisplayNameFuzzy(db, u.name);
+    const hit = await lookupCacheByDisplayNameFuzzy(db, nameForLookup);
     username = normalizeTwitterUsername(hit?.twitterUsername);
   }
 
   let profileImage: string | null = clerkImage;
-  if (!profileImage && u.name) {
+  if (!profileImage && nameForLookup) {
     const { lookupCacheByDisplayNameFuzzy } = await import(
       "../../../server/creator-profile-enricher.js"
     );
-    profileImage = (await lookupCacheByDisplayNameFuzzy(db, u.name))?.profileImage ?? null;
+    profileImage = (await lookupCacheByDisplayNameFuzzy(db, nameForLookup))?.profileImage ?? null;
   }
 
   // 表示名でも Clerk でも見つからない人は、本人の X ログイン記録から @ID を引く（2026-12-23）。
   // フォロワー数はキャッシュ（同じ @ID）→ kimito.link 共通アカウントの値の順。無ければ null。
-  const tw = await resolvePresenceTwitter(db, u.id, u.name);
+  const tw = await resolvePresenceTwitter(db, u.id, nameForLookup);
   if (!username) username = tw.username;
   if (!profileImage && username === tw.username) profileImage = tw.profileImage;
   let followersCount: number | null =
@@ -1953,6 +1968,8 @@ export async function getPublicTrailByShareSlug(
     ? (await lookupKimitoPublicPages([username])).get(username.toLowerCase()) ?? null
     : null;
   const viewerIsOwner = viewerUserId != null && viewerUserId === u.id;
+  /** true=X の @ID が分かった／false=Clerk が「X の連携が1つも無い」と答えた／null=分からない */
+  const xLinked: boolean | null = username ? true : clerkNoX ? false : null;
 
   const settingsRows = await db
     .select()
@@ -1993,6 +2010,7 @@ export async function getPublicTrailByShareSlug(
       profileImage,
       followersCount,
       kimitoProfileUrl,
+      xLinked,
       isOwner: viewerIsOwner,
       shareSlug: slug,
       paused: true,
@@ -2063,6 +2081,7 @@ export async function getPublicTrailByShareSlug(
     profileImage,
     followersCount,
     kimitoProfileUrl,
+    xLinked,
     isOwner,
     shareSlug: slug,
     paused: false,
