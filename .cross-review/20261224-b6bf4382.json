@@ -1,0 +1,37 @@
+{
+  "reviewedSha": "b6bf4382a18259e0553ddbb48f73d0f7dd3929c4",
+  "base": "e83dcd9112763abf9250830b1c44cb53f913061e",
+  "at": "2026-12-24T09:41:41+00:00",
+  "fixedBy": "claude",
+  "what": "チェックインボタンを右下の浮きボタンから全画面のヘッダー（アカウント欄の右）へ移す",
+  "why": "12-24 りんく: アップデート後もチェックインがファーストビューの分かりやすい場所にない。浮きボタンが中身に重なっていた",
+  "focus": "ヘッダーの高さが変わって中身が隠れないか、狭い画面で文字が切れないか、ログアウト時やゲストで出ないか",
+  "files": [
+    ".decision-receipts.json",
+    "components/checkin/checkin-authenticated-screen.tsx",
+    "components/events/events-screen.tsx",
+    "components/molecules/header-checkin-button.tsx",
+    "components/organisms/app-header.tsx",
+    "components/tabs/checkin-fab.tsx",
+    "components/tabs/tab-authenticated-extras.tsx",
+    "hooks/use-screen-context-bar.tsx"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

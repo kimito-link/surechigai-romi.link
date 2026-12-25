@@ -263,7 +263,7 @@ function JoinButton({
   const join = trpc.eventParticipation.create.useMutation({
     onSuccess: () => {
       trackFunnel("event_join");
-      // 通常のチェックインへ。checkin-fab と同じく start で測位を自動で始める
+      // 通常のチェックインへ。ヘッダーのチェックインボタンと同じく start で測位を自動で始める
       router.navigate({ pathname: "/(tabs)/checkin", params: { start: String(Date.now()) } } as never);
     },
     onError: (e) => {
