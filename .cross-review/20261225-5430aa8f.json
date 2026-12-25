@@ -1,0 +1,40 @@
+{
+  "reviewedSha": "5430aa8f6bed949ebe07f5f7bed65e6a7de73c6d",
+  "base": "a1c9302686b5d2bb62113b3f9d0d8812b1bb9dae",
+  "at": "2026-12-25T04:37:44+00:00",
+  "fixedBy": "claude",
+  "what": "別AIレビュー対応: X 未連携は X 連携が1つも無い人だけ・表示名一致より Clerk を先に・一括で答えた人は個別で聞き直さない",
+  "why": "壊れた X 連携の人まで X 未連携と出ていた・同じ表示名の他人の @ID が当たることがあった",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".cross-review/20261225-a1c93026.json",
+    "__tests__/clerk-no-x-partner.test.ts",
+    "lib/clerk-twitter-profile.ts",
+    "modules/encounter/db/queries.ts",
+    "server/clerk-profile-sync.ts"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 599,
+      "log": "20261225-132739-review-grok.log",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "modules/encounter/db/queries.ts",
+          "line": 1041,
+          "reason": "`clerkNoX` に入るのは `hasNoXExternalAccount` が true の人だけ（server/clerk-profile-sync.ts:91、lib/clerk-twitter-profile.ts:52）。X の externalAccount があるが `extractTwitterProfileFromClerkUser` が null の人（verification.status が空でも verified でもない、lib/clerk-twitter-profile.ts:66-88）はセットに入らず、この行が `cacheByDisplayName` を採用する。ハンドルが付くと 1078 行で `partnerXLinked` が true になり、壊れた X 連携の相手に同じ表示名の他人の @ID が付く。",
+          "handled": "直した: onNoX を onNoProfile(openId, noX) に変え、Clerk で見つかって X のプロフィールが取れなかった人（X なし・壊れた X 連携）を clerkNoProfile に入れる。表示名一致はこの人たちには使わず、Clerk に聞けなかった人だけの最後の手がかりにした。テストで壊れた X 連携の人が noProfile に入り noX に入らないことを確かめる"
+        }
+      ]
+    },
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 2h47m)"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

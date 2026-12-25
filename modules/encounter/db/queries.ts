@@ -967,13 +967,16 @@ export async function getMyEncounters(
   let clerkProfiles = new Map<string, ClerkTwitterProfile>();
   // Clerk で見つかったが X をつないでいない人（Apple・Google だけ）。「X 未連携」と出す
   const clerkNoX = new Set<string>();
+  // Clerk で見つかったが X のプロフィールが取れなかった人（X なし・X 連携が壊れている）。表示名一致の @ID を当てない
+  const clerkNoProfile = new Set<string>();
   if (unresolvedClerkOpenIds.length > 0) {
     try {
       const { fetchClerkTwitterProfiles } = await import(
         "../../../server/clerk-profile-sync.js"
       );
-      clerkProfiles = await fetchClerkTwitterProfiles(unresolvedClerkOpenIds, (openId) => {
-        clerkNoX.add(openId);
+      clerkProfiles = await fetchClerkTwitterProfiles(unresolvedClerkOpenIds, (openId, noX) => {
+        clerkNoProfile.add(openId);
+        if (noX) clerkNoX.add(openId);
       });
     } catch (err) {
       console.warn("[getMyEncounters] Clerk profile fallback failed:", err);
@@ -1037,8 +1040,9 @@ export async function getMyEncounters(
         cacheByUsername,
       ) ??
       clerkProfileAsCache(clerkProfiles.get(partner.openId)) ??
-      // X をつないでいないと Clerk で確かめた人には、表示名が同じだけの他人の @ID を当てない
-      (partner.name && !clerkNoX.has(partner.openId) ? cacheByDisplayName.get(partner.name) : undefined) ??
+      // Clerk に聞いて X のプロフィールが無かった人（X なし・壊れた X 連携）には、表示名が同じだけの他人の @ID を当てない。
+      // 表示名一致は Clerk に聞けなかった人だけの最後の手がかり
+      (partner.name && !clerkNoProfile.has(partner.openId) ? cacheByDisplayName.get(partner.name) : undefined) ??
       followInfoAsCache(followInfo);
 
     // ハンドルはキャッシュ由来の検証済みの値だけを使う。
