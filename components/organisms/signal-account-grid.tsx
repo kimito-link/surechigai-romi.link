@@ -13,6 +13,7 @@ export type SignalAccountItem = {
   partnerDisplayName?: string | null;
   partnerProfileImage?: string | null;
   partnerFollowersCount?: number | null;
+  partnerXLinked?: boolean | null;
   partnerShareSlug?: string | null;
   partnerKimitoUrl?: string | null;
   partnerTotalEncounters: number;
@@ -86,6 +87,7 @@ function AccountCard({
         handle={item.partnerUsername}
         profileImage={item.partnerProfileImage}
         followersCount={item.partnerFollowersCount}
+        xLinked={item.partnerXLinked}
         kimitoProfileUrl={item.partnerKimitoUrl}
         shareSlug={item.partnerShareSlug}
         avatarSize={42}

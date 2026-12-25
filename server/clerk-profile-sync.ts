@@ -47,9 +47,14 @@ export async function syncClerkTwitterProfileToDb(
     });
 }
 
-/** openId が clerk:* のユーザー向けに Clerk API から X プロフィールを取得する。 */
+/**
+ * openId が clerk:* のユーザー向けに Clerk API から X プロフィールを取得する。
+ * onNoX: Clerk でその人は見つかったが X 連携が無い（Apple・Google だけで入った）ときに呼ぶ（「X 未連携」と出すため。
+ * Clerk に聞けなかった人とは分ける＝聞けなかった人は「X アカウント不明」のまま）。
+ */
 export async function fetchClerkTwitterProfiles(
   openIds: string[],
+  onNoX?: (openId: string) => void,
 ): Promise<Map<string, ClerkTwitterProfile>> {
   const secretKey = process.env.CLERK_SECRET_KEY?.trim();
   const result = new Map<string, ClerkTwitterProfile>();
@@ -80,6 +85,7 @@ export async function fetchClerkTwitterProfiles(
       for (const clerkUser of page.data) {
         const profile = extractTwitterProfileFromClerkUser(clerkUser);
         if (profile) result.set(`clerk:${clerkUser.id}`, profile);
+        else onNoX?.(`clerk:${clerkUser.id}`);
       }
     }
     return result;
@@ -93,6 +99,7 @@ export async function fetchClerkTwitterProfiles(
         const clerkUser = await clerk.users.getUser(clerkUserId);
         const profile = extractTwitterProfileFromClerkUser(clerkUser);
         if (profile) result.set(`clerk:${clerkUserId}`, profile);
+        else onNoX?.(`clerk:${clerkUserId}`);
       } catch (err) {
         console.warn("[ClerkProfileSync] getUser failed:", clerkUserId, err);
       }

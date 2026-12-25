@@ -15,6 +15,7 @@ export type EncounterItem = {
   partnerDisplayName?: string | null;
   partnerProfileImage?: string | null;
   partnerFollowersCount?: number | null;
+  partnerXLinked?: boolean | null;
   partnerShareSlug?: string | null;
   partnerKimitoUrl?: string | null;
   /**

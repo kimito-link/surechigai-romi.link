@@ -752,6 +752,8 @@ export type EncounterListItem = {
   partnerDisplayName: string | null;
   partnerProfileImage: string | null;
   partnerFollowersCount: number | null;
+  /** false: Clerk で確かめて X をつないでいない人（Apple・Google だけ）。画面は「X 未連携」。分からなければ null */
+  partnerXLinked?: boolean | null;
   /** 相手のアプリ内プロフィール（/u/<slug>）。kimito.link の公開ページが無い人の行き先 */
   partnerShareSlug: string | null;
   /** 相手の kimito.link 公開プロフィール。あると確かめられたときだけ（押すとここへ） */
@@ -962,12 +964,16 @@ export async function getMyEncounters(
     )
     .map((p) => p.openId);
   let clerkProfiles = new Map<string, ClerkTwitterProfile>();
+  // Clerk で見つかったが X をつないでいない人（Apple・Google だけ）。「X 未連携」と出す
+  const clerkNoX = new Set<string>();
   if (unresolvedClerkOpenIds.length > 0) {
     try {
       const { fetchClerkTwitterProfiles } = await import(
         "../../../server/clerk-profile-sync.js"
       );
-      clerkProfiles = await fetchClerkTwitterProfiles(unresolvedClerkOpenIds);
+      clerkProfiles = await fetchClerkTwitterProfiles(unresolvedClerkOpenIds, (openId) => {
+        clerkNoX.add(openId);
+      });
     } catch (err) {
       console.warn("[getMyEncounters] Clerk profile fallback failed:", err);
     }
@@ -1036,6 +1042,7 @@ export async function getMyEncounters(
     // ハンドルはキャッシュ由来の検証済みの値だけを使う。
     // partner.name（表示名）へフォールバックしてはいけない ← それが今回の不具合の本体。
     const resolvedHandle = normalizeTwitterUsername(cachedTwitter?.twitterUsername);
+    const noX = !resolvedHandle && clerkNoX.has(partner.openId);
 
     const partnerTotalEncounters = totalByPartnerId.get(partnerId) ?? 0;
 
@@ -1066,6 +1073,7 @@ export async function getMyEncounters(
       partnerProfileImage: resolvedHandle
         ? resolveListProfileImage(resolvedHandle, cachedTwitter?.profileImage)
         : null,
+      partnerXLinked: resolvedHandle ? true : noX ? false : null,
       // followersCount は他人については表示しない方針だが、キャッシュにあれば返す。
       // 0 は「未取得」と区別できないので null にする（syncClerkTwitterProfileToDb は 0 で INSERT する）。
       partnerFollowersCount: (() => {
