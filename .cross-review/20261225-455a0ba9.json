@@ -30,7 +30,7 @@
           "severity": "低",
           "file": "__tests__/trail-page-x-not-linked.test.ts",
           "line": 17,
-          "reason": "`slice` が `getPublicTrailByShareSlug` の先頭からファイル末尾までを見て、20行は `lookupCacheByDisplayNameFuzzy(db, u.name)` という字面が無いことだけを確認している。1896行の `usernameFromName(u.name)` が残っていてもこのテストは成功する。",
+          "reason": "`slice` が `getPublicTrailByShareSlug` の先頭からファイル末尾までを見て、20行は `lookupCacheByDisplayNameFuzzy(db, u.name)` という字面が無いことだけを確認している。1896行の `usernameFromName(u.name)` が残っていてもこのテストは通ってしまう。",
           "handled": "直した: テストに「if (clerkSaysNoProfile) username = null;」と clerkSaysNoProfile を使った nameForLookup の行があることを足し、表示名由来の @ID が残る書き方に戻ると赤になるようにした"
         }
       ]
