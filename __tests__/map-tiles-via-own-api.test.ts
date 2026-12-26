@@ -25,8 +25,9 @@ function walk(dir: string, out: string[] = []): string[] {
 describe("地図タイルの読み方", () => {
   it("画面のコード（app/components/hooks/lib）は tile.openstreetmap.org を直接読まない", () => {
     const files = ["app", "components", "hooks", "lib"].flatMap((d) => walk(join(ROOT, d)));
+    const tileSourceFile = join("lib", "map", "tile-source.ts");
     const offenders = files.filter(
-      (f) => !f.endsWith("lib/map/tile-source.ts") && readFileSync(f, "utf8").split(OSM_TILE_HOST).length > 1,
+      (f) => !f.endsWith(tileSourceFile) && readFileSync(f, "utf8").split(OSM_TILE_HOST).length > 1,
     );
     expect(offenders).toEqual([]);
   });
