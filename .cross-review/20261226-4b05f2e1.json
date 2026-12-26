@@ -1,7 +1,7 @@
 {
-  "reviewedSha": "3fc6356ff40002a6d8dab63d0d2ddb2683077317",
+  "reviewedSha": "f2791aed2dac22dd6f49c8c9d539bb1b88134046",
   "base": "d2998fcb21da42231c033b5afa6e323d1ce005b6",
-  "at": "2026-12-26T04:00:27+00:00",
+  "at": "2026-12-26T04:06:00+00:00",
   "fixedBy": "grok",
   "what": "ログインの認可シートを閉じた・失敗したときに案内パネル（もう一度・ほかの方法・デモ）を出す",
   "why": "cancelled で何も出ず行き止まりだった（X アプリの横取り。姉妹 #720/#268/#507）",
@@ -12,6 +12,7 @@
     "__tests__/kimito-native-auth.test.ts",
     "__tests__/login-offers-apple.test.ts",
     "__tests__/login-recover-bridge.test.ts",
+    "__tests__/native-oauth-redirect.test.ts",
     "__tests__/oauth-silent-noop.test.ts",
     "__tests__/review-demo-login.test.ts",
     "app/_layout.tsx",
