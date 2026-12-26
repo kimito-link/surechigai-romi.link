@@ -1,7 +1,13 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { meetsWcagAA } from "@/lib/contrast/wcag-ratio";
 import { color, palette, spacing, touchTarget, typographyScale } from "@/theme/tokens";
 import { typography } from "@/theme/tokens/layout";
+
+function read(rel: string): string {
+  return fs.readFileSync(path.join(process.cwd(), rel), "utf8");
+}
 
 describe("design tokens contract", () => {
   it("keeps the existing 8px spacing scale and half-steps", () => {
@@ -26,6 +32,7 @@ describe("design tokens contract", () => {
     expect(typographyScale.meta).toBe(12);
     expect(typographyScale.body).toBe(14);
     expect(typographyScale.title).toBe(16);
+    expect(typographyScale.lg).toBe(18);
     expect(typographyScale.section).toBe(typography.fontSize.xl);
     expect(typographyScale.screen).toBe(typography.fontSize["2xl"]);
     expect(typographyScale.hero).toBe(typography.fontSize["3xl"]);
@@ -42,5 +49,18 @@ describe("design tokens contract", () => {
     expect(meetsWcagAA(color.warningText, palette.kimitoBg)).toBe(true);
     expect(meetsWcagAA(color.warningText, palette.white)).toBe(true);
     expect(meetsWcagAA(color.warningText, palette.kimitoBlueSoft)).toBe(true);
+  });
+
+  it("locks the small checkin and home fixes to the token contract", () => {
+    const checkin = read("components/checkin/checkin-authenticated-screen.tsx");
+    expect(checkin).toMatch(/accuracyHint:\s*\{[^}]*color:\s*color\.warningText[^}]*fontSize:\s*12/s);
+    expect(checkin).toMatch(/pausedText:\s*\{[^}]*color:\s*color\.warningText/s);
+    expect(checkin).not.toMatch(/accuracyHint:\s*\{[^}]*fontSize:\s*11/s);
+
+    const search = read("components/post/oshi-search-entry.tsx");
+    expect(search).toMatch(/submit:\s*\{[^}]*minHeight:\s*44/s);
+
+    const nearby = read("components/nearby/nearby-presence-screen.tsx");
+    expect(nearby).toMatch(/chip:\s*\{[^}]*minHeight:\s*44/s);
   });
 });

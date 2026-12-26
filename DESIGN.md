@@ -52,7 +52,9 @@ typography:
     meta: 12
     body: 14
     title: 16
+    lg: 18
     section: 20
+    screen: 24
     hero: 30
     maxHero: 36
 
