@@ -35,6 +35,10 @@ import {
 //   require するので、ClerkProvider と同じ context を使う。
 import { useSignIn } from "@clerk/expo/legacy";
 import { openKimitoAuthSession } from "@/lib/auth/open-kimito-auth-session";
+import {
+  kimitoSheetResultFromSessionType,
+  type KimitoSheetResult,
+} from "@/lib/auth/kimito-sheet-result";
 import { hasClerkSessionHint } from "@/lib/clerk-public-routes";
 import { rememberNativeSession } from "@/lib/auth/native-session-hint";
 import { authReadyTimeoutMs } from "@/lib/auth/auth-ready-policy";
@@ -274,7 +278,12 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(
-    async (returnUrl?: string, forceSwitch = false, provider: "x" | "apple" | "kimito" = "x") => {
+    async (
+      returnUrl?: string,
+      forceSwitch = false,
+      provider: "x" | "apple" | "kimito" = "x",
+    ): Promise<void | KimitoSheetResult> => {
+      let kimitoAttempt = false;
       try {
         const safeReturnUrl =
           typeof returnUrl === "string" ? returnUrl : undefined;
@@ -326,10 +335,14 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
         }
 
         if (provider === "kimito") {
-          /* 外部ブラウザではなく認証セッション。キャンセルは無言（エラーにしない）。
+          /* 外部ブラウザではなく認証セッション。閉じた・未完了は画面の案内へ返す。
+             ここでは Alert にしない（閉じたことをエラーにしない）。
              通ったときだけ ticket を Clerk のセッションにする。URL は ticket を含むのでログに出さない。 */
+          kimitoAttempt = true;
           const sessionResult = await openKimitoAuthSession();
-          if (sessionResult.type !== "success") return;
+          if (sessionResult.type !== "success") {
+            return kimitoSheetResultFromSessionType(sessionResult.type);
+          }
           const ticket = parseTicketFromCallback(sessionResult.url);
           if (!ticket) {
             throw new Error(
@@ -424,6 +437,10 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
         } else {
           const { Alert } = require("react-native");
           Alert.alert("エラー", message);
+        }
+        // ticket が無い等の throw は上の Alert のまま。kimito のときだけ画面の案内にも返す。
+        if (kimitoAttempt) {
+          return { kind: "failed", method: "kimito" };
         }
       }
     },

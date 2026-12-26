@@ -166,5 +166,7 @@ describe("kimito.link 認証セッションの戻り先", () => {
     expect(bridge).toContain('provider === "kimito"');
     expect(bridge).toContain("openKimitoAuthSession");
     expect(bridge).toContain('strategy: "ticket"');
+    expect(bridge).toContain("kimitoSheetResultFromSessionType(sessionResult.type)");
+    expect(bridge).not.toContain('if (sessionResult.type !== "success") return;');
   });
 });
