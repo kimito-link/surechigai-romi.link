@@ -14,7 +14,7 @@
  *   iOS の ASWebAuthenticationSession は callbackURLScheme に
  *   ★**カスタムスキームしか一致させない**（Expo 公式が明記）。
  *   ⟹ ブラウザが開いたまま戻らず、閉じると createdSessionId:"" になり、
- *     isSilentOAuthNoop のガードが Alert を出す ＝「displays an error」。
+ *     isSilentOAuthNoop のガードが "not-ready" を返す ＝「displays an error」。
  *
  * ■ ★X と Apple の「両方」が落ちた理由
  *   両者は redirectUrl を共有している（分岐するのは strategy だけ）。
@@ -102,7 +102,8 @@ describe("★ネイティブ OAuth の戻り先（533 却下の再発防止）",
   it("★無反応→見えるエラーのガードを消していない（520/521 の教訓）", () => {
     const src = read("components/providers/clerk-auth-bridge.tsx");
     // ★このガードは正しく働いている。redirectUrl を直しても残す。
+    //   2026-12-26: throw/Alert ではなく outcome "not-ready" を返し、ログイン画面の案内へ渡す。
     expect(src).toMatch(/isSilentOAuthNoop\(result\)/);
-    expect(src).toMatch(/throw new Error\(OAUTH_NOT_READY_MESSAGE\)/);
+    expect(src).toMatch(/return "not-ready"/);
   });
 });
