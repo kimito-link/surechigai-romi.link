@@ -273,6 +273,7 @@ export function CreatorSearchPanel({ viewerCategories, compact = false }: Props)
           {recentPeople.length > 0 ? (
             <ScrollView
               horizontal
+              keyboardShouldPersistTaps="handled"
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.peopleRow}
             >

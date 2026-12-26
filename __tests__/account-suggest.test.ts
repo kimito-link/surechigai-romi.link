@@ -183,6 +183,31 @@ describe("suggestAccounts / merge", () => {
     expect(merged[0].profileImage).toBe("https://pbs.twimg.com/profile_images/1/a_400x400.jpg");
   });
 
+  it("上限に達したあとに来る同じ @ID の候補でも、フォロワー数を補う", () => {
+    const cached = Array.from({ length: 8 }, (_, i) => ({
+      id: String(i + 1),
+      name: `人${i + 1}`,
+      username: `pa_user_${i + 1}`,
+      profileImage: "",
+      source: "cache" as const,
+    }));
+    const merged = mergeSuggestCandidates([
+      cached,
+      [
+        {
+          id: "k",
+          name: "人1",
+          username: "PA_USER_1",
+          profileImage: "",
+          followersCount: 77,
+          source: "kimito",
+        },
+      ],
+    ]);
+    expect(merged).toHaveLength(8);
+    expect(merged[0].followersCount).toBe(77);
+  });
+
   it("同じ @ID は1件にまとめる", () => {
     const merged = mergeSuggestCandidates([
       [

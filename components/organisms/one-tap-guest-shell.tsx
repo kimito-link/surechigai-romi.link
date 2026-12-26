@@ -230,6 +230,8 @@ export function OneTapGuestShell({
 
       <ScrollView
         style={styles.scroll}
+        // 入力中でも、さがすの候補・最近見た人のタップを1回目から効かせる
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           !isHero && styles.content,
           !isHero && isSplitHero && styles.contentDesktop,

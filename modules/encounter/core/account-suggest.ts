@@ -43,9 +43,10 @@ export function mergeSuggestCandidates(
         }
         continue;
       }
+      // 上限に達したあとも、すでに出した人と同じ @ID の候補は読み飛ばさず、フォロワー数と写真の補いに使う
+      if (out.length >= limit) continue;
       seen.add(key);
       out.push({ ...c });
-      if (out.length >= limit) return out;
     }
   }
   return out;
