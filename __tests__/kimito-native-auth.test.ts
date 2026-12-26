@@ -159,7 +159,8 @@ describe("kimito.link 認証セッションの戻り先", () => {
   it("iOS と Android のサインイン画面は同じ kimito.link 入口を持つ", () => {
     const signIn = read("components/organisms/clerk-sign-in.tsx");
     const fallback = read("components/auth/clerk-mount-fallback.tsx");
-    expect(signIn).toContain('login(undefined, false, "kimito")');
+    // 立て直し案内経由でも同じ start("kimito") → login(..., "kimito")
+    expect(signIn).toMatch(/start\(["']kimito["']\)|login\([^)]*["']kimito["']\)/);
     expect(fallback).toContain('login(undefined, false, "kimito")');
     expect(signIn).not.toMatch(/Platform\.OS === ["']ios["'][\s\S]{0,200}kimito/);
     const bridge = read("components/providers/clerk-auth-bridge.tsx");

@@ -52,7 +52,7 @@ describe("ログイン画面は X と Apple を両方見せる", () => {
     const src = read("components/organisms/clerk-sign-in.tsx");
     expect(src).toContain("Apple");
     // provider を明示して呼んでいること（既定の "x" 任せにしない）
-    expect(src).toMatch(/login\([^)]*"apple"\)/);
+    expect(src).toMatch(/start\(["']apple["']\)|login\([^)]*["']apple["']\)/);
   });
 
   it("★ログイン誘導が X へ直行しない（4.8 却下の真因）", () => {

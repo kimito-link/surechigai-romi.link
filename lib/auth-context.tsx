@@ -12,6 +12,23 @@ import type { User as AuthUserType } from "@/lib/_core/auth";
 
 export type AuthUser = AuthUserType;
 
+/**
+ * login() の結果。ネイティブで認可シートを閉じた・失敗したときに、画面の案内へ渡す。
+ * （2026-12-26: 閉じたあとに何も出ないと行き止まりになるため、呼び出し側が outcome を画面に渡す）
+ *
+ * - "redirected" … Web。/sign-in などへ遷移した
+ * - "signed-in"  … セッションを作れた
+ * - "cancelled"  … 認可画面を利用者が閉じた（エラーではない）
+ * - "not-ready"  … Clerk の読込前など、始められなかった
+ * - "error"      … それ以外の失敗
+ */
+export type LoginOutcome =
+  | "redirected"
+  | "signed-in"
+  | "cancelled"
+  | "not-ready"
+  | "error";
+
 export type AuthState = {
   user: AuthUser | null;
   loading: boolean;
@@ -30,7 +47,7 @@ export type AuthState = {
     returnUrl?: string,
     forceSwitch?: boolean,
     provider?: "x" | "apple" | "kimito",
-  ) => Promise<void>;
+  ) => Promise<LoginOutcome>;
   /**
    * App Review 用デモアカウント（ID＋パスワード）でログイン。ネイティブのログイン画面だけが使う。
    * 失敗時は画面に出す文言を message にした Error を投げる。guest ルートには無い。
@@ -72,7 +89,7 @@ export function GuestAuthProvider({ children }: { children: ReactNode }) {
       window.location.href = buildSignInAutoXHref(
         resolveGuestReturnUrl(safeReturnUrl),
       );
-      return;
+      return "redirected" as const;
     }
     throw new Error("Guest login is only supported on web");
   }, []);

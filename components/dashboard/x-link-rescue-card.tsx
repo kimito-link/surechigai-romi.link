@@ -123,7 +123,13 @@ export function XLinkRescueCard() {
     try {
       // forceSwitch=true: いまのセッションを畳んでから X で入り直す。
       // これが「別の X アカウントに切り替える」正規経路でもある。
-      await login("/mypage", true, "x");
+      const outcome = await login("/mypage", true, "x");
+      if (outcome === "error" || outcome === "not-ready") {
+        Alert.alert(
+          "エラー",
+          "X の連携を開始できませんでした。時間をおいて再度お試しください。",
+        );
+      }
     } catch {
       Alert.alert(
         "エラー",

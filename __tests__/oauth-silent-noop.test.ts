@@ -64,7 +64,7 @@ describe("OAuth が無言で戻ってきたのを見分ける", () => {
 });
 
 describe("呼び出し側が握り潰していないこと", () => {
-  it("clerk-auth-bridge が isSilentOAuthNoop で throw している", async () => {
+  it("clerk-auth-bridge が isSilentOAuthNoop で not-ready を返す（無言にしない）", async () => {
     const fs = await import("node:fs");
     const path = await import("node:path");
     const src = fs.readFileSync(
@@ -73,7 +73,8 @@ describe("呼び出し側が握り潰していないこと", () => {
     );
     // ★grep で書いているが、これは「配線されているか」の確認。
     //   判定ロジック自体は上の純関数テストで守っている。
+    //   2026-12-26: throw/Alert ではなく outcome "not-ready" を返し、ログイン画面の案内へ渡す。
     expect(src).toContain("isSilentOAuthNoop(result)");
-    expect(src).toContain("throw new Error(OAUTH_NOT_READY_MESSAGE)");
+    expect(src).toContain('return "not-ready"');
   });
 });
