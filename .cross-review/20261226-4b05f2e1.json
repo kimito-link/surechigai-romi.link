@@ -1,0 +1,45 @@
+{
+  "reviewedSha": "3fc6356ff40002a6d8dab63d0d2ddb2683077317",
+  "base": "d2998fcb21da42231c033b5afa6e323d1ce005b6",
+  "at": "2026-12-26T04:00:27+00:00",
+  "fixedBy": "grok",
+  "what": "ログインの認可シートを閉じた・失敗したときに案内パネル（もう一度・ほかの方法・デモ）を出す",
+  "why": "cancelled で何も出ず行き止まりだった（X アプリの横取り。姉妹 #720/#268/#507）",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".decision-receipts.json",
+    "__tests__/kimito-native-auth.test.ts",
+    "__tests__/login-offers-apple.test.ts",
+    "__tests__/login-recover-bridge.test.ts",
+    "__tests__/oauth-silent-noop.test.ts",
+    "__tests__/review-demo-login.test.ts",
+    "app/_layout.tsx",
+    "app/sign-in.tsx",
+    "components/auth/review-demo-login.tsx",
+    "components/dashboard/x-link-rescue-card.tsx",
+    "components/organisms/__tests__/clerk-sign-in-recover.test.tsx",
+    "components/organisms/clerk-sign-in.tsx",
+    "components/organisms/login-recover-panel.tsx",
+    "components/providers/clerk-auth-bridge.tsx",
+    "lib/auth-context.tsx"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (handoff 12-26・あと約80時間)"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "クレジット切れ (handoff 12-26)"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "直した AI (Grok) と同じ系統なので頼まない"
+    }
+  ],
+  "note": "決まり7。使えたレビュー役が無い。代わりに差分を読み、案内のボタンが既存の login()/onOpenDemo だけを呼ぶこと・Clerk SignIn と OAuth 実装を触っていないこと・Alert の二重出しが無いことを確認した。Playwright Chromium で login-recover-panel と同じ文言の案内を 390/1280 で撮った。",
+  "handled": []
+}

@@ -4,13 +4,16 @@
 import * as Auth from "@/lib/_core/auth";
 import { USER_INFO_KEY } from "@/constants/oauth";
 import { isSilentOAuthNoop } from "@/lib/auth/oauth-result";
-import type { LoginOutcome } from "@/lib/auth-context";
 import { buildNativeOAuthRedirectUrl } from "@/lib/auth/native-redirect";
 import { getApiBaseUrl } from "@/lib/api/config";
 import { clearAllTokenData } from "@/lib/token-manager";
 import { buildSignInAutoXHref, buildSignInSwitchHref } from "@/lib/clerk-route";
 import { stripTabsGroupPrefix } from "@/lib/navigation/normalize-return-url";
-import { AuthContextProvider, type AuthState } from "@/lib/auth-context";
+import {
+  AuthContextProvider,
+  type AuthState,
+  type LoginOutcome,
+} from "@/lib/auth-context";
 import {
   useCallback,
   useEffect,
@@ -332,8 +335,7 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
         }
 
         if (provider === "kimito") {
-          /* 外部ブラウザではなく認証セッション。閉じた・失敗したときは outcome を返し、
-             ログイン画面の案内パネルが次の一手を出す（2026-12-26）。
+          /* 外部ブラウザではなく認証セッション。閉じた・失敗したときは outcome を返す（2026-12-26）。
              通ったときだけ ticket を Clerk のセッションにする。URL は ticket を含むのでログに出さない。 */
           const sessionResult = await openKimitoAuthSession();
           if (sessionResult.type !== "success") return "cancelled";
