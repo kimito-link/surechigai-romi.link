@@ -206,6 +206,7 @@ const AUTH_LOADING_PLACEHOLDER: AuthState = {
      ★ボタンを disabled にする方向では直さない（押せない方が却下より悪い）。 */
   login: async () => {
     Alert.alert("もう一度お試しください", OAUTH_NOT_READY_MESSAGE);
+    return "not-ready";
   },
 };
 
