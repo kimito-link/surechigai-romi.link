@@ -27,6 +27,7 @@ import { navigate } from "@/lib/navigation";
 import { openExternalUrl } from "@/lib/navigation/external-links";
 import { formatRelativeJa } from "@/lib/date-utils";
 import { CreatorAvatar } from "@/components/molecules/creator-avatar";
+import { FollowersChip } from "@/components/molecules/followers-chip";
 import { PrefectureCreatorCard } from "@/components/molecules/prefecture-creator-card";
 import { CATEGORY_IDS, CATEGORY_LABELS, type CategoryId } from "@/modules/encounter/core/category";
 import {
@@ -62,6 +63,7 @@ type AccountPick = {
   name: string;
   username: string;
   profileImage: string;
+  followersCount?: number;
   shareSlug?: string | null;
   kimitoProfileUrl?: string | null;
 };
@@ -136,6 +138,7 @@ export function CreatorSearchPanel({ viewerCategories, compact = false }: Props)
       name: person.name,
       username: person.username,
       profileImage: person.profileImage,
+      followersCount: person.followersCount,
       shareSlug: person.shareSlug,
       kimitoProfileUrl: person.kimitoProfileUrl,
     });
@@ -176,6 +179,7 @@ export function CreatorSearchPanel({ viewerCategories, compact = false }: Props)
           name: creator.displayName,
           username: creator.twitterHandle,
           profileImage: creator.profileImage ?? "",
+          followersCount: creator.followersCount ?? undefined,
           shareSlug: slug,
           kimitoProfileUrl: creator.kimitoProfileUrl,
         });
@@ -278,7 +282,7 @@ export function CreatorSearchPanel({ viewerCategories, compact = false }: Props)
                   onPress={() => void openPerson(p)}
                   style={styles.personChip}
                   accessibilityRole="button"
-                  accessibilityLabel={`${p.name} @${p.username}`}
+                  accessibilityLabel={`${p.name} @${p.username} ${followersText(p.followersCount)}`}
                 >
                   <CreatorAvatar
                     src={p.profileImage || null}
@@ -294,6 +298,7 @@ export function CreatorSearchPanel({ viewerCategories, compact = false }: Props)
                   <Text style={styles.personHandle} numberOfLines={1}>
                     @{p.username}
                   </Text>
+                  <PersonFollowers count={p.followersCount} centered />
                 </Pressable>
               ))}
             </ScrollView>
@@ -337,6 +342,7 @@ export function CreatorSearchPanel({ viewerCategories, compact = false }: Props)
                     name: c.name,
                     username: c.username,
                     profileImage: c.profileImage,
+                    followersCount: c.followersCount,
                     shareSlug: c.shareSlug,
                     kimitoProfileUrl: c.kimitoProfileUrl,
                   },
@@ -345,7 +351,7 @@ export function CreatorSearchPanel({ viewerCategories, compact = false }: Props)
               }
               style={styles.candidateRow}
               accessibilityRole="button"
-              accessibilityLabel={`${c.name} @${c.username}`}
+              accessibilityLabel={`${c.name} @${c.username} ${followersText(c.followersCount)}`}
             >
               <CreatorAvatar
                 src={c.profileImage || null}
@@ -359,9 +365,12 @@ export function CreatorSearchPanel({ viewerCategories, compact = false }: Props)
                 <Text style={styles.candidateName} numberOfLines={1}>
                   {c.name}
                 </Text>
-                <Text style={styles.candidateHandle} numberOfLines={1}>
-                  @{c.username}
-                </Text>
+                <View style={styles.candidateMeta}>
+                  <Text style={[styles.candidateHandle, styles.candidateHandleShrink]} numberOfLines={1}>
+                    @{c.username}
+                  </Text>
+                  <PersonFollowers count={c.followersCount} />
+                </View>
               </View>
             </Pressable>
           ))}
@@ -408,6 +417,24 @@ export function CreatorSearchPanel({ viewerCategories, compact = false }: Props)
         </View>
       )}
     </View>
+  );
+}
+
+/** 数が無いときは数字を作らず「フォロワー未取得」（components/molecules/person-identity.tsx と同じ決まり） */
+function followersText(count: number | null | undefined): string {
+  return typeof count === "number" && count > 0
+    ? `フォロワー ${count.toLocaleString("ja-JP")}`
+    : "フォロワー未取得";
+}
+
+function PersonFollowers({ count, centered = false }: { count?: number | null; centered?: boolean }) {
+  if (typeof count === "number" && count > 0) {
+    return <FollowersChip count={count} compact style={centered ? styles.personFollowersChip : styles.candidateFollowersChip} />;
+  }
+  return (
+    <Text style={centered ? styles.personFollowersMissing : styles.candidateFollowersMissing} numberOfLines={1}>
+      フォロワー未取得
+    </Text>
   );
 }
 
@@ -538,7 +565,7 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   personChip: {
-    width: 72,
+    width: 96,
     alignItems: "center",
   },
   personName: {
@@ -554,6 +581,37 @@ const styles = StyleSheet.create({
     fontSize: 10,
     textAlign: "center",
     width: "100%",
+  },
+  personFollowersChip: {
+    alignSelf: "center",
+    marginTop: 3,
+    paddingHorizontal: 6,
+  },
+  personFollowersMissing: {
+    color: color.textMuted,
+    fontSize: 10,
+    textAlign: "center",
+    width: "100%",
+    marginTop: 3,
+  },
+  candidateMeta: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    columnGap: 8,
+    rowGap: 2,
+    marginTop: 2,
+  },
+  candidateHandleShrink: {
+    marginTop: 0,
+    flexShrink: 1,
+  },
+  candidateFollowersChip: {
+    paddingHorizontal: 8,
+  },
+  candidateFollowersMissing: {
+    color: color.textMuted,
+    fontSize: 12,
   },
   queryRow: {
     flexDirection: "row",

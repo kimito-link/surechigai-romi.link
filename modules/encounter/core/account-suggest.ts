@@ -30,9 +30,21 @@ export function mergeSuggestCandidates(
   for (const list of lists) {
     for (const c of list) {
       const key = c.username.toLowerCase();
-      if (!key || seen.has(key)) continue;
+      if (!key) continue;
+      if (seen.has(key)) {
+        // 先に入った候補（覚えている @ID）にフォロワー数や写真が無いとき、
+        // 同じ人のあとの候補（kimito.link 登録者）が無料で持っていれば、それで補う。数字は作らない。
+        const kept = out.find((o) => o.username.toLowerCase() === key);
+        if (kept) {
+          if (kept.followersCount == null && typeof c.followersCount === "number") {
+            kept.followersCount = c.followersCount;
+          }
+          if (!kept.profileImage && c.profileImage) kept.profileImage = c.profileImage;
+        }
+        continue;
+      }
       seen.add(key);
-      out.push(c);
+      out.push({ ...c });
       if (out.length >= limit) return out;
     }
   }

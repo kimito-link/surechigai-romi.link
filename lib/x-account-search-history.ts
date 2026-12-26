@@ -14,6 +14,8 @@ export type RecentXPerson = {
   name: string;
   username: string;
   profileImage: string;
+  /** 押したときに分かっていたフォロワー数（無料で既に持っている値だけ）。無ければ出さない */
+  followersCount?: number;
   /** 足あとのページへ行けるとき */
   shareSlug?: string | null;
   kimitoProfileUrl?: string | null;
@@ -35,6 +37,9 @@ function asPerson(raw: unknown): RecentXPerson | null {
     name: o.name,
     username: o.username.replace(/^@/, ""),
     profileImage: typeof o.profileImage === "string" ? o.profileImage : "",
+    ...(typeof o.followersCount === "number" && o.followersCount > 0
+      ? { followersCount: o.followersCount }
+      : {}),
     shareSlug: typeof o.shareSlug === "string" ? o.shareSlug : null,
     kimitoProfileUrl: typeof o.kimitoProfileUrl === "string" ? o.kimitoProfileUrl : null,
     seenAt: typeof o.seenAt === "number" ? o.seenAt : Date.now(),
@@ -84,6 +89,9 @@ export async function rememberRecentPerson(
     name: person.name || username,
     username,
     profileImage: person.profileImage || "",
+    ...(typeof person.followersCount === "number" && person.followersCount > 0
+      ? { followersCount: person.followersCount }
+      : {}),
     shareSlug: person.shareSlug ?? null,
     kimitoProfileUrl: person.kimitoProfileUrl ?? null,
     seenAt: person.seenAt ?? Date.now(),

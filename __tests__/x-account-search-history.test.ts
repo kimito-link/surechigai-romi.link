@@ -44,6 +44,22 @@ describe("x-account-search-history", () => {
     expect(people[0].name).toBe("A2");
   });
 
+  it("最近見た人のフォロワー数を覚え、無いとき・0 のときは持たない", async () => {
+    await rememberRecentPerson({
+      id: "1",
+      name: "A",
+      username: "alice",
+      profileImage: "",
+      followersCount: 12345,
+    });
+    await rememberRecentPerson({ id: "2", name: "B", username: "bob", profileImage: "", followersCount: 0 });
+    await rememberRecentPerson({ id: "3", name: "C", username: "carol", profileImage: "" });
+    const people = await loadRecentPeople();
+    expect(people.find((p) => p.username === "alice")?.followersCount).toBe(12345);
+    expect(people.find((p) => p.username === "bob")?.followersCount).toBeUndefined();
+    expect(people.find((p) => p.username === "carol")?.followersCount).toBeUndefined();
+  });
+
   it("最近の検索を先頭に重ね、消すと空になる", async () => {
     await rememberRecentQuery("pa");
     await rememberRecentQuery("konta");

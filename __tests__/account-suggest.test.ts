@@ -155,6 +155,34 @@ describe("suggestAccounts / merge", () => {
     expect(result).toEqual({ status: "invalid", candidates: [] });
   });
 
+  it("同じ @ID の候補は、先の候補に無いフォロワー数と写真をあとの候補から補う", () => {
+    const merged = mergeSuggestCandidates([
+      [
+        {
+          id: "1",
+          name: "A",
+          username: "PaUser",
+          profileImage: "",
+          source: "cache",
+        },
+      ],
+      [
+        {
+          id: "1",
+          name: "A2",
+          username: "pauser",
+          profileImage: "https://pbs.twimg.com/profile_images/1/a_400x400.jpg",
+          followersCount: 321,
+          source: "kimito",
+        },
+      ],
+    ]);
+    expect(merged).toHaveLength(1);
+    expect(merged[0].name).toBe("A");
+    expect(merged[0].followersCount).toBe(321);
+    expect(merged[0].profileImage).toBe("https://pbs.twimg.com/profile_images/1/a_400x400.jpg");
+  });
+
   it("同じ @ID は1件にまとめる", () => {
     const merged = mergeSuggestCandidates([
       [
