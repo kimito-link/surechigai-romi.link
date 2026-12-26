@@ -53,7 +53,9 @@ export const color = {
   danger: palette.red500,        // #EF4444
   dangerLight: palette.red400,
   dangerDark: palette.red600,
-  warning: palette.yellow500,    // #A855F7（パープル、黄色廃止）
+  warning: palette.yellow500,    // #A855F7（パープル、黄色廃止）。面・アイコン用
+  /** 小さい警告文用。#A855F7 はページ地 #F0F4F8 で 3.58 しかなく AA に届かない */
+  warningText: palette.purple600, // #9333EA（ページ地 4.87 / 白 5.38 / 薄青 4.53）
   warningLight: palette.yellow400,
   info: palette.blue500,         // #3B82F6
   infoLight: palette.blue400,

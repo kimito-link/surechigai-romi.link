@@ -485,7 +485,7 @@ const styles = StyleSheet.create({
 
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
-    minHeight: 40,
+    minHeight: 44,
     paddingHorizontal: 16,
     borderRadius: 20,
     borderWidth: 1,

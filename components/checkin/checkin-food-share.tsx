@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
   ghost: {
     alignItems: "center",
     justifyContent: "center",
-    minHeight: 40,
+    minHeight: 44,
     borderRadius: borderRadius.md,
     borderWidth: 1,
     borderColor: color.accentPrimary,

@@ -58,12 +58,23 @@ typography:
 
 layout:
   spacingBase: 8
+  spacingScale: [4, 8, 12, 16, 24, 32, 48, 64]
   touchTargetMin: 44
+  touchTargetMinSpacing: 8
   cardRadiusMax: 8
   circularControlsAllowed: true
   nestedCards: false
   decorativeFloatingCards: false
   firstScreen: "usable app surface, not a marketing landing page"
+  contentMaxWidth:
+    narrow: 720
+    standard: 980
+  breakpoints:
+    sm: 640
+    md: 768
+    lg: 1024
+    xl: 1280
+    2xl: 1536
 
 motion:
   motifs:
@@ -148,6 +159,89 @@ UI上では「現在地」を特に強調してよいです。これは、正確
 
 モバイルでは、文字がボタンやカードからはみ出さないことを最優先します。長い文言は改行し、必要なら文言自体を短くします。フォントサイズをviewport幅で乱暴に拡大縮小してはいけません。
 
+## Design System Contract
+
+主軸はこのファイルと `theme/tokens/` です。新しい並行デザインシステムは作りません。  
+プラットフォームの作法は Apple Human Interface Guidelines を優先します（iOS / Android / Web のアプリ）。  
+Material Design 3、Fluent 2、IBM Carbon、Atlassian Design System、Ant Design からは、既存規則と矛盾しない具体ルールだけを借ります。
+
+判断に迷ったら、見た目の形容詞ではなく、この節とトークンの数値で決めます。
+
+### Tokens
+
+色・余白・文字・角丸・タッチ・ブレークポイントは `theme/tokens/` の名前付き値を使います。  
+画面ごとに別のスケールを足しません。`ux-design-guidelines.md` と食い違うときは、このファイルとトークンを優先します。
+
+### Spacing Scale
+
+基準は `spacingBase: 8`（`theme/tokens/layout.ts` の `spacing.sm`）。  
+使う値は既存スケールだけです。
+
+| token | px | 使いどころ |
+| --- | --- | --- |
+| `xs` | 4 | 既存の半段階。アイコンと文字の隙間など、密度が要る所 |
+| `sm` | 8 | 基準。近い要素の gap、タッチ同士の最小間隔 |
+| `md` | 12 | 既存の半段階。枠のある操作の内側など |
+| `lg` | 16 | 画面左右の余白、カード内の標準 padding |
+| `xl` | 24 | 節と節の間 |
+| `2xl` | 32 | 大きな区切り |
+| `3xl` | 48 | 画面の上下の大きな余白 |
+| `4xl` | 64 | 特に広い区切り |
+
+4px を新しい基準にはしません。`xs` と `md` は既存の半段階として残します。  
+6 / 10 / 14 / 20 のようなスケール外の余白は、その画面を触るときに近いトークンへ寄せます。  
+Material 3 の padding / gap / margin の分け方だけ借ります。部品の内側は padding、並びの間は gap、親の外へ足すときだけ margin を使います。
+
+### Typography Scale
+
+文字サイズは `theme/tokens/typography.ts` と `layout.ts` の既存段だけを使います。
+
+| 役割 | px | token |
+| --- | --- | --- |
+| meta / 補助 | 12 | `typographyScale.meta` / `fontSize.xs` |
+| body / 本文 | 14 | `typographyScale.body` / `fontSize.sm` |
+| title / 見出し | 16 | `typographyScale.title` / `fontSize.base` |
+| 強調 | 18 | `typographyScale.lg` / `fontSize.lg` |
+| section | 20 | `typographyScale.section` / `fontSize.xl` |
+| 画面見出し | 24 | `typographyScale.screen` / `fontSize.2xl` |
+| hero | 30 | `typographyScale.hero` / `fontSize.3xl` |
+| maxHero | 36 | `typographyScale.maxHero` / `fontSize.4xl` |
+
+行の高さは `lineHeight.tight`（1.2）/ `normal`（1.5）/ `relaxed`（1.75）。  
+ウェイトは Regular 400 / Medium 500 / Semibold 600 / Bold 700。細いウェイトは使いません。  
+補助テキストの下限は 12px。タブラベル 11px だけ例外です。幅 480px 未満で「マイページ」が切れるときは、既存どおり 10px / 9px まで下げて文字を切りません。  
+本文の既定は 14px のままです。Apple の 17pt 本文や Material の 15 段スケールには乗り換えません。
+
+### Visual Hierarchy
+
+大事な情報ほど大きく、上または leading 側に置きます。階層はサイズ、ウェイト、位置で付け、色だけに頼りません。  
+1画面の主操作は1つにします。見出し、本文、補助の3段が読めれば足ります。
+
+### Grid And Responsive
+
+ブレークポイントは `theme/tokens/layout.ts` の `breakpoints` だけを使います。  
+本文の最大幅は `contentMaxWidth.narrow`（720）と `standard`（980）。  
+スマホは1列、広い幅では既存の地図＋リスト分割を使います。12列や 24 分割の新しいグリッドは入れません。  
+セーフエリア（時計、ホームインジケータ、システムナビ）を避けます。文字サイズを画面幅で比例拡大しません。
+
+### Touch And Contrast
+
+押せる領域の最小は 44×44（Apple HIG、既存 `touchTarget.minSize`）。見た目が小さくても、当たり判定は 44 を確保します。  
+隣り合うタッチの間隔は最小 8（既存 `touchTarget.minSpacing`）。  
+Material の 48dp には上げません。既存の 44 を守ります。  
+本文と小さい文字のコントラストは 4.5:1 以上。小さい警告文は `color.warning`（面・アイコン用）ではなく `color.warningText` を使います。小さい橙文字は `accentOrangeText`。
+
+### 画面を出したあとの不整合レビュー
+
+その画面について、次を見ます。
+
+- 余白が上のスケール以外になっていないか
+- 文字サイズが上の段以外、または 12px 未満になっていないか（タブの例外を除く）
+- 押せる領域が 44 未満になっていないか
+- 小さい文字のコントラストが 4.5:1 を割っていないか
+- 紺 `#00427B`、橙 `#DD6500`、kimito の明るい地が保たれているか
+- 場所がぼかされたり、座標が丸められていないか
+
 ## Map And Location UI
 
 正確な場所が価値の中心です。地図UIでは、可能な限り以下を見せます。
@@ -203,7 +297,8 @@ Appleの「探す」のように、場所が正確にわかることを優先し
 - **CTA**: 背景 `kimitoBlue` + 文字 `textOnAccent`（白）。X のログインボタンも本体 kimito.link と同じ紺（2026-11-13 に X の黒 `#0F1419` から変更）
 - **禁止**: `textWhite` を `#E2EDF7` / `#FFFFFF` / 白カード上に使用。本文に `opacity < 0.75` を使わない
 - **Web CTA**: `Link asChild` + `Pressable` だけに頼らず、[`KimitoLoginCta`](components/molecules/kimito-login-cta.tsx) のように `<a>` / `Link` へ背景色を直付け
-- **最小サイズ**: 補助テキスト 12px（タブラベル 11px のみ例外）
+- **最小サイズ**: 補助テキスト 12px（タブラベル 11px のみ例外。幅 480px 未満で切れるときは既存どおり 10px / 9px）
+- **警告の小さい文字**: `color.warning`（`#A855F7`）はページ地で 4.5:1 に届かない。文字には `color.warningText` を使う
 
 ## Anti-Slop（AIっぽい量産デザインを作らない）
 

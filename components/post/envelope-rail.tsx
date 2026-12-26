@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
   },
   date: {
     color: color.textMuted,
-    fontSize: 11,
+    fontSize: 12,
   },
   newBadge: {
     position: "absolute",
@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
   },
   newBadgeText: {
     color: color.textWhite,
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: "800",
   },
   moreCard: {

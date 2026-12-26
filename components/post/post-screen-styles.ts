@@ -23,7 +23,7 @@ export const styles = StyleSheet.create({
   },
   radarOverflowText: {
     color: "#FFFFFF",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
     textAlign: "right",
   },
@@ -285,7 +285,7 @@ export const styles = StyleSheet.create({
   },
   sisterBannerLabel: {
     color: color.textMuted,
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: "700",
     letterSpacing: 1,
     fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace",

@@ -78,7 +78,7 @@ function TrailExportRowWeb() {
         <Text style={[styles.menuItemText, { color: color.textPrimary }]}>
           足あとを地図ツール用に書き出す
         </Text>
-        <Text style={{ color: color.textMuted, fontSize: 11, marginTop: 2 }}>
+        <Text style={{ color: color.textMuted, fontSize: 12, marginTop: 2 }}>
           全期間・正確な場所が入ります。共有するときは気をつけてください
         </Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 }}>

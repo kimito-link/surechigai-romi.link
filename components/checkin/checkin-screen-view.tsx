@@ -645,7 +645,7 @@ const styles = StyleSheet.create({
   openSettingsBtn: {
     marginTop: 10,
     alignSelf: "center",
-    minHeight: 40,
+    minHeight: 44,
     paddingHorizontal: 16,
     borderRadius: 999,
     borderWidth: 1,

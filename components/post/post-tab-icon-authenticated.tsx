@@ -23,16 +23,16 @@ export function PostTabIconAuthenticated({ iconColor }: { iconColor: string }) {
             position: "absolute",
             top: -4,
             right: -8,
-            minWidth: 18,
-            height: 18,
-            borderRadius: 9,
+            minWidth: 22,
+            height: 22,
+            borderRadius: 11,
             backgroundColor: color.accentPrimary,
             alignItems: "center",
             justifyContent: "center",
             paddingHorizontal: 4,
           }}
         >
-          <Text style={{ color: color.textWhite, fontSize: 10, fontWeight: "800", lineHeight: 14 }}>
+          <Text style={{ color: color.textWhite, fontSize: 12, fontWeight: "800", lineHeight: 14 }}>
             {unreadCount > 99 ? "99+" : unreadCount}
           </Text>
         </View>

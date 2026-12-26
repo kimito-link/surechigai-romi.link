@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
   },
   menuItemSub: {
     color: color.textMuted,
-    fontSize: 11,
+    fontSize: 12,
     marginTop: 2,
   },
   backdrop: {

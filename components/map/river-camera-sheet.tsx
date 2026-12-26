@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
   },
   attribution: {
     color: color.textMuted,
-    fontSize: 10,
+    fontSize: 12,
   },
   note: {
     color: color.textMuted,

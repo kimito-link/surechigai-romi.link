@@ -349,7 +349,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: 4,
     bottom: 4,
-    fontSize: 10,
+    fontSize: 12,
     color: color.textSecondary,
     backgroundColor: "rgba(255,255,255,0.8)",
     paddingHorizontal: 4,

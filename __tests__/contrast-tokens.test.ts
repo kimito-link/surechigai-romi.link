@@ -27,4 +27,12 @@ describe("kimito light theme contrast", () => {
   it("kimitoOrange accent on kimitoBg meets AA for large text", () => {
     expect(meetsWcagAA(palette.kimitoOrange, palette.kimitoBg, true)).toBe(true);
   });
+
+  it("warning purple fails AA as small text on kimitoBg", () => {
+    expect(meetsWcagAA(palette.yellow500, palette.kimitoBg)).toBe(false);
+  });
+
+  it("purple600 warning text meets AA on kimitoBg", () => {
+    expect(meetsWcagAA(palette.purple600, palette.kimitoBg)).toBe(true);
+  });
 });
