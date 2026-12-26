@@ -1545,6 +1545,24 @@
       ]
     },
     {
+      "at": "2026-12-25T22:49:16.835Z",
+      "responsibility": "ヘッダー右上の更新やること(ベル＋赤印)。判定は shared/store-update、ストアを開くのは native-store-update を再利用",
+      "decision": "REUSE",
+      "canonicalSource": "lib/notifications/native-store-update.ts",
+      "scopePaths": [
+        "components/molecules/header-update-todo.tsx"
+      ]
+    },
+    {
+      "at": "2026-12-25T23:16:23.441Z",
+      "responsibility": "Web 版の更新やること（何も描かない）。ネイティブ版 header-update-todo.tsx と同じ名前で出す",
+      "decision": "REUSE",
+      "canonicalSource": "components/molecules/header-update-todo.tsx",
+      "scopePaths": [
+        "components/molecules/header-update-todo.web.tsx"
+      ]
+    },
+    {
       "at": "2026-12-26T02:19:29.781Z",
       "responsibility": "japan-block-map-cell-tones",
       "decision": "LOCAL",

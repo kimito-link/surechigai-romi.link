@@ -61,8 +61,6 @@ export function ScreenContainer({
   headerSlotHeight,
   ...props
 }: ScreenContainerProps) {
-  const segments = useSegments();
-  const inTabs = segments[0] === "(tabs)";
   const { width: windowWidth } = useWindowDimensions();
   const { user, isAuthReadyForUI } = useAuth();
   /*
@@ -70,10 +68,14 @@ export function ScreenContainer({
    *   細いヘッダー（約62px）なのに、太いヘッダー分（124px）の余白を取っていて、本文の上に空白の帯が出ていた。
    *   実際に描くヘッダーの高さだけ空ける（狭い画面でアカウントが2段目に出る分は含める）。
    */
+  const segments = useSegments();
+  const inTabs = segments[0] === "(tabs)";
+  // ★2026-12-26: Web のタブ外の画面も、アプリと同じ細いヘッダー（戻る＋画面名）を描く（下の subpageHeader）。
+  const webSubpageHeader = withChrome && !inTabs && nativeChrome && headerSlot == null;
   const headerChromeHeight =
     headerSlot != null && headerSlotHeight != null
       ? headerSlotHeight
-      : headerSlot == null && headerProps?.variant === "compact"
+      : headerSlot == null && (webSubpageHeader || headerProps?.variant === "compact")
         ? computeTabHeaderSpacerHeight({
             variant: "compact",
             windowWidth,
@@ -90,7 +92,8 @@ export function ScreenContainer({
   const showNativeChrome = Platform.OS !== "web" && !withChrome && !inTabs && nativeChrome;
   // ★2026-12-23: アプリのタブ外の画面にも既定で下のメニューを付ける（以前は Web だけだった）。
   const showFooterBar = (Platform.OS === "web" || nativeChrome) && (showFooter ?? !inTabs);
-  const embedHeader = withChrome && !inTabs;
+  // nativeChrome={false}（ログアウトのように画面側で AppHeader を描く画面）は Web でも枠のヘッダーを重ねない。
+  const embedHeader = withChrome && !inTabs && nativeChrome;
   /*
    * ★2026-12-24 ユーザー目線の点検: PC 幅のタブ外の画面は、ヘッダーだけ左のサイドナビ分（200px）ずれ、
    *   サイドナビ自体は無く、左に空白の帯＋スマホ用の下のメニューが横いっぱいに間延びしていた。
@@ -98,6 +101,19 @@ export function ScreenContainer({
    */
   const desktopSideNav = withChrome && embedHeader && !headerSlot && sideNavActive && showFooterBar;
   const subpageTitle = nativeTitle ?? headerProps?.title;
+  // ★2026-12-26 りんくさん「WEB 版もヘッダー・フッターなどコンポーネント化ができてない。アプリ版と同じにして」。
+  //   Web のタブ外の画面（都道府県・規約・プレミアムなど）は、画面ごとの headerProps のまま太いヘッダー
+  //   （アプリ名＋版＋看板コピー＋居場所ON）を描き、タブ画面（画面名だけの細いヘッダー）と高さも見出しも違っていた。
+  //   アプリのタブ外の画面と同じ1つの部品（細いヘッダー・戻る・画面名・メニュー）を Web でも使う。
+  const subpageHeader = (
+    <AppHeader
+      {...headerProps}
+      variant="compact"
+      showTagline={false}
+      title={subpageTitle}
+      leftElement={headerProps?.leftElement ?? <HeaderBackButton onPress={goBackOrHome} />}
+    />
+  );
 
   const content = (
     <SafeAreaView
@@ -118,15 +134,7 @@ export function ScreenContainer({
         style,
       ]}
     >
-      {showNativeChrome ? (
-        <AppHeader
-          variant="compact"
-          showTagline={false}
-          {...headerProps}
-          title={subpageTitle}
-          leftElement={headerProps?.leftElement ?? <HeaderBackButton onPress={goBackOrHome} />}
-        />
-      ) : null}
+      {showNativeChrome ? subpageHeader : null}
       <View className={cn("flex-1", className)} style={{ overflow: "hidden" }}>
         {children}
       </View>
@@ -153,7 +161,7 @@ export function ScreenContainer({
         style={{ overflow: "hidden" }}
         {...props}
       >
-        <AppHeader {...headerProps} />
+        {subpageHeader}
         <View style={{ flex: 1, marginLeft: WEB_SIDE_NAV_WIDTH }}>{content}</View>
         <WebSideNav />
         <WebAppFooter />
@@ -167,7 +175,7 @@ export function ScreenContainer({
       style={{ overflow: "hidden" }}
       {...props}
     >
-      {embedHeader ? headerSlot ?? <AppHeader {...headerProps} /> : null}
+      {embedHeader ? headerSlot ?? subpageHeader : null}
       {content}
       {showFooterBar ? <AppFixedTabBar /> : null}
     </View>

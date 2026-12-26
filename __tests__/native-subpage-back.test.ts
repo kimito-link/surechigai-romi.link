@@ -17,7 +17,17 @@ describe("ネイティブのタブ外画面の戻るボタン", () => {
     expect(src).toMatch(/Platform\.OS !== "web" && !withChrome && !inTabs && nativeChrome/);
     expect(src).toMatch(/nativeChrome = true/);
     expect(src).toContain("<HeaderBackButton onPress={goBackOrHome} />");
-    expect(src).toMatch(/showNativeChrome \? \(\s*<AppHeader/);
+    expect(src).toMatch(/showNativeChrome \? subpageHeader/);
+  });
+
+  it("Web のタブ外画面もアプリと同じ細いヘッダー（戻る＋画面名）を使う（画面ごとの太いヘッダーに戻さない。2026-12-26）", () => {
+    // ★りんくさん「WEB 版もヘッダー・フッターなどコンポーネント化ができてない。アプリ版と同じにして」
+    const src = read("components/organisms/screen-container.tsx");
+    expect(src).toMatch(/embedHeader \? headerSlot \?\? subpageHeader/);
+    expect(src).not.toMatch(/<AppHeader \{\.\.\.headerProps\} \/>/);
+    const header = src.slice(src.indexOf("const subpageHeader"), src.indexOf("const content"));
+    expect(header).toMatch(/variant="compact"/);
+    expect(header).toMatch(/showTagline=\{false\}/);
   });
 
   it("共通の枠を外すのは、画面側で AppHeader を描くログアウト画面だけ", () => {
@@ -40,11 +50,12 @@ describe("ネイティブのタブ外画面の戻るボタン", () => {
     expect(logout).toContain("<AppHeader />");
   });
 
-  it("規約などはアプリで自前の見出しを出さない（共通ヘッダーと二重にしない）。Web の戻るは履歴なしでもホームへ", () => {
+  it("規約などは Web・アプリとも自前の見出しを出さない（共通ヘッダーと二重にしない。2026-12-26 から Web も）", () => {
     const src = read("components/legal/legal-page.tsx");
     expect(src).toMatch(/nativeTitle=\{title\}/);
-    expect(src).toMatch(/Platform\.OS === "web" \? \(\s*<View style=\{styles\.header\}>/);
-    expect(src).toMatch(/onPress=\{goBackOrHome\}/);
+    expect(src).not.toMatch(/styles\.header\b/);
+    // 戻るは共通ヘッダー側（ScreenContainer の HeaderBackButton → goBackOrHome。履歴なしでもホームへ）
+    expect(read("components/organisms/screen-container.tsx")).toContain("<HeaderBackButton onPress={goBackOrHome} />");
   });
 
   it("戻るは履歴が無いときホームへ置き換える（navigateBack に1つにまとめる）", () => {

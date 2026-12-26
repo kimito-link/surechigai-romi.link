@@ -1,0 +1,44 @@
+{
+  "reviewedSha": "f605763375ec897749d26c6b6e712639150f3eeb",
+  "base": "931b72eec4d4de241fc2eff009f9ad55838978af",
+  "at": "2026-12-26T03:01:40+00:00",
+  "fixedBy": "claude",
+  "what": "Web のタブ外の画面（都道府県・規約・プレミアム・相手の軌跡 /u/ など）も、アプリと同じ共通ヘッダー（戻る＋画面名＋メニューの細いヘッダー）と下のメニュー（PC は左サイドナビ）にそろえる。/u/ の Web 専用ヘッダー PublicShareHeader を削除、規約の Web だけの戻る帯を削除、nativeChrome=false は Web でも枠ヘッダーを重ねない",
+  "why": "りんくさん 12-26 指示「WEB 版もヘッダー・フッターなどコンポーネント化ができてない。アプリ版と同じにして」",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    "__tests__/first-visitor-inspection-2026-12-24.test.ts",
+    "__tests__/native-auth-not-web-only.test.ts",
+    "__tests__/native-subpage-back.test.ts",
+    "app/u/[slug].tsx",
+    "components/legal/legal-page.tsx",
+    "components/organisms/public-share-header.tsx",
+    "components/organisms/screen-container.tsx"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 78h49m)"
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 52,
+      "log": "20261226-114149-review-codex.log",
+      "fenced": false,
+      "status": "unavailable",
+      "reason": "rc=1 arted\"} {\"type\":\"error\",\"message\":\"Your workspace is out of credits. Add credits to continue.\"} {\"type\":\"turn.failed\",\"error\":{\"message\":\"Your workspace is out of credits. Add credits to continue.\"}}"
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1187,
+      "log": "20261226-114149-review-grok.log",
+      "fenced": true,
+      "status": "ran",
+      "findings": []
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

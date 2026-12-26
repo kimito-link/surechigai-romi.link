@@ -16,6 +16,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useLoginGuide } from "@/hooks/use-login-guide";
 import { LazyGlobalMenu } from "@/lib/lazy-heavy-components";
 import { HeaderCheckinButton } from "@/components/molecules/header-checkin-button";
+import { HeaderUpdateTodo, useHasPendingStoreUpdate } from "@/components/molecules/header-update-todo";
 import { HeaderUserButton } from "@/components/organisms/header-user-button";
 import { HeaderKimitoDashboardLink } from "@/components/organisms/header-kimito-dashboard-link";
 import { BrandTagline } from "@/components/molecules/brand-tagline";
@@ -94,8 +95,13 @@ export function AppHeader({
   const { width: windowWidth } = useWindowDimensions();
   const accountMaxWidth = windowWidth < 400 ? 168 : windowWidth < 520 ? 220 : 260;
   const isNarrow = windowWidth < 480;
+  // 480px 未満（402〜414px の iPhone・Pixel を含む）では「kimito.link マイページ」＋ベル＋メニューで題名が押し出される。
+  // 更新の「やること」があるあいだだけ、マイページの札をゆずる（更新すれば戻る）。
+  const hasPendingUpdate = useHasPendingStoreUpdate();
+  const yieldDashboardToTodo = hasPendingUpdate && isNarrow;
   const isCompactAccount = windowWidth < 520;
-  const isLoginGlyphOnly = windowWidth < 360;
+  // 更新の「やること」があるあいだは、ベルのぶん 400px 未満でもログインを記号だけにする
+  const isLoginGlyphOnly = windowWidth < 360 || (hasPendingUpdate && windowWidth < 400);
   const webChromeStyle = useWebHeaderStyle();
 
 
@@ -192,6 +198,7 @@ export function AppHeader({
               ) : (
                 <HeaderUserButton />
               )}
+              <HeaderUpdateTodo compact={windowWidth < 480} />
               {menuButton}
             </View>
           </View>
@@ -309,7 +316,10 @@ export function AppHeader({
 
             {/* 本家 kimito.link のマイページ（共通アカウントの拠点）への導線。ログイン中だけ描く。
                 判定は金型 components/auth/kimito-dashboard-link.tsx、配線は header-kimito-dashboard-link.tsx。 */}
-            <HeaderKimitoDashboardLink />
+            {!yieldDashboardToTodo ? <HeaderKimitoDashboardLink /> : null}
+
+            {/* ストアに新しい版があるとき（iOS / Android）だけ、赤い印つきの「やること」 */}
+            <HeaderUpdateTodo compact={windowWidth < 480} />
 
             {showMenu && (
               <Pressable
