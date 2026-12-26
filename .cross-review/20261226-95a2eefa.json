@@ -1,0 +1,65 @@
+{
+  "reviewedSha": "95a2eefab30361622ed832699bb492764110b7d8",
+  "base": "f7bc404a53bbb541f27fab1b2af080aa33d06ec3",
+  "at": "2026-12-26T22:47:11+00:00",
+  "fixedBy": "grok",
+  "what": "既存の DESIGN.md と theme/tokens を主軸のまま、足りない設計規則を追記し、主要画面の補助文字 12px 未満・タッチ 44 未満・警告の小さい文字のコントラストだけを寄せる",
+  "why": "りんくさん依頼。UI を作るときに曖昧な形容詞ではなく、既存規則と矛盾しない公式デザインシステムの具体ルールを渡す",
+  "focus": "余白スケールの混在、ブランド色、タッチ 44、コントラスト 4.5:1、場所の丸め、OGP、Clerk、PR #316/#320 のファイル",
+  "files": [
+    "DESIGN.md",
+    "ux-design-guidelines.md",
+    "theme/tokens/layout.ts",
+    "theme/tokens/typography.ts",
+    "theme/tokens/semantic.ts",
+    "__tests__/design-tokens-contract.test.ts",
+    "__tests__/contrast-tokens.test.ts",
+    "components/checkin/checkin-authenticated-screen.tsx",
+    "components/post/oshi-search-entry.tsx",
+    "components/nearby/nearby-presence-screen.tsx"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境では neon / Antigravity を起動していない"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "追加利用枠の上限で Claude / Codex 系モデルを起動できなかった"
+    },
+    {
+      "name": "grok",
+      "model": "grok-4.6",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "__tests__/design-tokens-contract.test.ts",
+          "reason": "契約テストがトークン値だけを見て、チェックインの警告文や探すボタンを color.warning / minHeight 40 に戻しても落ちない",
+          "handled": "直した: チェックインの accuracyHint / pausedText と、探すボタン・みんなのチップの minHeight 44 をソースで固定した。warning と warningText の役割もコントラスト試験に足した"
+        },
+        {
+          "severity": "低",
+          "file": "DESIGN.md",
+          "reason": "YAML の typography.scale に、本文テーブルにある強調 18 と画面見出し 24 が無い",
+          "handled": "直した: YAML に lg: 18 と screen: 24 を足し、契約テストでも lg=18 を見る"
+        },
+        {
+          "severity": "低",
+          "file": "components/post/post-tab-icon-authenticated.tsx",
+          "reason": "未読バッジを 12px / 高さ 22 にしたので、Android の includeFontPadding で 99+ が欠ける余地がある",
+          "handled": "見送り: ログイン後の未読バッジは今回のゲスト実地では出せず、欠けは見ていない。推測で includeFontPadding は触らない"
+        },
+        {
+          "severity": "低",
+          "file": "components/checkin/checkin-nearby-ride.tsx",
+          "reason": "28px 円の WC を 11px から 12px にしたので、円から食み出る余地がある",
+          "handled": "見送り: ログイン後の近くの設備行は今回出せず、欠けは見ていない。11px に戻すと補助文字の下限とまた外れる"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する"
+}
