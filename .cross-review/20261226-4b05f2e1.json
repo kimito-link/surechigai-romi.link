@@ -7,6 +7,7 @@
   "why": "cancelled で何も出ず行き止まりだった（X アプリの横取り。姉妹 #720/#268/#507）",
   "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
   "files": [
+    ".cross-review/20261226-4b05f2e1.json",
     ".decision-receipts.json",
     "__tests__/kimito-native-auth.test.ts",
     "__tests__/login-offers-apple.test.ts",
