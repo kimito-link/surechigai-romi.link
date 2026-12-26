@@ -174,5 +174,5 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     zIndex: 6,
   },
-  chipText: { color: color.textWhite, fontSize: 11, fontWeight: "800" },
+  chipText: { color: color.textWhite, fontSize: 12, fontWeight: "800" },
 });

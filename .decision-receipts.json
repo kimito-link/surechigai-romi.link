@@ -1604,6 +1604,15 @@
       "scopePaths": [
         "__tests__/listed-handle-cache.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-26T22:07:18.451Z",
+      "responsibility": "design-tokens-contract-test",
+      "decision": "REUSE",
+      "canonicalSource": "theme/tokens/layout.ts",
+      "scopePaths": [
+        "__tests__/design-tokens-contract.test.ts"
+      ]
     }
   ]
 }

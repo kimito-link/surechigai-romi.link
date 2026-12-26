@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { contrastRatio, meetsWcagAA } from "@/lib/contrast/wcag-ratio";
+import { color } from "@/theme/tokens/semantic";
 import { palette } from "@/theme/tokens/palette";
 
 describe("kimito light theme contrast", () => {
@@ -26,5 +27,20 @@ describe("kimito light theme contrast", () => {
 
   it("kimitoOrange accent on kimitoBg meets AA for large text", () => {
     expect(meetsWcagAA(palette.kimitoOrange, palette.kimitoBg, true)).toBe(true);
+  });
+
+  it("warning purple fails AA as small text on kimitoBg", () => {
+    expect(meetsWcagAA(palette.yellow500, palette.kimitoBg)).toBe(false);
+  });
+
+  it("purple600 warning text meets AA on kimitoBg", () => {
+    expect(meetsWcagAA(palette.purple600, palette.kimitoBg)).toBe(true);
+  });
+
+  it("warning is for surfaces and warningText is for small copy", () => {
+    expect(color.warning).toBe(palette.yellow500);
+    expect(color.warningText).toBe(palette.purple600);
+    expect(meetsWcagAA(color.warning, palette.kimitoBg)).toBe(false);
+    expect(meetsWcagAA(color.warningText, palette.kimitoBg)).toBe(true);
   });
 });

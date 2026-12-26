@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
   },
   interactiveHint: {
     color: color.textMuted,
-    fontSize: 11,
+    fontSize: 12,
     textAlign: "center",
     lineHeight: 16,
   },

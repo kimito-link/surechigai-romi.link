@@ -1,0 +1,127 @@
+{
+  "reviewedSha": "eaee57a1fd9c1bf32b4145974973fdf31d9247d2",
+  "base": "f7bc404a53bbb541f27fab1b2af080aa33d06ec3",
+  "at": "2026-12-26T22:52:00+00:00",
+  "fixedBy": "grok",
+  "what": "既存の DESIGN.md と theme/tokens を主軸のまま、足りない設計規則を追記し、主要画面の補助文字 12px 未満・タッチ 44 未満・警告の小さい文字のコントラストだけを寄せる",
+  "why": "りんくさん依頼。UI を作るときに曖昧な形容詞ではなく、既存規則と矛盾しない公式デザインシステムの具体ルールを渡す",
+  "focus": "余白スケールの混在、ブランド色、タッチ 44、コントラスト 4.5:1、場所の丸め、OGP、Clerk、PR #316/#320 のファイル",
+  "files": [
+    ".decision-receipts.json",
+    "__tests__/contrast-tokens.test.ts",
+    "__tests__/design-tokens-contract.test.ts",
+    "components/atoms/badge.tsx",
+    "components/atoms/text.tsx",
+    "components/checkin/checkin-authenticated-screen.tsx",
+    "components/checkin/checkin-food-share.tsx",
+    "components/checkin/checkin-nearby-ride.tsx",
+    "components/checkin/checkin-preview-card.tsx",
+    "components/checkin/checkin-road-share.tsx",
+    "components/checkin/checkin-screen-view.tsx",
+    "components/checkin/nearby-more-search.tsx",
+    "components/map/footprint-sheet.tsx",
+    "components/map/place-note-modal.tsx",
+    "components/map/river-camera-pins.tsx",
+    "components/map/river-camera-sheet.tsx",
+    "components/map/road-report-card.tsx",
+    "components/map/road-report-pins.tsx",
+    "components/mypage/data-export-row.tsx",
+    "components/mypage/delete-account-control.tsx",
+    "components/mypage/mypage-screen-styles.ts",
+    "components/mypage/trail-export-row.tsx",
+    "components/nearby/nearby-presence-map.tsx",
+    "components/nearby/nearby-presence-screen.tsx",
+    "components/organisms/offline-banner.tsx",
+    "components/post/envelope-card.tsx",
+    "components/post/envelope-rail.tsx",
+    "components/post/oshi-search-entry.tsx",
+    "components/post/post-screen-styles.ts",
+    "components/post/post-tab-icon-authenticated.tsx",
+    "theme/tokens/layout.ts",
+    "theme/tokens/semantic.ts",
+    "theme/tokens/typography.ts"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境では neon / Antigravity を起動していない"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "追加利用枠の上限で Codex 系モデルを起動できなかった"
+    },
+    {
+      "name": "composer",
+      "model": "composer-2.5",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "components/atoms/badge.tsx",
+          "line": 27,
+          "reason": "warningText を足した一方、共有 Badge の warning 本文は color.warning のまま",
+          "handled": "直した: Badge の warning 本文を color.warningText にした。面と枠は color.warning のまま"
+        },
+        {
+          "severity": "中",
+          "file": "components/atoms/text.tsx",
+          "line": 52,
+          "reason": "Text の warning 色が color.warning のまま",
+          "handled": "直した: Text の warning 色を color.warningText にした"
+        },
+        {
+          "severity": "低",
+          "file": "theme/tokens/typography.ts",
+          "line": 13,
+          "reason": "xl と section が両方 20",
+          "handled": "見送り: 既存の xl=20 を残し、DESIGN.md の役割名 section を同じ値の別名として足しただけ"
+        },
+        {
+          "severity": "低",
+          "file": "__tests__/design-tokens-contract.test.ts",
+          "line": 1,
+          "reason": "ソース固定がチェックイン・探す・近くチップだけ",
+          "handled": "見送り: 触った主要3点を固定すれば契約の戻しは検知できる。全ファイルのソース固定はこの PR の範囲を超える"
+        },
+        {
+          "severity": "低",
+          "file": "components/post/post-tab-icon-authenticated.tsx",
+          "line": 35,
+          "reason": "未読バッジ 12px で 99+ が欠ける余地",
+          "handled": "見送り: ログイン後の未読バッジは今回出せず、欠けは見ていない。推測で includeFontPadding は触らない"
+        },
+        {
+          "severity": "低",
+          "file": "components/checkin/checkin-nearby-ride.tsx",
+          "line": 274,
+          "reason": "28px 円の WC を 12px にしたので食み出る余地",
+          "handled": "見送り: ログイン後の設備行は今回出せず、欠けは見ていない。11px に戻すと補助文字の下限とまた外れる"
+        },
+        {
+          "severity": "低",
+          "file": "components/post/envelope-rail.tsx",
+          "line": 163,
+          "reason": "NEW バッジを 12px にしたので詰まる余地",
+          "handled": "見送り: ログイン後の封筒は今回出せず、詰まりは見ていない"
+        },
+        {
+          "severity": "低",
+          "file": "components/checkin/checkin-authenticated-screen.tsx",
+          "line": 1332,
+          "reason": "pausedText が fontSize 13 のまま",
+          "handled": "見送り: 既存の 13 は今回の対象外。12 か 14 にすると行の高さと情報の見え方が変わる"
+        },
+        {
+          "severity": "低",
+          "file": "components/checkin/nearby-more-search.tsx",
+          "line": 72,
+          "reason": "gap 6 と padding 14 がスケール外のまま",
+          "handled": "見送り: 今回はタッチ 44 と 12px 未満だけを寄せ、余白の作り直しはしない"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する"
+}
