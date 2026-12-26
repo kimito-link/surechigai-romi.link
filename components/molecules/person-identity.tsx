@@ -40,6 +40,8 @@ export type PersonIdentityProps = {
   avatarFrameStyle?: StyleProp<ViewStyle>;
   /** 名前の行の右に足すもの（「未開封」など） */
   nameAccessory?: React.ReactNode;
+  /** 押したときに、行き先へ進む前に呼ぶ（さがす画面で「最近見た人」に覚えるなど） */
+  onOpen?: () => void;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -57,6 +59,7 @@ export function PersonIdentity({
   layout = "row",
   avatarFrameStyle,
   nameAccessory,
+  onOpen,
   style,
 }: PersonIdentityProps) {
   const handle = unavailable ? null : normalizeTwitterUsername(rawHandle);
@@ -120,6 +123,7 @@ export function PersonIdentity({
   }
 
   const onPress = () => {
+    onOpen?.();
     if (target.kind === "kimito") void openExternalUrl(target.href);
     else navigate.toPublicTrail(target.slug);
   };

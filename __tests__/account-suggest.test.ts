@@ -125,8 +125,17 @@ describe("suggestAccounts / merge", () => {
     expect(result.candidates.length).toBeLessThanOrEqual(ACCOUNT_SUGGEST_LIMIT);
   });
 
-  it("キャッシュだけで上限件数に達したら Clerk 検索を呼ばない", async () => {
-    const searchKimito = vi.fn(async () => []);
+  it("キャッシュだけで上限件数に達しても kimito.link 登録者を読み、同じ @ID のフォロワー数を補う", async () => {
+    const searchKimito = vi.fn(async () => [
+      {
+        id: "k",
+        name: "人1",
+        username: "PA_USER_1",
+        profileImage: "",
+        followersCount: 88,
+        source: "kimito" as const,
+      },
+    ]);
     const fullCache = Array.from({ length: ACCOUNT_SUGGEST_LIMIT }, (_, i) => ({
       id: String(i + 1),
       name: `人${i + 1}`,
@@ -142,7 +151,8 @@ describe("suggestAccounts / merge", () => {
     });
     expect(result.status).toBe("ok");
     expect(result.candidates).toHaveLength(ACCOUNT_SUGGEST_LIMIT);
-    expect(searchKimito).not.toHaveBeenCalled();
+    expect(searchKimito).toHaveBeenCalledTimes(1);
+    expect(result.candidates[0].followersCount).toBe(88);
   });
 
   it("2文字未満は invalid", async () => {

@@ -10,6 +10,7 @@ import { isKimitoPagePublic } from "./kimito-public-page.js";
 import { readKimitoFollowers } from "../lib/kimito-followers.js";
 import { normalizeTwitterAvatarUrl } from "../lib/profile-image.js";
 import { kimitoProfileHref, normalizeXUsername } from "../lib/x/person-link.js";
+import { isXProvider } from "../lib/resolve-x-username.js";
 
 type ExternalAccountLite = {
   provider?: string;
@@ -50,7 +51,6 @@ export type KimitoSuggestProfile = {
   kimitoProfileUrl: string | null;
 };
 
-const X_PROVIDERS = new Set(["oauth_x", "x", "oauth_twitter"]);
 export const KIMITO_SUGGEST_LIMIT = 8;
 
 let clerkClient: ReturnType<typeof createClerkClient> | null = null;
@@ -93,7 +93,7 @@ export function toPublicSuggestProfile(
 ): KimitoSuggestProfile | null {
   const key = handle.toLowerCase();
   const x = (cu.externalAccounts ?? []).find((a) => {
-    if (!a.provider || !X_PROVIDERS.has(a.provider)) return false;
+    if (!isXProvider(a.provider)) return false;
     const status = a.verification?.status;
     if (status && status !== "verified") return false;
     return a.username?.replace(/^@/, "").toLowerCase() === key;
@@ -127,7 +127,7 @@ export function listPublicSuggestProfiles(
   const out: KimitoSuggestProfile[] = [];
   const seen = new Set<string>();
   for (const a of cu.externalAccounts ?? []) {
-    if (!a.provider || !X_PROVIDERS.has(a.provider) || !a.username) continue;
+    if (!isXProvider(a.provider) || !a.username) continue;
     const handle = a.username.replace(/^@/, "");
     const key = handle.toLowerCase();
     if (seen.has(key)) continue;

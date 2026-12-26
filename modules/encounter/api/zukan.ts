@@ -46,6 +46,11 @@ function allowSuggestKimito(ip: string, now = Date.now()): boolean {
     for (const [k, v] of suggestKimitoHits) {
       if (now >= v.resetAt) suggestKimitoHits.delete(k);
     }
+    // 期限切れを消しても上限を超えたままなら、期限が近いものから消して Map が増え続けないようにする
+    if (suggestKimitoHits.size >= 500) {
+      const oldest = [...suggestKimitoHits.entries()].sort((a, b) => a[1].resetAt - b[1].resetAt);
+      for (const [k] of oldest.slice(0, suggestKimitoHits.size - 499)) suggestKimitoHits.delete(k);
+    }
   }
   const key = ip || "unknown";
   const hit = suggestKimitoHits.get(key);
@@ -341,8 +346,10 @@ export const zukanRouter = router({
     .query(async ({ ctx, input }) => {
       const db = await getDb();
       const ip = getClientIp(ctx.req);
+      const viewerUserId = ctx.user && ctx.user.id > 0 ? ctx.user.id : undefined;
       const result = await suggestAccountCandidates(db, input.query, {
         allowKimitoRemote: () => allowSuggestKimito(ip),
+        viewerUserId,
       });
       return { candidates: result.candidates };
     }),

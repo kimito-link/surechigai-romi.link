@@ -32,6 +32,8 @@ const expensivePathRules: RateLimitRule[] = [
   { pattern: /^zukan\.creatorsByPrefecture$/, windowMs: 5_000, max: 3 },
   { pattern: /^ogp\.getTrailBySlug$/, windowMs: 5_000, max: 5 },
   { pattern: /^ogp\.getShareBySlug$/, windowMs: 5_000, max: 5 },
+  // 打っている途中の候補。入力が止まってから呼ぶので、普通に打つ人が届かない回数にし、連打だけを抑える
+  { pattern: /^zukan\.suggestAccounts$/, windowMs: 60_000, max: 120 },
 ];
 
 const rateLimitByKey = new Map<string, RateLimitEntry>();

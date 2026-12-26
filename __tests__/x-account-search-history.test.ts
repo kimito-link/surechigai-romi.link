@@ -74,6 +74,18 @@ describe("x-account-search-history", () => {
     expect(alice.profileImage).toBe("https://pbs.twimg.com/profile_images/1/a_400x400.jpg");
   });
 
+  it("覚えた足あとの shareSlug は、読み出した最近見た人には残さない", async () => {
+    await rememberRecentPerson({
+      id: "1",
+      name: "A",
+      username: "alice",
+      profileImage: "",
+      shareSlug: "abc123",
+    });
+    const [alice] = await loadRecentPeople();
+    expect(alice.shareSlug).toBeNull();
+  });
+
   it("最近の検索を先頭に重ね、消すと空になる", async () => {
     await rememberRecentQuery("pa");
     await rememberRecentQuery("konta");

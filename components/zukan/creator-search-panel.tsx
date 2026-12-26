@@ -132,7 +132,11 @@ export function CreatorSearchPanel({ viewerCategories, compact = false }: Props)
   // 人を押すと足あと（地図と一覧）が開くことを一言で伝える。聖地巡礼の入口（2026-12-10 会議）
   const hint = creators.length > 0 ? "押すと、その人の足あとを地図でたどれます" : null;
 
-  const openPerson = useCallback(async (person: AccountPick, alsoQuery?: string) => {
+  const openPerson = useCallback(async (
+    person: AccountPick,
+    alsoQuery?: string,
+    options?: { useStoredShareSlug?: boolean },
+  ) => {
     const people = await rememberRecentPerson({
       id: person.id,
       name: person.name,
@@ -149,7 +153,9 @@ export function CreatorSearchPanel({ viewerCategories, compact = false }: Props)
       setRecentQueries(await rememberRecentQuery(text));
     }
 
-    if (person.shareSlug) {
+    // 最近見た人は、端末に覚えた shareSlug を使わない。覚えたあとに足あとを公開から変えた人の
+    // 古い行き先を開かないよう、kimito.link のプロフィールへ進む。
+    if (person.shareSlug && options?.useStoredShareSlug !== false) {
       navigate.toPublicTrail(person.shareSlug);
       return;
     }
@@ -171,24 +177,31 @@ export function CreatorSearchPanel({ viewerCategories, compact = false }: Props)
     setRecentQueries([]);
   }, []);
 
-  const onCreatorPress = useCallback(
-    async (slug: string, creator: (typeof creators)[number]) => {
-      if (creator.twitterHandle) {
-        await rememberRecentPerson({
-          id: String(creator.userId),
-          name: creator.displayName,
-          username: creator.twitterHandle,
-          profileImage: creator.profileImage ?? "",
-          followersCount: creator.followersCount ?? undefined,
-          shareSlug: slug,
-          kimitoProfileUrl: creator.kimitoProfileUrl,
-        });
-        setRecentPeople(await loadRecentPeople());
-        if (text.trim()) setRecentQueries(await rememberRecentQuery(text));
-      }
-      navigate.toPublicTrail(slug);
+  // 「足あとを見る」でも、アイコン・名前・@ID でも、押した人を「最近見た人」に覚える
+  const rememberCreator = useCallback(
+    async (creator: (typeof creators)[number]) => {
+      if (!creator.twitterHandle) return;
+      await rememberRecentPerson({
+        id: String(creator.userId),
+        name: creator.displayName,
+        username: creator.twitterHandle,
+        profileImage: creator.profileImage ?? "",
+        followersCount: creator.followersCount ?? undefined,
+        shareSlug: creator.shareSlug,
+        kimitoProfileUrl: creator.kimitoProfileUrl,
+      });
+      setRecentPeople(await loadRecentPeople());
+      if (text.trim()) setRecentQueries(await rememberRecentQuery(text));
     },
     [text],
+  );
+
+  const onCreatorPress = useCallback(
+    async (slug: string, creator: (typeof creators)[number]) => {
+      await rememberCreator(creator);
+      navigate.toPublicTrail(slug);
+    },
+    [rememberCreator],
   );
 
   return (
@@ -280,7 +293,7 @@ export function CreatorSearchPanel({ viewerCategories, compact = false }: Props)
               {recentPeople.map((p) => (
                 <Pressable
                   key={p.username.toLowerCase()}
-                  onPress={() => void openPerson(p)}
+                  onPress={() => void openPerson(p, undefined, { useStoredShareSlug: false })}
                   style={styles.personChip}
                   accessibilityRole="button"
                   accessibilityLabel={`${p.name} @${p.username} ${followersText(p.followersCount)}`}
@@ -398,6 +411,7 @@ export function CreatorSearchPanel({ viewerCategories, compact = false }: Props)
               key={c.userId}
               creator={c}
               onPress={(slug) => void onCreatorPress(slug, c)}
+              onPersonPress={() => void rememberCreator(c)}
               viewerCategories={viewerCategories}
               stayedText={
                 c.matchedPlace
