@@ -194,4 +194,27 @@ describe("ログイン画面", () => {
     expect(comp).toContain("デモアカウントでログイン");
     expect(comp).toContain("secureTextEntry");
   });
+
+  it("審査用 ID 欄は ASCII/latin キーボード向き（日本語かな入力にしない）", () => {
+    const comp = read("components/auth/review-demo-login.tsx");
+    expect(comp).toMatch(/keyboardType=\{Platform\.OS === "ios" \? "ascii-capable" : "email-address"\}/);
+    expect(comp).toContain('autoCapitalize="none"');
+    expect(comp).toContain("autoCorrect={false}");
+    expect(comp).toContain("spellCheck={false}");
+  });
+});
+
+describe("1.0.5 点検の残り直し", () => {
+  it("ログアウト成功文言はログイン手段を名指ししない", () => {
+    const src = read("app/logout.tsx");
+    expect(src).not.toContain("X アカウントとの接続を安全に終了しました");
+    expect(src).toContain("アカウントとの接続を安全に終了しました");
+  });
+
+  it("ゲスト固定ログイン CTA はタブバーの上に置く（ナビに食い込ませない）", () => {
+    const src = read("components/organisms/one-tap-guest-shell.tsx");
+    expect(src).toContain("tabInset - tabBar.scrollExtra");
+    expect(src).toContain("bottom: tabBarOnlyHeight");
+    expect(src).not.toContain("footerBottomInset");
+  });
 });
