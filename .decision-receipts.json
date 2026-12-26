@@ -1543,6 +1543,17 @@
         "components/molecules/map-tile.tsx",
         "__tests__/map-tile-retry.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-26T02:19:29.781Z",
+      "responsibility": "japan-block-map-cell-tones",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "components/organisms/japan-block-map-tones.ts",
+        "components/organisms/japan-block-map.tsx",
+        "components/zukan/zukan-authenticated-screen.tsx"
+      ]
     }
   ]
 }

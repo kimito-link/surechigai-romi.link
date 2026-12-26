@@ -9,6 +9,11 @@
 export const CREATOR_SEARCH_MAX_QUERY = 40;
 /** 1回に返す人数 */
 export const CREATOR_SEARCH_LIMIT = 30;
+/**
+ * 検索語が DB だけで当たらなかった人のうち、プロフィール（X の @ID・表示名）を引いて照らし合わせる最大人数。
+ * Clerk で入った人は @ID が users に無いため（2026-12-26）。外部 API を叩きうるので上限を置く。
+ */
+export const CREATOR_SEARCH_PROFILE_FALLBACK_LIMIT = 200;
 const DAY_MS = 24 * 60 * 60 * 1000;
 /**
  * 検索語が空のときに出す「最近の足あと」の範囲（日数）。前から順に試し、誰かいた範囲で止める。

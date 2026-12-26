@@ -20,6 +20,7 @@ import {
 import { isCategoryId, parseCategories, type CategoryId } from "../core/category.js";
 import {
   CREATOR_SEARCH_LIMIT,
+  CREATOR_SEARCH_PROFILE_FALLBACK_LIMIT,
   escapeLikePattern,
   normalizeCreatorSearchQuery,
   textMatchesQuery,
@@ -181,13 +182,8 @@ export async function searchPublicCreators(
     if (!prev.matchedPlace && matchedPlace) prev.matchedPlace = matchedPlace;
   }
 
-  let candidateIds = [...byUser.keys()];
-  if (q) {
-    candidateIds = candidateIds.filter(
-      (id) => profileMatchedIds?.has(id) || byUser.get(id)?.matchedPlace,
-    );
-  }
-  if (candidateIds.length === 0) return [];
+  const allIds = [...byUser.keys()];
+  if (allIds.length === 0) return [];
 
   const userRows = await db
     .select({
@@ -199,20 +195,51 @@ export async function searchPublicCreators(
       categories: users.categories,
     })
     .from(users)
-    .where(inArray(users.id, candidateIds));
+    .where(inArray(users.id, allIds));
 
   const settingsRows = await db
     .select({ userId: userSettings.userId, trailVisibility: userSettings.trailVisibility })
     .from(userSettings)
-    .where(inArray(userSettings.userId, candidateIds));
+    .where(inArray(userSettings.userId, allIds));
   const visibilityByUserId = new Map(
     settingsRows.map((row) => [row.userId, parseTrailVisibility(row.trailVisibility)]),
   );
 
-  // 新しい順に並べてから上限で切る（プロフィール解決は外部 API を叩きうるので人数を絞ってから）
-  const listed = userRows
+  // 一覧に出してよい人（都道府県一覧と同じ条件）を新しい順に
+  const listable = userRows
     .filter((u) => !u.isSuspended)
     .filter((u) => isListedInPrefectureDirectory(visibilityByUserId.get(u.id) ?? "public"))
+    .sort(
+      (a, b) =>
+        (byUser.get(b.id)?.lastStayedAt.getTime() ?? 0) -
+        (byUser.get(a.id)?.lastStayedAt.getTime() ?? 0),
+    );
+  if (listable.length === 0) return [];
+
+  // 検索語があるとき: DB だけで当たった人（表示名・地名・X キャッシュ）と、まだ当たっていない人に分ける。
+  // ★Clerk で入った人（openId が clerk:…）は X の @ID が DB の users と結び付いていないため、
+  //   DB だけでは @ID で当たらない（2026-12-26 「ruseak」で検索して 0 人、新潟県の一覧には出ていた）。
+  //   当たっていない人は、県の一覧と同じプロフィール解決で @ID・表示名を引いてから照らし合わせる。
+  const directHit = (id: number) => !q || profileMatchedIds?.has(id) || !!byUser.get(id)?.matchedPlace;
+  const direct = listable.filter((u) => directHit(u.id));
+  const fallback = q
+    ? listable.filter((u) => !directHit(u.id)).slice(0, CREATOR_SEARCH_PROFILE_FALLBACK_LIMIT)
+    : [];
+
+  // プロフィール解決は外部 API を叩きうるので人数を絞ってから
+  const toResolve = [...direct.slice(0, CREATOR_SEARCH_LIMIT), ...fallback];
+  if (toResolve.length === 0) return [];
+  const profileByUserId = await resolvePrefectureCreatorProfiles(db, toResolve);
+
+  const listed = toResolve
+    .filter((u) => {
+      if (directHit(u.id)) return true;
+      const profile = toPrefectureCreatorListProfile(u, profileByUserId.get(u.id) ?? null);
+      return (
+        textMatchesQuery(profile.twitterHandle, q as string) ||
+        textMatchesQuery(profile.displayName, q as string)
+      );
+    })
     .sort(
       (a, b) =>
         (byUser.get(b.id)?.lastStayedAt.getTime() ?? 0) -
@@ -226,8 +253,6 @@ export async function searchPublicCreators(
       user.shareSlug = await getOrCreateUserShareSlug(db, user.id);
     }
   }
-
-  const profileByUserId = await resolvePrefectureCreatorProfiles(db, listed);
 
   const items: CreatorSearchRow[] = [];
   for (const user of listed) {

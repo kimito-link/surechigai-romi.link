@@ -113,6 +113,13 @@ function ZukanGuestLiveInner({ availableWidth, stacked = false }: ZukanGuestLive
     staleTime: 60_000,
   });
 
+  // これまでに誰かが来た県も薄く塗る（県のページに人がいるのに図が白い、を無くす。2026-12-26）
+  const { data: visitedData } = trpc.zukan.visitedPrefectures.useQuery(undefined, {
+    retry: 1,
+    staleTime: 5 * 60_000,
+  });
+  const visitedByAnyonePrefSet = new Set((visitedData?.prefectures ?? []).map((row) => row.prefecture));
+
   const prefectures = data?.prefectures ?? [];
   const totalPeople = data?.totalPeople ?? 0;
   const activePrefSet = new Set(prefectures.map((row) => row.prefecture));
@@ -158,6 +165,7 @@ function ZukanGuestLiveInner({ availableWidth, stacked = false }: ZukanGuestLive
           visitedPrefSet={EMPTY_SET}
           encounteredPrefSet={EMPTY_SET}
           activePrefSet={activePrefSet}
+          visitedByAnyonePrefSet={visitedByAnyonePrefSet}
           encounterCountMap={activeCountMap}
           onPressPrefecture={(pref) => navigate.toZukanPrefecture(pref)}
           availableWidth={availableWidth}

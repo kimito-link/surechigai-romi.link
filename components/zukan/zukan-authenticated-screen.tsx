@@ -20,6 +20,7 @@ import { trpc } from "@/lib/trpc";
 import { color, palette, contentMaxWidth } from "@/theme/tokens";
 import { fitCenterZoom, type TrailPoint } from "@/lib/map/tile-geo";
 import { LazyJapanBlockMap, LazyPrecisionTileMap } from "@/lib/lazy-heavy-components";
+import { PREF_CELL_TONES } from "@/components/organisms/japan-block-map-tones";
 import { navigate } from "@/lib/navigation";
 import { AUTHENTICATED_QUERY_OPTIONS } from "@/lib/authenticated-query-options";
 import { TabMapLoadingFallback } from "@/components/molecules/tab-query-shell";
@@ -80,6 +81,15 @@ export function ZukanAuthenticatedScreen() {
   const viewerCategories = useMemo(() => parseCategories(meData?.categories), [meData]);
   const trailLocations: TrailPoint[] = trailData?.locations ?? [];
   const isLoading = isLoadingAreas || isLoadingTrail;
+
+  const { data: visitedData } = trpc.zukan.visitedPrefectures.useQuery(undefined, {
+    ...AUTHENTICATED_QUERY_OPTIONS,
+    staleTime: 5 * 60_000,
+  });
+  const visitedByAnyonePrefSet = useMemo(
+    () => new Set((visitedData?.prefectures ?? []).map((p) => p.prefecture)),
+    [visitedData],
+  );
 
   const activePrefSet = useMemo(
     () => new Set((activeData?.prefectures ?? []).map((p) => p.prefecture)),
@@ -214,24 +224,34 @@ export function ZukanAuthenticatedScreen() {
           ) : null}
 
           <View style={styles.legendRow}>
-            <View style={styles.legendItem}>
-              <View style={[styles.legendDot, { backgroundColor: palette.kimitoBlue }]} />
-              <Text style={styles.legendText}>いま記録中</Text>
-            </View>
-            <View style={styles.legendItem}>
-              <View style={[styles.legendDot, { backgroundColor: color.accentIndigo }]} />
-              <Text style={styles.legendText}>あなたの訪問</Text>
-            </View>
-            <View style={styles.legendItem}>
-              <View style={[styles.legendDot, { backgroundColor: color.accentAlt }]} />
-              <Text style={styles.legendText}>すれ違い相手</Text>
-            </View>
+            {(
+              [
+                ["activeNow", "いま記録中"],
+                ["visited", "あなたの訪問"],
+                ["encountered", "すれ違い相手"],
+                ["visitedByAnyone", "これまでに誰か来た"],
+              ] as const
+            ).map(([key, label]) => (
+              <View key={key} style={styles.legendItem}>
+                <View
+                  style={[
+                    styles.legendDot,
+                    {
+                      backgroundColor: PREF_CELL_TONES[key].bg,
+                      borderColor: PREF_CELL_TONES[key].border,
+                    },
+                  ]}
+                />
+                <Text style={styles.legendText}>{label}</Text>
+              </View>
+            ))}
           </View>
 
           <LazyJapanBlockMap
             visitedPrefSet={visitedPrefSet}
             encounteredPrefSet={encounteredPrefSet}
             activePrefSet={activePrefSet}
+            visitedByAnyonePrefSet={visitedByAnyonePrefSet}
             encounterCountMap={encounterCountMap}
             onPressPrefecture={(pref) => {
               navigate.toZukanPrefecture(pref);
@@ -470,9 +490,10 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   legendDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: 12,
+    height: 12,
+    borderRadius: 3,
+    borderWidth: 1,
   },
   legendText: {
     color: color.textMuted,
