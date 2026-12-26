@@ -9,7 +9,6 @@ import { useLocalSearchParams } from "expo-router";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { ScreenContainer } from "@/components/organisms/screen-container";
 import { BrandLoadingScreen } from "@/components/atoms/brand-loading-screen";
-import { PublicShareHeader, PUBLIC_SHARE_HEADER_CHROME_HEIGHT } from "@/components/organisms/public-share-header";
 import { LazyWebTrailMap } from "@/lib/lazy-heavy-components";
 import { CreatorAvatar } from "@/components/molecules/creator-avatar";
 import { FollowersChip } from "@/components/molecules/followers-chip";
@@ -59,7 +58,7 @@ export default function ShareLocationScreen() {
   useReleaseBootWhen(trpcReady);
   if (!trpcReady) {
     return (
-      <ScreenContainer containerClassName="bg-background" showFooter={Platform.OS !== "web"} nativeTitle="軌跡">
+      <ScreenContainer containerClassName="bg-background" nativeTitle="軌跡">
         <BrandLoadingScreen />
       </ScreenContainer>
     );
@@ -253,36 +252,15 @@ function ShareLocationScreenInner() {
   return (
     <ScreenContainer
       containerClassName="bg-background"
-      // アプリでは下のメニューを付ける（Web の公開 /u/ は Clerk を読まない軽いシェルなので従来どおり外す）。
-      showFooter={Platform.OS !== "web"}
-      headerSlotHeight={PUBLIC_SHARE_HEADER_CHROME_HEIGHT}
-      /* アプリ: 他の画面と同じヘッダー（戻る・ロゴ・アカウント・メニュー）を ScreenContainer が出す（2026-12-23）。
-         狭い画面で「軌跡」が版番号とログインボタンに押されないよう、画面名だけの細いヘッダーにする。
-         Web: 公開 /u/ は Clerk を読まない軽いシェルなので、下の headerSlot（PublicShareHeader）のまま。 */
+      // ★2026-12-26 りんくさん「Web もアプリ版と同じヘッダー・フッターに」: Web だけ独自の軽いヘッダーで
+      //   下のメニューも無かった。アプリと同じく ScreenContainer の共通ヘッダーと下のメニュー（PC は左のサイドナビ）を使う。
+      //   AppHeader は全ルートの初期チャンクに入り、ゲスト Web シェルのタブ画面でも描いているので、軽いシェルのままで描ける。
       headerProps={{
         title: "軌跡",
         variant: "compact",
         showLoginButton: showGuestPrompt,
         leftElement: <HeaderBackButton onPress={goBackOrHome} />,
       }}
-      headerSlot={
-        <PublicShareHeader
-          title="軌跡"
-          showLoginButton={showGuestPrompt}
-          returnTo={`/u/${slug}`}
-          leftElement={
-            <Pressable
-              onPress={goBackOrHome}
-              accessibilityRole="button"
-              accessibilityLabel="戻る"
-              hitSlop={8}
-              style={{ padding: 4 }}
-            >
-              <MaterialIcons name="arrow-back" size={24} color={palette.kimitoBlue} />
-            </Pressable>
-          }
-        />
-      }
     >
       {trailQuery.isLoading && <BrandLoadingScreen message="軌跡を読み込み中…" />}
 

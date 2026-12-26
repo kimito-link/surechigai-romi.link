@@ -10,13 +10,12 @@ import { APP_HEADER_CHROME_HEIGHT_COMPACT, APP_HEADER_CHROME_HEIGHT_FULL } from 
 
 const read = (p: string) => readFileSync(join(__dirname, "..", p), "utf8");
 
-describe("相手の軌跡 /u/ のヘッダーのログインボタン", () => {
-  it("Link asChild の中の Pressable に関数の style を渡さない（Web で背景が落ち、白文字だけで見えなくなる）", () => {
-    const src = read("components/organisms/public-share-header.tsx");
-    const afterLink = src.slice(src.indexOf("asChild"));
-    const pressable = afterLink.slice(afterLink.indexOf("<Pressable"), afterLink.indexOf(">", afterLink.indexOf("<Pressable")));
-    expect(pressable).not.toMatch(/style=\{\(\{/);
-    expect(pressable).toMatch(/styles\.loginBtn/);
+describe("相手の軌跡 /u/ のヘッダー", () => {
+  it("Web でもアプリと同じ共通ヘッダー・下のメニューを使う（独自の軽いヘッダーに戻さない。2026-12-26）", () => {
+    const src = read("app/u/[slug].tsx");
+    expect(src).not.toMatch(/headerSlot=/);
+    expect(src).not.toMatch(/public-share-header/);
+    expect(src).not.toMatch(/showFooter=\{Platform\.OS !== "web"\}/);
   });
 });
 
@@ -31,7 +30,6 @@ describe("タブ外の Web 画面のヘッダー下の余白", () => {
     const src = read("components/organisms/screen-container.tsx");
     expect(src).toMatch(/useAppChromeInset\(undefined, headerChromeHeight\)/);
     expect(src).toMatch(/headerProps\?\.variant === "compact"/);
-    expect(read("app/u/[slug].tsx")).toMatch(/headerSlotHeight=\{PUBLIC_SHARE_HEADER_CHROME_HEIGHT\}/);
   });
 
   it("PC 幅のタブ外の画面にもサイドナビを出す（左の空白帯と横いっぱいの下メニューにしない）", () => {
