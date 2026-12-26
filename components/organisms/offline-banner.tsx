@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   cachedText: {
-    color: color.warning,
+    color: color.warningText,
     fontSize: 12,
   },
 });

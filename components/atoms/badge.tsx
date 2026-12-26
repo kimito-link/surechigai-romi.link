@@ -24,7 +24,7 @@ const variantStyles = {
   },
   warning: {
     bg: color.warning + "33",
-    text: color.warning,
+    text: color.warningText,
     border: color.warning,
   },
   error: {
