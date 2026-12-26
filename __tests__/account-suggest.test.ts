@@ -55,6 +55,21 @@ describe("listPublicSuggestProfiles / searchKimitoSuggestProfiles", () => {
         NOW,
       ),
     ).toHaveLength(0);
+    expect(
+      listPublicSuggestProfiles(
+        member({
+          externalAccounts: [
+            {
+              provider: "oauth_x",
+              username: "BrokenLink",
+              providerUserId: "999",
+              verification: { status: "unverified" },
+            },
+          ],
+        }),
+        NOW,
+      ),
+    ).toHaveLength(0);
   });
 
   it("Clerk の部分一致から @ID・表示名に合う人だけ返す（X API は呼ばない）", async () => {
@@ -106,8 +121,28 @@ describe("suggestAccounts / merge", () => {
       },
     });
     expect(result.status).toBe("ok");
-    expect(result.candidates.map((c) => c.username)).toContain("cached_pa");
+    expect(result.candidates.map((c) => c.username)).toEqual(["cached_pa", "YukkuriKonta"]);
     expect(result.candidates.length).toBeLessThanOrEqual(ACCOUNT_SUGGEST_LIMIT);
+  });
+
+  it("キャッシュだけで上限件数に達したら Clerk 検索を呼ばない", async () => {
+    const searchKimito = vi.fn(async () => []);
+    const fullCache = Array.from({ length: ACCOUNT_SUGGEST_LIMIT }, (_, i) => ({
+      id: String(i + 1),
+      name: `人${i + 1}`,
+      username: `pa_user_${i + 1}`,
+      profileImage: "",
+      source: "cache" as const,
+    }));
+    const result = await suggestAccounts(null, "pa", {
+      deps: {
+        listCached: async () => fullCache,
+        searchKimito,
+      },
+    });
+    expect(result.status).toBe("ok");
+    expect(result.candidates).toHaveLength(ACCOUNT_SUGGEST_LIMIT);
+    expect(searchKimito).not.toHaveBeenCalled();
   });
 
   it("2文字未満は invalid", async () => {

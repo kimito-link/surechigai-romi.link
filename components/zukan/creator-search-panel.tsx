@@ -10,7 +10,7 @@
  * ★2026-12-26: X 風の候補（打つ前は最近の検索、打つと写真・表示名・@ID）。
  *   履歴は端末のみ。候補は無料の出どころ（覚えている @ID・kimito 登録者）。有料 Search は使わない。
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -72,6 +72,10 @@ export function CreatorSearchPanel({ viewerCategories, compact = false }: Props)
   const [category, setCategory] = useState<CategoryId | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [focused, setFocused] = useState(false);
+  const blurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (blurTimerRef.current) clearTimeout(blurTimerRef.current);
+  }, []);
   const [recentPeople, setRecentPeople] = useState<RecentXPerson[]>([]);
   const [recentQueries, setRecentQueries] = useState<RecentXQuery[]>([]);
 
@@ -100,6 +104,7 @@ export function CreatorSearchPanel({ viewerCategories, compact = false }: Props)
   const {
     data: suggestData,
     isFetching: suggestFetching,
+    isError: suggestError,
   } = trpc.zukan.suggestAccounts.useQuery(
     { query: suggestQuery },
     { enabled: suggestQuery.length >= ACCOUNT_SUGGEST_MIN_QUERY, staleTime: 30_000 },
@@ -153,7 +158,7 @@ export function CreatorSearchPanel({ viewerCategories, compact = false }: Props)
   }, [text]);
 
   const onRecentQueryPress = useCallback(async (q: string) => {
-    setText(q.startsWith("@") ? q : q);
+    setText(q);
     setRecentQueries(await rememberRecentQuery(q));
   }, []);
 
@@ -191,10 +196,20 @@ export function CreatorSearchPanel({ viewerCategories, compact = false }: Props)
         <TextInput
           value={text}
           onChangeText={setText}
-          onFocus={() => setFocused(true)}
+          onFocus={() => {
+            if (blurTimerRef.current) {
+              clearTimeout(blurTimerRef.current);
+              blurTimerRef.current = null;
+            }
+            setFocused(true);
+          }}
           onBlur={() => {
             // 候補・最近のタップを先に処理できるように少し待つ
-            setTimeout(() => setFocused(false), 180);
+            if (blurTimerRef.current) clearTimeout(blurTimerRef.current);
+            blurTimerRef.current = setTimeout(() => {
+              blurTimerRef.current = null;
+              setFocused(false);
+            }, 180);
           }}
           placeholder="X の ID・名前・市区町村"
           placeholderTextColor={color.textHint}
@@ -305,6 +320,9 @@ export function CreatorSearchPanel({ viewerCategories, compact = false }: Props)
           <ActivityIndicator size="small" color={color.accentPrimary} />
           <Text style={styles.hintText}>候補を探しています…</Text>
         </View>
+      ) : null}
+      {showCandidates && suggestError && !suggestFetching && candidates.length === 0 ? (
+        <Text style={styles.hintText}>候補を読み込めませんでした</Text>
       ) : null}
 
       {showCandidates && candidates.length > 0 ? (

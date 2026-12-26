@@ -18,9 +18,11 @@ type ExternalAccountLite = {
   imageUrl?: string | null;
   firstName?: string | null;
   lastName?: string | null;
+  verification?: { status?: string | null } | null;
 };
 
 export type KimitoClerkUserLite = {
+  id?: string | null;
   username?: string | null;
   firstName?: string | null;
   lastName?: string | null;
@@ -40,6 +42,7 @@ export type KimitoSuggestRemoteGate = {
 
 export type KimitoSuggestProfile = {
   id: string;
+  clerkUserId?: string;
   name: string;
   username: string;
   profileImage: string;
@@ -89,12 +92,12 @@ export function toPublicSuggestProfile(
   now: Date,
 ): KimitoSuggestProfile | null {
   const key = handle.toLowerCase();
-  const x = (cu.externalAccounts ?? []).find(
-    (a) =>
-      a.provider &&
-      X_PROVIDERS.has(a.provider) &&
-      a.username?.replace(/^@/, "").toLowerCase() === key,
-  );
+  const x = (cu.externalAccounts ?? []).find((a) => {
+    if (!a.provider || !X_PROVIDERS.has(a.provider)) return false;
+    const status = a.verification?.status;
+    if (status && status !== "verified") return false;
+    return a.username?.replace(/^@/, "").toLowerCase() === key;
+  });
   if (!x?.username) return null;
   if (!isKimitoPagePublic(cu.publicMetadata)) return null;
   const username = normalizeXUsername(x.username);
@@ -107,6 +110,7 @@ export function toPublicSuggestProfile(
   const followers = readKimitoFollowers(cu.publicMetadata, now);
   return {
     id: x.providerUserId || "",
+    ...(cu.id ? { clerkUserId: cu.id } : {}),
     name,
     username,
     profileImage: normalizeTwitterAvatarUrl(rawImage) ?? rawImage,

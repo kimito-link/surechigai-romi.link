@@ -42,6 +42,11 @@ const SUGGEST_KIMITO_PER_IP_PER_HOUR = 60;
 const suggestKimitoHits = new Map<string, { count: number; resetAt: number }>();
 
 function allowSuggestKimito(ip: string, now = Date.now()): boolean {
+  if (suggestKimitoHits.size >= 500) {
+    for (const [k, v] of suggestKimitoHits) {
+      if (now >= v.resetAt) suggestKimitoHits.delete(k);
+    }
+  }
   const key = ip || "unknown";
   const hit = suggestKimitoHits.get(key);
   if (!hit || now >= hit.resetAt) {

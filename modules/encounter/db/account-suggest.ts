@@ -13,7 +13,7 @@ import * as schema from "../../../drizzle/schema/index.js";
 import { twitterUserCache, users } from "../../../drizzle/schema/index.js";
 import { normalizeTwitterAvatarUrl } from "../../../lib/profile-image.js";
 import { isValidShareSlug } from "../../../lib/twitter-username.js";
-import { kimitoProfileHref } from "../../../lib/x/person-link.js";
+import { kimitoPersonHref } from "../../../lib/x/person-link.js";
 import {
   normalizeSuggestQuery,
   searchKimitoSuggestProfiles,
@@ -78,7 +78,7 @@ async function listCachedFromDb(db: DB, q: string, limit: number): Promise<Accou
       username,
       profileImage: normalizeTwitterAvatarUrl(row.profileImage) ?? row.profileImage ?? "",
       ...(followers != null ? { followersCount: followers } : {}),
-      kimitoProfileUrl: kimitoProfileHref(username),
+      kimitoProfileUrl: kimitoPersonHref(username),
       source: "cache",
     });
     if (out.length >= limit) break;
@@ -86,15 +86,19 @@ async function listCachedFromDb(db: DB, q: string, limit: number): Promise<Accou
   return out;
 }
 
-/** X ログイン利用者（openId = twitter:<id>）に足あとページがあれば付ける */
+/** X / Clerk ログイン利用者（openId = twitter:<id> / clerk:<id>）に足あとページがあれば付ける */
 async function attachShareSlugs(
   db: DB,
   candidates: AccountSuggestCandidate[],
+  clerkIdByUsername: Map<string, string>,
 ): Promise<AccountSuggestCandidate[]> {
-  const openIds = candidates
-    .map((c) => c.id)
-    .filter((id): id is string => !!id)
-    .map((id) => `twitter:${id}`);
+  const openIdSet = new Set<string>();
+  for (const c of candidates) {
+    if (c.id) openIdSet.add(`twitter:${c.id}`);
+    const clerkId = clerkIdByUsername.get(c.username.toLowerCase());
+    if (clerkId) openIdSet.add(`clerk:${clerkId}`);
+  }
+  const openIds = [...openIdSet];
   if (openIds.length === 0) return candidates;
 
   const rows = await db
@@ -103,21 +107,24 @@ async function attachShareSlugs(
     .where(inArray(users.openId, openIds))
     .limit(50);
 
-  const byTwitterId = new Map<string, string>();
+  const byOpenId = new Map<string, string>();
   for (const r of rows) {
-    if (!isValidShareSlug(r.shareSlug)) continue;
-    if (r.openId?.startsWith("twitter:")) {
-      byTwitterId.set(r.openId.slice("twitter:".length), r.shareSlug);
-    }
+    if (!isValidShareSlug(r.shareSlug) || !r.openId) continue;
+    byOpenId.set(r.openId, r.shareSlug);
   }
 
-  return candidates.map((c) => ({
-    ...c,
-    shareSlug: (c.id ? byTwitterId.get(c.id) : undefined) ?? c.shareSlug ?? null,
-  }));
+  return candidates.map((c) => {
+    const clerkId = clerkIdByUsername.get(c.username.toLowerCase());
+    const slug =
+      (clerkId ? byOpenId.get(`clerk:${clerkId}`) : undefined) ??
+      (c.id ? byOpenId.get(`twitter:${c.id}`) : undefined) ??
+      c.shareSlug ??
+      null;
+    return { ...c, shareSlug: slug };
+  });
 }
 
-function defaultDeps(db: DB | null): AccountSuggestDeps {
+function defaultDeps(db: DB | null, clerkIdByUsername: Map<string, string>): AccountSuggestDeps {
   return {
     listCached: async (q, limit) => {
       if (!db) return [];
@@ -125,15 +132,18 @@ function defaultDeps(db: DB | null): AccountSuggestDeps {
     },
     searchKimito: async (query, gate) => {
       const profiles = await searchKimitoSuggestProfiles(query, undefined, gate);
-      return profiles.map((p) => ({
-        id: p.id,
-        name: p.name,
-        username: p.username,
-        profileImage: p.profileImage,
-        ...(typeof p.followersCount === "number" ? { followersCount: p.followersCount } : {}),
-        kimitoProfileUrl: p.kimitoProfileUrl,
-        source: "kimito" as const,
-      }));
+      return profiles.map((p) => {
+        if (p.clerkUserId) clerkIdByUsername.set(p.username.toLowerCase(), p.clerkUserId);
+        return {
+          id: p.id,
+          name: p.name,
+          username: p.username,
+          profileImage: p.profileImage,
+          ...(typeof p.followersCount === "number" ? { followersCount: p.followersCount } : {}),
+          kimitoProfileUrl: p.kimitoProfileUrl,
+          source: "kimito" as const,
+        };
+      });
     },
   };
 }
@@ -152,16 +162,22 @@ export async function suggestAccounts(
   const q = normalizeSuggestQuery(rawQuery);
   if (!q) return { status: "invalid", candidates: [] };
 
-  const deps: AccountSuggestDeps = { ...defaultDeps(db), ...options.deps };
+  const clerkIdByUsername = new Map<string, string>();
+  const deps: AccountSuggestDeps = { ...defaultDeps(db, clerkIdByUsername), ...options.deps };
   const cached = await deps.listCached(q, ACCOUNT_SUGGEST_LIMIT);
-  const withSlug = db ? await attachShareSlugs(db, cached) : cached;
+  const cachedMerged = mergeSuggestCandidates([cached], ACCOUNT_SUGGEST_LIMIT);
+  const kimito =
+    cachedMerged.length >= ACCOUNT_SUGGEST_LIMIT
+      ? []
+      : await deps.searchKimito(q, {
+          allowRemote: options.allowKimitoRemote,
+        });
 
-  const kimito = await deps.searchKimito(q, {
-    allowRemote: options.allowKimitoRemote,
-  });
+  const merged = mergeSuggestCandidates([cachedMerged, kimito], ACCOUNT_SUGGEST_LIMIT);
+  const candidates = db ? await attachShareSlugs(db, merged, clerkIdByUsername) : merged;
 
   return {
     status: "ok",
-    candidates: mergeSuggestCandidates([withSlug, kimito], ACCOUNT_SUGGEST_LIMIT),
+    candidates,
   };
 }
