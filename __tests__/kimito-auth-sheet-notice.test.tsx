@@ -135,3 +135,21 @@ describe.each([
     expect(login.mock.calls.length).toBe(calls);
   });
 });
+
+describe("シートを開いている間に準備中の画面が本物に差し替わる", () => {
+  it("差し替わった後も、閉じた結果の案内が本物のボタンの下に出る", async () => {
+    rn.platform.OS = "ios";
+    let resolve!: (v: unknown) => void;
+    login.mockReturnValue(new Promise((r) => { resolve = r; }));
+    const view = render(<ClerkMountFallback mode="sign-in" />);
+    await click("kimito.link で続ける");
+    view.unmount();
+    render(<ClerkSignIn redirectUrl="/" />);
+    await act(async () => {
+      resolve({ kind: "cancelled", method: "kimito" });
+    });
+    expect(screen.getByText("ログインはまだ完了していません。")).toBeTruthy();
+    await click("閉じる");
+    expect(screen.queryByText("ログインはまだ完了していません。")).toBeNull();
+  });
+});

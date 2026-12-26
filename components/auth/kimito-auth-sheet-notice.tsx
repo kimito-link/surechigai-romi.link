@@ -5,7 +5,7 @@
  * 依存は react / react-native と、import を持たない palette だけ。
  * auth-providers や Clerk は import しない（clerk-sign-in のチャンク事故を避ける）。
  */
-import { useState } from "react";
+import { useSyncExternalStore } from "react";
 import { Pressable, Text, View } from "react-native";
 import { palette } from "@/theme/tokens/palette";
 import {
@@ -17,8 +17,25 @@ const CANCELLED_HEADING = "ログインはまだ完了していません。";
 const FAILED_HEADING = "ログインを完了できませんでした。";
 const BODY = "もう一度押すか、ほかの方法で入れます。";
 
+/*
+ * 案内の状態はモジュールに1つだけ持つ。
+ * app/sign-in.tsx は isAuthReady で ClerkMountFallback → ClerkSignIn に差し替えるため、
+ * 部品の useState に持つと、シートを開いている間に差し替わった時点で結果が捨てられ案内が出ない。
+ */
+let current: KimitoSheetResult | null = null;
+const listeners = new Set<() => void>();
+function setNotice(next: KimitoSheetResult | null) {
+  current = next;
+  for (const l of listeners) l();
+}
+function subscribe(l: () => void) {
+  listeners.add(l);
+  return () => listeners.delete(l);
+}
+const getSnapshot = () => current;
+
 export function useKimitoSheetNotice() {
-  const [notice, setNotice] = useState<KimitoSheetResult | null>(null);
+  const notice = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
   const settle = (provider: "x" | "apple" | "kimito") => (result: unknown) => {
     const next = nextKimitoSheetNotice(result, provider);
     if (next !== undefined) setNotice(next);
