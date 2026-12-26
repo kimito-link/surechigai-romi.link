@@ -17,6 +17,8 @@ import { SIGN_IN_AUTO_X_HREF } from "@/lib/clerk-route";
 import { useLoginGuide } from "@/hooks/use-login-guide";
 import { useWebSideNavActive, WEB_SIDE_NAV_WIDTH } from "@/components/organisms/web-side-nav";
 import { isNativeAppShell } from "@/lib/native-app-shell";
+// Web では .web.tsx（何も描かない）に解決されるので、LCP 用の軽さは変わらない
+import { HeaderUpdateTodo } from "@/components/molecules/header-update-todo";
 
 // LCP 用の軽いヘッダーなので expo-image ではなく RN の Image で読む（brand-constants は定数だけ）。
 import { KIMITO_LINK_MARK, KIMITO_LINK_MARK_ASPECT } from "@/components/brand/brand-constants";
@@ -90,22 +92,27 @@ export function GuestHomeShellHeader() {
         // ★iOS/Android では expo-router の Link は <Text> として描かれ、
         //   alignItems/justifyContent が効かず文字がボタンの上に寄っていた（2026-11-13 実機 554 で確認）。
         //   ネイティブは View の Pressable で描いて、文字を上下左右とも中央にそろえる。
-        <Pressable
-          onPress={() => openLoginGuide({ returnTo: "/" })}
-          accessibilityRole="button"
-          accessibilityLabel="ログイン"
-          style={({ pressed }) => [styles.loginLink, pressed && { opacity: 0.85 }]}
-        >
-          <Text style={styles.loginText} numberOfLines={1}>
-            {loginLabel}
-          </Text>
-        </Pressable>
+        <View style={styles.nativeActions}>
+          {/* ストアに新しい版があるときだけ、赤い印つきの「やること」（未ログインでも出す） */}
+          <HeaderUpdateTodo compact />
+          <Pressable
+            onPress={() => openLoginGuide({ returnTo: "/" })}
+            accessibilityRole="button"
+            accessibilityLabel="ログイン"
+            style={({ pressed }) => [styles.loginLink, pressed && { opacity: 0.85 }]}
+          >
+            <Text style={styles.loginText} numberOfLines={1}>
+              {loginLabel}
+            </Text>
+          </Pressable>
+        </View>
       )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  nativeActions: { flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 0 },
   shell: {
     height: GUEST_HOME_HEADER_HEIGHT,
     flexDirection: "row",

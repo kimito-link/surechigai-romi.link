@@ -134,6 +134,105 @@ describe("古い版では案内が出て、最新版では出ない", () => {
   });
 });
 
+describe("ヘッダーの「やること」は更新するまで残る（2026-12-25）", () => {
+  it("取得に失敗したときは前の状態を保ち、次の前面復帰で取り直す", async () => {
+    serve(STORE);
+    const mod = await import("@/lib/notifications/native-store-update");
+    const p = mod.checkNativeStoreUpdate();
+    await vi.advanceTimersByTimeAsync(5_000);
+    await p;
+    expect(mod.getPendingStoreUpdate()?.latest).toBe("1.0.4");
+    state.alerts[0].buttons[0].onPress?.();
+
+    // 30分後、通信に失敗 → 印は残る
+    await vi.advanceTimersByTimeAsync(31 * 60 * 1000);
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); }));
+    await mod.checkNativeStoreUpdate();
+    expect(mod.getPendingStoreUpdate()?.latest).toBe("1.0.4");
+
+    // 失敗のすぐあとでも取り直す（30分待たない）
+    const fetchMock = vi.fn(async () => ({ ok: true, json: async () => ({ ...STORE, ios: "1.0.5" }) }));
+    vi.stubGlobal("fetch", fetchMock);
+    await mod.checkNativeStoreUpdate();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(mod.getPendingStoreUpdate()?.latest).toBe("1.0.5");
+  });
+
+  it("一度 1.0.5 を知ったあと、古い写しの 1.0.4 が返っても印は消さず、次の前面復帰で取り直す", async () => {
+    serve({ ...STORE, ios: "1.0.5" });
+    const mod = await import("@/lib/notifications/native-store-update");
+    const p = mod.checkNativeStoreUpdate();
+    await vi.advanceTimersByTimeAsync(5_000);
+    await p;
+    expect(mod.getPendingStoreUpdate()?.latest).toBe("1.0.5");
+    state.alerts[0].buttons[0].onPress?.();
+
+    await vi.advanceTimersByTimeAsync(31 * 60 * 1000);
+    serve({ ...STORE, ios: "1.0.4" });
+    await mod.checkNativeStoreUpdate();
+    expect(mod.getPendingStoreUpdate()?.latest).toBe("1.0.5");
+
+    // 30分待たずに取り直す
+    const fetchMock = vi.fn(async () => ({ ok: true, json: async () => ({ ...STORE, ios: "1.0.5" }) }));
+    vi.stubGlobal("fetch", fetchMock);
+    await mod.checkNativeStoreUpdate();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(mod.getPendingStoreUpdate()?.latest).toBe("1.0.5");
+  });
+
+  it("起動時に取得失敗なら出さない", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); }));
+    const mod = await import("@/lib/notifications/native-store-update");
+    const p = mod.checkNativeStoreUpdate();
+    await vi.advanceTimersByTimeAsync(5_000);
+    await p;
+    expect(mod.getPendingStoreUpdate()).toBeNull();
+  });
+
+  it("古い版では「あとで」を押しても残り、最新版では出ない", async () => {
+    serve(STORE);
+    const mod = await import("@/lib/notifications/native-store-update");
+    const p = mod.checkNativeStoreUpdate();
+    await vi.advanceTimersByTimeAsync(5_000);
+    await p;
+    expect(mod.getPendingStoreUpdate()).toMatchObject({ latest: "1.0.4", current: "1.0.3", platform: "ios" });
+    state.alerts[0].buttons[0].onPress?.();
+    expect(mod.getPendingStoreUpdate()?.latest).toBe("1.0.4");
+
+    vi.resetModules();
+    state.version = "1.0.4";
+    const latestMod = await import("@/lib/notifications/native-store-update");
+    const p2 = latestMod.checkNativeStoreUpdate();
+    await vi.advanceTimersByTimeAsync(5_000);
+    await p2;
+    expect(latestMod.getPendingStoreUpdate()).toBeNull();
+  });
+
+  it("印が変わると購読者に知らせる", async () => {
+    serve(STORE);
+    const mod = await import("@/lib/notifications/native-store-update");
+    const seen: Array<string | null> = [];
+    mod.subscribePendingStoreUpdate(() => seen.push(mod.getPendingStoreUpdate()?.latest ?? null));
+    const p = mod.checkNativeStoreUpdate();
+    await vi.advanceTimersByTimeAsync(5_000);
+    await p;
+    expect(seen).toEqual(["1.0.4"]);
+  });
+
+  it("ヘッダーの両方の形に置いてある", async () => {
+    const fs = await import("node:fs");
+    const header = fs.readFileSync("components/organisms/app-header.tsx", "utf8");
+    expect(header.match(/<HeaderUpdateTodo compact=\{windowWidth < 480\} \/>/g)?.length).toBe(2);
+    // 未ログインのホーム（ネイティブ）にも置く
+    expect(fs.readFileSync("components/post/guest-home-shell-header.tsx", "utf8")).toContain("<HeaderUpdateTodo compact />");
+    // Web は何も描かない別ファイル（版確認・Modal を Web のチャンクに入れない）
+    expect(fs.readFileSync("components/molecules/header-update-todo.web.tsx", "utf8")).toContain("return null");
+    const todo = fs.readFileSync("components/molecules/header-update-todo.tsx", "utf8");
+    expect(todo).toContain("pendingUpdateTodoCopy");
+    expect(todo).toContain("openStore(pending.platform)");
+  });
+});
+
 describe("Android は Google Play のアプリ内更新", () => {
   it("「更新する」で Play のアプリ内更新（即時）を始める", async () => {
     state.os = "android";

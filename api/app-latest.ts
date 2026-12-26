@@ -18,15 +18,20 @@ export const config = { runtime: "edge" };
 
 const BUNDLE_ID = "com.kimito.link.surechigai";
 const FETCH_TIMEOUT_MS = 6_000;
-/** ストアの公開は日に1回あるかどうか。1時間で十分新しく、ストアへの負荷も小さい */
-const CACHE_CONTROL = "public, s-maxage=3600, stale-while-revalidate=86400";
+/**
+ * 公開から案内までの遅れを小さくするため短めに持つ（2026-12-25: 1時間＋古い写しを1日返しうる設定では
+ * iOS 1.0.5 公開後も 1.0.4 を返していた）。5分ならストアへの取得も地域ごとに5分に1回まで。
+ */
+const CACHE_CONTROL = "public, s-maxage=300, stale-while-revalidate=300";
 
 type IosLatest = { version: string | null; notes: string | null };
 
 async function fetchIos(): Promise<IosLatest> {
   try {
     const res = await fetch(
-      `https://itunes.apple.com/lookup?bundleId=${BUNDLE_ID}&country=jp`,
+      // ★2026-12-25: 1.0.5 公開の30分後も、こちらの取得だけ 1.0.4 が返った（Apple 側の CDN の古い写し）。
+      // 分ごとに変わる値を足して、古い写しを避ける。
+      `https://itunes.apple.com/lookup?bundleId=${BUNDLE_ID}&country=jp&t=${Math.floor(Date.now() / 60_000)}`,
       { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) },
     );
     if (!res.ok) return { version: null, notes: null };
@@ -71,7 +76,7 @@ export default async function handler(): Promise<Response> {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       // 片方でも取れなかった応答は長く持たせない（次で回復させる）
-      "Cache-Control": complete ? CACHE_CONTROL : "public, s-maxage=300",
+      "Cache-Control": complete ? CACHE_CONTROL : "public, s-maxage=60",
     },
   });
 }

@@ -15,6 +15,8 @@ import {
   readDismissed,
   readStoreLatest,
   releaseNoteHeadline,
+  pendingStoreUpdate,
+  pendingUpdateTodoCopy,
   storeAppUrl,
   storeUpdateCopy,
 } from "@/shared/store-update";
@@ -135,5 +137,29 @@ describe("文言と開く先", () => {
     expect(read("lib/notifications/native-update-notice.ts")).toContain("checkNativeStoreUpdate");
     expect(read("lib/notifications/native-store-update.ts")).toContain("STORE_LATEST_URL");
     expect(read("api/app-latest.ts")).toContain("itunes.apple.com/lookup");
+  });
+});
+
+describe("ヘッダーの「やること」（2026-12-25 りんくさん）", () => {
+  const base = { platform: "ios" as const, current: "1.0.4", latest: "1.0.5", note: "戻るボタン", minimum: null };
+
+  it("古い版なら残す。「あとで」に関係なく出る", () => {
+    expect(pendingStoreUpdate(base)).toEqual({ platform: "ios", current: "1.0.4", latest: "1.0.5", note: "戻るボタン", force: false });
+  });
+
+  it("最新版・審査中の新しい版・Web・版が読めないときは出さない", () => {
+    expect(pendingStoreUpdate({ ...base, current: "1.0.5" })).toBeNull();
+    expect(pendingStoreUpdate({ ...base, current: "1.0.6" })).toBeNull();
+    expect(pendingStoreUpdate({ ...base, platform: null })).toBeNull();
+    expect(pendingStoreUpdate({ ...base, latest: null })).toBeNull();
+  });
+
+  it("文言は「すれ違ひ通信をバージョンアップしてください」と良くなったこと", () => {
+    const copy = pendingUpdateTodoCopy(pendingStoreUpdate(base)!);
+    expect(copy.title).toBe("すれ違ひ通信をバージョンアップしてください");
+    expect(copy.body).toContain("App Store に 1.0.5");
+    expect(copy.body).toContain("いまは 1.0.4");
+    expect(copy.body).toContain("良くなったこと: 戻るボタン");
+    expect(copy.action).toBe("更新する");
   });
 });

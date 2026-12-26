@@ -27,6 +27,9 @@ import {
   readStoreLatest,
   storeAppUrl,
   storeUpdateCopy,
+  pendingStoreUpdate,
+  compareVersions,
+  type PendingStoreUpdate,
   type StorePlatform,
 } from "@/shared/store-update";
 
@@ -36,6 +39,27 @@ const RECHECK_INTERVAL_MS = 30 * 60 * 1000;
 const START_DELAY_MS = 4_000;
 
 const startedAt = Date.now();
+
+/* ヘッダーの「やること」用。更新するまで残す（「あとで」では消さない） */
+let pending: PendingStoreUpdate | null = null;
+const listeners = new Set<() => void>();
+
+export function getPendingStoreUpdate(): PendingStoreUpdate | null {
+  return pending;
+}
+
+export function subscribePendingStoreUpdate(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function setPending(next: PendingStoreUpdate | null): void {
+  if (JSON.stringify(pending) === JSON.stringify(next)) return;
+  pending = next;
+  listeners.forEach((listener) => listener());
+}
 let lastCheckedAt = 0;
 let showing = false;
 
@@ -74,7 +98,7 @@ async function startPlayInAppUpdate(): Promise<boolean> {
   }
 }
 
-async function openStore(platform: StorePlatform): Promise<void> {
+export async function openStore(platform: StorePlatform): Promise<void> {
   if (platform === "android" && (await startPlayInAppUpdate())) return;
   const app = storeAppUrl(platform, {
     ascAppId: appConfig.stores.ascAppId,
@@ -108,8 +132,34 @@ export async function checkNativeStoreUpdate(): Promise<void> {
     AsyncStorage.getItem(STORE_UPDATE_DISMISSED_KEY).catch(() => null),
   ]);
 
+  const current = Constants.expoConfig?.version ?? null;
+  // 取れなかったときは前の状態を残す（通信の失敗で印が消えたり出たりしないように）。
+  // 次に前面へ戻ったときに取り直せるよう、30分の間引きも解く。
+  if (!latest) lastCheckedAt = 0;
+  if (latest) {
+    const next = pendingStoreUpdate({
+      platform,
+      current,
+      latest,
+      note,
+      minimum: MINIMUM_SUPPORTED_VERSION[platform],
+    });
+    // 一度知った新しい版より古い値が返ってきたら（CDN の古い写し）、印は下げずに次の前面復帰で取り直す。
+    // 端末側が更新して current が追いついたときは、ふつうに消す。
+    const staleAnswer =
+      pending != null &&
+      compareVersions(latest, pending.latest) < 0 &&
+      (current == null || compareVersions(current, pending.latest) < 0);
+    if (staleAnswer) {
+      // 古い写しでは案内（ダイアログ）も出さない
+      lastCheckedAt = 0;
+      return;
+    }
+    setPending(next);
+  }
+
   const decision = decideStoreUpdate({
-    current: Constants.expoConfig?.version ?? null,
+    current,
     latest,
     minimum: MINIMUM_SUPPORTED_VERSION[platform],
     dismissed: readDismissed(dismissedRaw),
