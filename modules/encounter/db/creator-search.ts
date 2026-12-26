@@ -20,6 +20,7 @@ import {
 import { isCategoryId, parseCategories, type CategoryId } from "../core/category.js";
 import {
   CREATOR_SEARCH_LIMIT,
+  CREATOR_SEARCH_PROFILE_FALLBACK_LIMIT,
   escapeLikePattern,
   normalizeCreatorSearchQuery,
   textMatchesQuery,
@@ -34,6 +35,7 @@ import {
   toPrefectureCreatorListProfile,
 } from "./prefecture-creator-profiles.js";
 import { getOrCreateUserShareSlug } from "./queries.js";
+import { getListedHandles } from "./listed-handle-cache.js";
 
 type DB = PostgresJsDatabase<typeof schema>;
 
@@ -181,13 +183,8 @@ export async function searchPublicCreators(
     if (!prev.matchedPlace && matchedPlace) prev.matchedPlace = matchedPlace;
   }
 
-  let candidateIds = [...byUser.keys()];
-  if (q) {
-    candidateIds = candidateIds.filter(
-      (id) => profileMatchedIds?.has(id) || byUser.get(id)?.matchedPlace,
-    );
-  }
-  if (candidateIds.length === 0) return [];
+  const allIds = [...byUser.keys()];
+  if (allIds.length === 0) return [];
 
   const userRows = await db
     .select({
@@ -199,20 +196,66 @@ export async function searchPublicCreators(
       categories: users.categories,
     })
     .from(users)
-    .where(inArray(users.id, candidateIds));
+    .where(inArray(users.id, allIds));
 
   const settingsRows = await db
     .select({ userId: userSettings.userId, trailVisibility: userSettings.trailVisibility })
     .from(userSettings)
-    .where(inArray(userSettings.userId, candidateIds));
+    .where(inArray(userSettings.userId, allIds));
   const visibilityByUserId = new Map(
     settingsRows.map((row) => [row.userId, parseTrailVisibility(row.trailVisibility)]),
   );
 
-  // 新しい順に並べてから上限で切る（プロフィール解決は外部 API を叩きうるので人数を絞ってから）
-  const listed = userRows
+  // 一覧に出してよい人（都道府県一覧と同じ条件）を新しい順に
+  const listable = userRows
     .filter((u) => !u.isSuspended)
     .filter((u) => isListedInPrefectureDirectory(visibilityByUserId.get(u.id) ?? "public"))
+    .sort(
+      (a, b) =>
+        (byUser.get(b.id)?.lastStayedAt.getTime() ?? 0) -
+        (byUser.get(a.id)?.lastStayedAt.getTime() ?? 0),
+    );
+  if (listable.length === 0) return [];
+
+  // 検索語があるとき: DB だけで当たった人（表示名・地名・X キャッシュ）と、まだ当たっていない人に分ける。
+  // ★Clerk で入った人（openId が clerk:…）は X の @ID が DB の users と結び付いていないため、
+  //   DB だけでは @ID で当たらない（2026-12-26 「ruseak」で検索して 0 人、新潟県の一覧には出ていた）。
+  //   当たっていない人は listed-handle-cache（30 分覚える・1回に新しく聞くのは上限まで・X API なし）の
+  //   @ID・表示名で照らし合わせる。一度引いた人は人数の上限なく照らせる。
+  const directHit = (id: number) => !q || profileMatchedIds?.has(id) || !!byUser.get(id)?.matchedPlace;
+  const direct = listable.filter((u) => directHit(u.id));
+
+  // 表示するプロフィールは今までどおり解決する（外部 API を叩きうるので先に人数を絞る）
+  const directTop = direct.slice(0, CREATOR_SEARCH_LIMIT);
+  const profileByUserId = await resolvePrefectureCreatorProfiles(db, directTop);
+  // @ID が分からない人は出さない。先に外してから枠を数える（枠が欠けないように）
+  const directListed = directTop.filter(
+    (u) => !!toPrefectureCreatorListProfile(u, profileByUserId.get(u.id) ?? null).twitterHandle,
+  );
+
+  // 空いた枠を埋める: 先頭30人に入らなかった DB 一致の人と、DB で当たらなかった人。
+  // どちらも listed-handle-cache の @ID で見て、DB で当たらなかった人は @ID・表示名が検索語に当たる人だけ。
+  const fill: typeof listable = [];
+  if (directListed.length < CREATOR_SEARCH_LIMIT) {
+    const topIds = new Set(directTop.map((u) => u.id));
+    const rest = listable.filter((u) => !topIds.has(u.id));
+    const handles = await getListedHandles(db, rest, CREATOR_SEARCH_PROFILE_FALLBACK_LIMIT);
+    for (const u of rest) {
+      if (fill.length >= CREATOR_SEARCH_LIMIT - directListed.length) break;
+      const h = handles.get(u.id);
+      if (!h?.twitterHandle) continue;
+      if (directHit(u.id) || (q && (textMatchesQuery(h.twitterHandle, q) || textMatchesQuery(h.displayName, q)))) {
+        fill.push(u);
+      }
+    }
+    // 枠に入れる人だけ、表示用に普通どおりプロフィールを引く（30人まで）
+    if (fill.length > 0) {
+      const more = await resolvePrefectureCreatorProfiles(db, fill);
+      for (const [id, v] of more) profileByUserId.set(id, v);
+    }
+  }
+
+  const listed = [...directListed, ...fill]
     .sort(
       (a, b) =>
         (byUser.get(b.id)?.lastStayedAt.getTime() ?? 0) -
@@ -226,8 +269,6 @@ export async function searchPublicCreators(
       user.shareSlug = await getOrCreateUserShareSlug(db, user.id);
     }
   }
-
-  const profileByUserId = await resolvePrefectureCreatorProfiles(db, listed);
 
   const items: CreatorSearchRow[] = [];
   for (const user of listed) {

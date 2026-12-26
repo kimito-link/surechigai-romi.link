@@ -19,6 +19,7 @@ import {
   getEncounterUsersByPrefecture,
   getCreatorsByPrefecture,
   getActivePrefecturesSummary,
+  getVisitedPrefectureCounts,
   softDeleteLocation,
   updateLocationNote,
   setLocationVisibility,
@@ -50,6 +51,18 @@ export const zukanRouter = router({
       })),
       totalPeople: summary.totalPeople,
     };
+  }),
+
+  /**
+   * これまでに誰かが来た都道府県（さがす画面の県の図で薄く塗る用、2026-12-26）。
+   * 県のページ（creatorsByPrefecture）と同じ条件で数える。
+   */
+  visitedPrefectures: publicProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) return { prefectures: [] };
+    const viewerId = ctx.user && ctx.user.id > 0 ? ctx.user.id : undefined;
+    const prefectures = await getVisitedPrefectureCounts(db, viewerId);
+    return { prefectures };
   }),
 
   /**

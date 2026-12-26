@@ -13,12 +13,15 @@ import {
   prefectureBaseLabel,
 } from "@/modules/encounter/core/prefecture-labels";
 import { computeMapLayout } from "@/components/organisms/japan-block-map-layout";
+import { PREF_CELL_TONES } from "@/components/organisms/japan-block-map-tones";
 
 type JapanBlockMapProps = {
   visitedPrefSet: Set<string>;
   encounteredPrefSet: Set<string>;
   /** 公開ユーザーの直近24h / リアルタイム居場所（みんなの現在地） */
   activePrefSet?: Set<string>;
+  /** これまでに誰かが来た県（県のページに人がいる県）。いちばん薄く塗る */
+  visitedByAnyonePrefSet?: Set<string>;
   encounterCountMap?: Record<string, number>;
   onPressPrefecture: (prefecture: string) => void;
   /** 呼び出し側で実測したコンテナ幅（未指定時はウィンドウ幅を使う） */
@@ -51,6 +54,7 @@ export function JapanBlockMap({
   visitedPrefSet,
   encounteredPrefSet,
   activePrefSet,
+  visitedByAnyonePrefSet,
   encounterCountMap,
   onPressPrefecture,
   availableWidth,
@@ -114,22 +118,20 @@ export function JapanBlockMap({
             const isEncountered = encounteredPrefSet.has(pref);
             const encounterCount = encounterCountMap?.[pref] || 0;
 
-            const bg = isActiveNow
-              ? palette.kimitoBlue + "55"
+            const isVisitedByAnyone = visitedByAnyonePrefSet?.has(pref) ?? false;
+
+            const tone = isActiveNow
+              ? PREF_CELL_TONES.activeNow
               : isVisited
-              ? color.accentIndigo + "44"
-              : isEncountered
-                ? color.accentAlt + "44"
-                : color.surfaceAlt;
-            const borderColor = isActiveNow
-              ? palette.kimitoBlue
-              : isVisited
-              ? color.accentIndigo
-              : isEncountered
-                ? color.accentAlt
-                : color.border;
-            const textColor =
-              isActiveNow || isVisited || isEncountered ? color.textPrimary : color.textMuted;
+                ? PREF_CELL_TONES.visited
+                : isEncountered
+                  ? PREF_CELL_TONES.encountered
+                  : isVisitedByAnyone
+                    ? PREF_CELL_TONES.visitedByAnyone
+                    : null;
+            const bg = tone?.bg ?? color.surfaceAlt;
+            const borderColor = tone?.border ?? color.border;
+            const textColor = tone ? color.textPrimary : color.textMuted;
 
             return (
               <Pressable

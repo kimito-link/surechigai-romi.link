@@ -43,6 +43,7 @@ import {
   resolvePrefectureCreatorProfiles,
   toPrefectureCreatorListProfile,
 } from "./prefecture-creator-profiles.js";
+import { getListedHandles } from "./listed-handle-cache.js";
 import { isValidShareSlug, normalizeTwitterUsername } from "../../../lib/twitter-username.js";
 // すれ違い相手のハンドル解決は zukan と同じ実装に寄せる（自前実装を持たない＝再発防止）。
 // modules/** は Vercel Functions 向けに .js 付き相対パス必須（@/ は使えない）。
@@ -1486,6 +1487,131 @@ export async function getCreatorsByPrefecture(
 
   await attachKimitoProfileUrls(items);
   return items.sort((a, b) => b.lastStayedAt.getTime() - a.lastStayedAt.getTime());
+}
+
+/** 県の図の集計結果の短期キャッシュ（DB の全件読みを詰めて呼ばないため。@ID が全員分かったときだけ覚える） */
+let visitedPrefecturesCache: { at: number; byPref: Map<string, Set<number>> } | null = null;
+const VISITED_PREFECTURES_CACHE_MS = 60 * 1000;
+/** 1回の呼び出しで新しく Clerk に @ID を聞く最大人数（残りは次の呼び出しで。listed-handle-cache.ts） */
+const VISITED_PREFECTURES_MAX_RESOLVE = 100;
+
+/**
+ * これまでに誰かが足あとを残した都道府県と人数（さがす画面の県の図で薄く塗る用、2026-12-26）。
+ * ★出す人の条件は getCreatorsByPrefecture（県のページ）と同じ: 停止中でない・軌跡を一覧に出す設定・
+ *   他人に見せる足あと・X の @ID が分かる・閲覧者とブロック関係でない。
+ *   図で塗られているのに県のページが 0 人、という食い違いを作らないため。
+ * ★掲載条件は毎回 DB で見る（キャッシュは 60 秒）。@ID は listed-handle-cache で 30 分覚え、X API は呼ばない。
+ */
+export async function getVisitedPrefectureCounts(
+  db: DB,
+  viewerUserId?: number,
+): Promise<{ prefecture: string; peopleCount: number }[]> {
+  let byPref: Map<string, Set<number>>;
+  if (visitedPrefecturesCache && Date.now() - visitedPrefecturesCache.at < VISITED_PREFECTURES_CACHE_MS) {
+    byPref = visitedPrefecturesCache.byPref;
+  } else {
+    const collected = await collectListedCreatorsByPrefecture(db);
+    byPref = collected.byPref;
+    visitedPrefecturesCache = collected.complete ? { at: Date.now(), byPref } : null;
+  }
+
+  const blockedIds = new Set<number>();
+  if (viewerUserId != null) {
+    const blockRows = await db
+      .select({ blockerId: blocks.blockerId, blockedId: blocks.blockedId })
+      .from(blocks)
+      .where(or(eq(blocks.blockerId, viewerUserId), eq(blocks.blockedId, viewerUserId)));
+    for (const r of blockRows) {
+      blockedIds.add(r.blockerId === viewerUserId ? r.blockedId : r.blockerId);
+    }
+  }
+
+  const result: { prefecture: string; peopleCount: number }[] = [];
+  for (const [prefecture, ids] of byPref) {
+    let n = 0;
+    for (const id of ids) if (!blockedIds.has(id)) n += 1;
+    if (n > 0) result.push({ prefecture, peopleCount: n });
+  }
+  return result;
+}
+
+async function collectListedCreatorsByPrefecture(
+  db: DB,
+): Promise<{ byPref: Map<string, Set<number>>; complete: boolean }> {
+  const locationRows = await db
+    .select({
+      userId: locations.userId,
+      prefecture: locations.prefecture,
+      municipality: locations.municipality,
+      lat: locations.lat,
+      lng: locations.lng,
+      latGrid: locations.latGrid,
+      lngGrid: locations.lngGrid,
+      visibility: locations.visibility,
+    })
+    .from(locations)
+    .innerJoin(users, eq(locations.userId, users.id))
+    .where(and(eq(users.isSuspended, false), isNull(locations.deletedAt)));
+
+  const prefsByUser = new Map<number, Set<string>>();
+  for (const row of locationRows) {
+    if (!isLocationVisibleToOthers(row.visibility)) continue;
+    const classified = classifyLocationToPrefectureName(
+      row.prefecture,
+      row.municipality,
+      row.lat ?? row.latGrid,
+      row.lng ?? row.lngGrid,
+    );
+    if (!classified) continue;
+    let set = prefsByUser.get(row.userId);
+    if (!set) {
+      set = new Set();
+      prefsByUser.set(row.userId, set);
+    }
+    set.add(classified);
+  }
+
+  const byPref = new Map<string, Set<number>>();
+  if (prefsByUser.size === 0) return { byPref, complete: true };
+
+  const userRows = await db
+    .select({
+      id: users.id,
+      name: users.name,
+      openId: users.openId,
+      isSuspended: users.isSuspended,
+      shareSlug: users.shareSlug,
+    })
+    .from(users)
+    .where(inArray(users.id, [...prefsByUser.keys()]));
+  const activeUsers = userRows.filter((u) => !u.isSuspended);
+  if (activeUsers.length === 0) return { byPref, complete: true };
+
+  const settingsRows = await db
+    .select({ userId: userSettings.userId, trailVisibility: userSettings.trailVisibility })
+    .from(userSettings)
+    .where(inArray(userSettings.userId, activeUsers.map((u) => u.id)));
+  const visibilityByUserId = new Map(
+    settingsRows.map((row) => [row.userId, parseTrailVisibility(row.trailVisibility)]),
+  );
+  const publicUsers = activeUsers.filter((u) =>
+    isListedInPrefectureDirectory(visibilityByUserId.get(u.id) ?? "public"),
+  );
+  if (publicUsers.length === 0) return { byPref, complete: true };
+
+  const handles = await getListedHandles(db, publicUsers, VISITED_PREFECTURES_MAX_RESOLVE);
+  for (const user of publicUsers) {
+    if (!handles.get(user.id)?.twitterHandle) continue;
+    for (const pref of prefsByUser.get(user.id) ?? []) {
+      let ids = byPref.get(pref);
+      if (!ids) {
+        ids = new Set();
+        byPref.set(pref, ids);
+      }
+      ids.add(user.id);
+    }
+  }
+  return { byPref, complete: handles.size === publicUsers.length };
 }
 
 // ---------------------------------------------------------------------------
