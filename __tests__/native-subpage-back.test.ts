@@ -75,6 +75,13 @@ describe("ネイティブのタブ外画面の戻るボタン", () => {
     expect(read("components/auth/auth-page-shell.tsx")).toContain("<NativeSubpageBar");
   });
 
+  it("ネイティブのログイン画面は下端のセーフエリアを枠に効かせる（Sign in がシステムナビに沈まない）", () => {
+    const src = read("components/auth/auth-page-shell.tsx");
+    expect(src).toContain('SafeAreaView');
+    expect(src).toMatch(/edges=\{bottomSafeEdges\}/);
+    expect(src).toMatch(/\["bottom"\]/);
+  });
+
   it("ログイン済みの人には、呼び出し側が出し分けを忘れても「はじめる」を出さない", () => {
     expect(read("components/molecules/inline-login-prompt.tsx")).toContain("if (isAuthenticated) return null");
   });
