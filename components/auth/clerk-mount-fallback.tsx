@@ -48,11 +48,17 @@
  *   （chunk 解決待ちの間も app/_layout.tsx が AUTH_LOADING_PLACEHOLDER を配る設計）。
  *   ★2026-10-05 に足した `@/lib/clerk-card-box-model` は **import を一切持たない定数だけのモジュール**
  *     （他モジュールを引き込まないのでチャンクのグラフを変えない）。これ以外は足さない。
+ *   ★例外: kimito-auth-sheet-notice はシートを閉じたあとの案内だけ。react / react-native /
+ *     依存のない palette と結果型だけで、auth-providers も Clerk も引かない。
  * ───────────────────────────────────────────────────────────────────────────
  */
 import { Platform, Pressable, Text, View, useWindowDimensions } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { useAuth } from "@/hooks/use-auth";
+import {
+  KimitoAuthSheetNotice,
+  useKimitoSheetNotice,
+} from "@/components/auth/kimito-auth-sheet-notice";
 import {
   CLERK_CARD_BOX_MODEL,
   CLERK_CARD_PROVIDERS,
@@ -86,12 +92,13 @@ function XGlyph({ size = 20 }: { size?: number }) {
 /** ネイティブの本物（clerk-sign-in.tsx）と同じ 3 ボタン・同じ gap。 */
 function NativeSignInFallback({ login }: { login: ReturnType<typeof useAuth>["login"] }) {
   const box = NATIVE_SIGN_IN_BOX_MODEL;
+  const { notice, settle, dismiss } = useKimitoSheetNotice();
   return (
     <View style={{ gap: box.buttonGap, width: "100%" }}>
       {/* ★灰色の飾りではなく、本物の押せるボタンを出す（529 却下の直し）。
           Guideline 4.8 のため X と Apple を**並べて**出す（片方だけにしない）。 */}
       <Pressable
-        onPress={() => login(undefined, false, "x")}
+        onPress={() => login(undefined, false, "x")?.then(settle("x"))}
         accessibilityRole="button"
         accessibilityLabel="X（旧 Twitter）で続ける"
         style={{
@@ -112,7 +119,7 @@ function NativeSignInFallback({ login }: { login: ReturnType<typeof useAuth>["lo
       </Pressable>
 
       <Pressable
-        onPress={() => login(undefined, false, "apple")}
+        onPress={() => login(undefined, false, "apple")?.then(settle("apple"))}
         accessibilityRole="button"
         accessibilityLabel="Apple で続ける"
         style={{
@@ -128,7 +135,7 @@ function NativeSignInFallback({ login }: { login: ReturnType<typeof useAuth>["lo
       </Pressable>
 
       <Pressable
-        onPress={() => login(undefined, false, "kimito")}
+        onPress={() => login(undefined, false, "kimito")?.then(settle("kimito"))}
         accessibilityRole="button"
         accessibilityLabel="kimito.link で続ける"
         style={{
@@ -144,6 +151,13 @@ function NativeSignInFallback({ login }: { login: ReturnType<typeof useAuth>["lo
           kimito.link で続ける
         </Text>
       </Pressable>
+      <KimitoAuthSheetNotice
+        notice={notice}
+        onKimito={() => login(undefined, false, "kimito")?.then(settle("kimito"))}
+        onX={() => login(undefined, false, "x")?.then(settle("x"))}
+        onApple={() => login(undefined, false, "apple")?.then(settle("apple"))}
+        onClose={dismiss}
+      />
     </View>
   );
 }

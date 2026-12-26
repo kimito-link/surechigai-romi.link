@@ -1,0 +1,45 @@
+{
+  "reviewedSha": "0cbe3e964683c36b4faa5f1d37a6a0dd891c1756",
+  "base": "931b72eec4d4de241fc2eff009f9ad55838978af",
+  "at": "2026-12-26T04:02:38+00:00",
+  "fixedBy": "grok",
+  "what": "kimito.link の認証シートを閉じた・失敗したときに、画面に案内（もう一度・X・Apple・閉じる）を出す。login は kimito のとき cancelled/failed を返す",
+  "why": "シートを閉じると何も起きずに止まり、ログインから抜けられなかった",
+  "focus": "ログイン・X/Apple の従来の動き・Clerk を引かない import の決まり",
+  "files": [
+    "__tests__/kimito-auth-sheet-notice.test.tsx",
+    "__tests__/kimito-native-auth.test.ts",
+    "__tests__/map-tiles-via-own-api.test.ts",
+    "components/auth/clerk-mount-fallback.tsx",
+    "components/auth/kimito-auth-sheet-notice.tsx",
+    "components/organisms/clerk-sign-in.tsx",
+    "components/providers/clerk-auth-bridge.tsx",
+    "lib/auth-context.tsx",
+    "lib/auth/kimito-sheet-result.ts"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 77h31m)"
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 153,
+      "log": "20261226-130000-review-codex.log",
+      "fenced": false,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "components/auth/clerk-mount-fallback.tsx",
+          "line": 95,
+          "reason": "案内状態を一時的な fallback 内に保持しているため、`openKimitoAuthSession()` の待機中に `isAuthReady` が true になると `app/sign-in.tsx` がこのコンポーネントをアンマウントし、シートを閉じた結果の `settle` が画面へ反映されず案内が出ません。",
+          "handled": "直した: app/sign-in.tsx が isAuthReady で ClerkMountFallback から ClerkSignIn に差し替えることを確かめ、案内の状態を部品の useState からモジュールに1つの store（useSyncExternalStore）へ移した。差し替わっても案内が出るテストを足した。"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)neon は枠切れで使えず。codex の指摘1件をコードで確かめて直した。"
+}
