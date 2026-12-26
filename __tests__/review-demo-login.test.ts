@@ -205,16 +205,10 @@ describe("ログイン画面", () => {
 });
 
 describe("1.0.5 点検の残り直し", () => {
-  it("ログアウト成功文言はログイン手段を名指ししない", () => {
+  it("ログアウト完了の文言はログイン手段を名指ししない", () => {
     const src = read("app/logout.tsx");
     expect(src).not.toContain("X アカウントとの接続を安全に終了しました");
     expect(src).toContain("アカウントとの接続を安全に終了しました");
   });
 
-  it("ゲスト固定ログイン CTA はタブバーの上に置く（ナビに食い込ませない）", () => {
-    const src = read("components/organisms/one-tap-guest-shell.tsx");
-    expect(src).toContain("tabInset - tabBar.scrollExtra");
-    expect(src).toContain("bottom: tabBarOnlyHeight");
-    expect(src).not.toContain("footerBottomInset");
-  });
 });

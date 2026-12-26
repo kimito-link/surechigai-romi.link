@@ -13,7 +13,7 @@ import { useLoginGuide } from "@/hooks/use-login-guide";
 import { useResponsive } from "@/hooks/use-responsive";
 import { useTabBarInset } from "@/hooks/use-tab-bar-inset";
 import { buildSignInAutoXHref } from "@/lib/clerk-route";
-import { color, palette, tabBar } from "@/theme/tokens";
+import { color, palette } from "@/theme/tokens";
 import { useWebSideNavActive, WEB_SIDE_NAV_WIDTH } from "@/components/organisms/web-side-nav";
 
 export type OneTapGuestBenefit = {
@@ -186,14 +186,12 @@ export function OneTapGuestShell({
     windowWidth: width,
     hasLoginButtonRow,
   });
-  // 下のタブバーの高さだけ（scrollExtra は含めない）。固定ログイン CTA をタブの上に置く。
-  const tabBarOnlyHeight = Math.max(0, tabInset - tabBar.scrollExtra);
-  const footerPad = 10;
+  const footerBottomInset = Math.max(tabInset - 24, 16);
   const heroMinHeight = Math.max(
     HERO_MIN_HEIGHT,
     height -
       headerSpacerHeight -
-      (isSplitHero ? 0 : footerHeight + tabBarOnlyHeight),
+      (isSplitHero ? 0 : footerHeight + footerBottomInset),
   );
   // サイドバー分（sideNavActive時）と heroPanel の borderLeftWidth(1px) を差し引く。
   const heroMapWidth = isSplitHero
@@ -303,13 +301,10 @@ export function OneTapGuestShell({
       {!isSplitHero ? (
         <View
           // nativeID: App Store スクショ撮影時に隠すためのフック。
-          // ★bottom をタブバー高さにし、枠全体をナビの上に置く（padding だけだと背景が
-          //   タブの下に食い込み、端末によっては「Sign in / はじめる」がナビに重なって見える）。
+          // このフッターはタブバー直上に固定表示されるため、撮影すると
+          // 画面下端で途中から切れて写り、見栄えを損なう（2026-08-05 実画像で確認）。
           nativeID="guest-fixed-footer"
-          style={[
-            styles.fixedFooter,
-            { bottom: tabBarOnlyHeight, paddingBottom: footerPad },
-          ]}
+          style={[styles.fixedFooter, { paddingBottom: footerBottomInset }]}
           onLayout={handleFooterLayout}
         >
           {cta}
