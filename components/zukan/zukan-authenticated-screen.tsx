@@ -84,7 +84,8 @@ export function ZukanAuthenticatedScreen() {
 
   const { data: visitedData, refetch: refetchVisited } = trpc.zukan.visitedPrefectures.useQuery(undefined, {
     ...AUTHENTICATED_QUERY_OPTIONS,
-    staleTime: 5 * 60_000,
+    // サーバーは1回に新しく聞く人数に上限があり、残りは次の呼び出しで埋まるので短めに取り直す
+    staleTime: 60_000,
   });
   const visitedByAnyonePrefSet = useMemo(
     () => new Set((visitedData?.prefectures ?? []).map((p) => p.prefecture)),

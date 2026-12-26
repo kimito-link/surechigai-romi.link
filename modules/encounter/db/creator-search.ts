@@ -233,26 +233,29 @@ export async function searchPublicCreators(
     (u) => !!toPrefectureCreatorListProfile(u, profileByUserId.get(u.id) ?? null).twitterHandle,
   );
 
-  const fallbackListed: typeof listable = [];
-  if (q && directListed.length < CREATOR_SEARCH_LIMIT) {
-    const rest = listable.filter((u) => !directHit(u.id));
+  // 空いた枠を埋める: 先頭30人に入らなかった DB 一致の人と、DB で当たらなかった人。
+  // どちらも listed-handle-cache の @ID で見て、DB で当たらなかった人は @ID・表示名が検索語に当たる人だけ。
+  const fill: typeof listable = [];
+  if (directListed.length < CREATOR_SEARCH_LIMIT) {
+    const topIds = new Set(directTop.map((u) => u.id));
+    const rest = listable.filter((u) => !topIds.has(u.id));
     const handles = await getListedHandles(db, rest, CREATOR_SEARCH_PROFILE_FALLBACK_LIMIT);
     for (const u of rest) {
+      if (fill.length >= CREATOR_SEARCH_LIMIT - directListed.length) break;
       const h = handles.get(u.id);
       if (!h?.twitterHandle) continue;
-      if (textMatchesQuery(h.twitterHandle, q) || textMatchesQuery(h.displayName, q)) {
-        fallbackListed.push(u);
+      if (directHit(u.id) || (q && (textMatchesQuery(h.twitterHandle, q) || textMatchesQuery(h.displayName, q)))) {
+        fill.push(u);
       }
     }
-    // 照合で当たった人だけ、表示用に普通どおりプロフィールを引く（人数はわずか）
-    const need = fallbackListed.slice(0, CREATOR_SEARCH_LIMIT - directListed.length);
-    if (need.length > 0) {
-      const more = await resolvePrefectureCreatorProfiles(db, need);
+    // 枠に入れる人だけ、表示用に普通どおりプロフィールを引く（30人まで）
+    if (fill.length > 0) {
+      const more = await resolvePrefectureCreatorProfiles(db, fill);
       for (const [id, v] of more) profileByUserId.set(id, v);
     }
   }
 
-  const listed = [...directListed, ...fallbackListed]
+  const listed = [...directListed, ...fill]
     .sort(
       (a, b) =>
         (byUser.get(b.id)?.lastStayedAt.getTime() ?? 0) -

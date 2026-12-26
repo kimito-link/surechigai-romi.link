@@ -1,0 +1,86 @@
+{
+  "reviewedSha": "9066ba58751f1f80edba56866dbddf9d78520d63",
+  "base": "d2998fcb21da42231c033b5afa6e323d1ce005b6",
+  "at": "2026-12-26T03:55:54+00:00",
+  "fixedBy": "claude",
+  "what": "PR 312 の別AIレビュー指摘9件の直し: 新しい modules/encounter/db/listed-handle-cache.ts（@ID を30分覚え、1回に聞く人数に上限、X API は呼ばない）、queries.ts の getVisitedPrefectureCounts、creator-search.ts の検索照合、zukan-guest-live.tsx の凡例。もとの変更は さがすの @ID 検索と県の図の『これまでに誰か来た』の色分け",
+  "why": "前回レビュー(20261226-53a69073)の指摘を直したため。りんくさん 12-26 指示（県に色が付いていない、@ID で人が見つからない）",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".cross-review/20261226-53a69073.json",
+    ".decision-receipts.json",
+    "__tests__/listed-handle-cache.test.ts",
+    "components/organisms/japan-block-map-tones.ts",
+    "components/organisms/japan-block-map.tsx",
+    "components/organisms/zukan-guest-live.tsx",
+    "components/zukan/zukan-authenticated-screen.tsx",
+    "modules/encounter/api/zukan.ts",
+    "modules/encounter/core/creator-search.ts",
+    "modules/encounter/db/creator-search.ts",
+    "modules/encounter/db/listed-handle-cache.ts",
+    "modules/encounter/db/prefecture-creator-profiles.ts",
+    "modules/encounter/db/queries.ts"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 77h46m)"
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 5,
+      "log": "20261226-124506-review-codex.log",
+      "fenced": false,
+      "status": "unavailable",
+      "reason": "rc=1 arted\"} {\"type\":\"error\",\"message\":\"Your workspace is out of credits. Add credits to continue.\"} {\"type\":\"turn.failed\",\"error\":{\"message\":\"Your workspace is out of credits. Add credits to continue.\"}}"
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 641,
+      "log": "20261226-124510-review-grok.log",
+      "fenced": true,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "modules/encounter/db/listed-handle-cache.ts",
+          "line": 68,
+          "reason": "`resolvePrefectureCreatorProfiles` が `onFailed` を呼ぶのは例外のときだけ（prefecture-creator-profiles.ts:294-296）。Clerk の `getUserList` 失敗後の `getUser` 失敗は server/clerk-profile-sync.ts:108-110 で握りつぶされ、`@ID` が Clerk にしか無い人は結果 `null` のまま 65-69 行で `twitterHandle: null` として 30 分 `cache.set` される。queries.ts:1604 はその人を県から外し、1614 行は `handles.size` に数えて `complete` にするので、県の色と検索の再照会が TTL の間戻らない。",
+          "handled": "直した: @ID が見つからなかった人は3分だけ覚えて聞き直す（見つかった人は30分）。Clerk の一部失敗が「見つからない」と同じ形で返っても、県の色と検索が3分以内に戻る。テストで確かめる"
+        },
+        {
+          "severity": "高",
+          "file": "modules/encounter/db/listed-handle-cache.ts",
+          "line": 66,
+          "reason": "`resolvePrefectureCreatorProfiles` は X の手がかりが無い人を `result` `null` にする前に、表示名一致で同じ `user.twitterUsername` を書き換える（prefecture-creator-profiles.ts:125-133 と 272-274）。66 行は cached が `null` でも `toPrefectureCreatorListProfile` が `user.twitterUsername` を `@ID` にする（同ファイル 315-318 行）ので、その値を 30 分覚える。queries.ts:1604 と creator-search.ts:241-244 がその `@ID` を県の塗りと検索一致に使う。",
+          "handled": "直した: 解決結果が null の人は @ID 無しとして覚え、途中で書き換わった user.twitterUsername は使わない。テストで確かめる"
+        },
+        {
+          "severity": "中",
+          "file": "modules/encounter/db/creator-search.ts",
+          "line": 255,
+          "reason": "表示用の `resolvePrefectureCreatorProfiles` は 248 行の `need`（30 人から `directListed` を引いた数）だけなのに、255 行は `fallbackListed` 全員を混ぜて 261 行で 30 人に切る。キャッシュにだけ `@ID` がある人は 190-196 行の `users` 取得に `twitterUsername` が無く、276 行で `profile.twitterHandle` が `null` になり落ちる。新しい fallback が direct より新しいと、プロフィールを引いていない人が枠に入って欠ける。",
+          "handled": "直した: 枠に入れる人（fill）を先に30人の空きまでに絞ってから、その人たちだけ表示用にプロフィールを引く。プロフィールを引いていない人は枠に入らない"
+        },
+        {
+          "severity": "中",
+          "file": "modules/encounter/db/creator-search.ts",
+          "line": 229,
+          "reason": "`direct` を `CREATOR_SEARCH_LIMIT` で切ったあと 232 行で `@ID` 無しを外す。`directHit` の 31 人目以降は 238 行の `rest`（`!directHit`）に入らないので、先頭 30 人に `@ID` の無い人がいて `directListed` が 30 未満でも、後ろの DB 一致では空き枠が埋まらない。",
+          "handled": "直した: 先頭30人に入らなかった DB 一致の人も rest に入れ、listed-handle-cache で @ID が分かれば空き枠を埋める（DB で当たらなかった人は @ID・表示名が検索語に当たる人だけ）"
+        },
+        {
+          "severity": "中",
+          "file": "components/organisms/zukan-guest-live.tsx",
+          "line": 120,
+          "reason": "`visitedPrefectures` の `staleTime` が 5 分。サーバは 1 回 100 人までしか新しく聞かず（queries.ts:1496 と 1602）、全員分揃うまで集計を 60 秒キャッシュしない（1515 行と 1614 行）。ゲスト側に取り直しが無く、この 5 分は 100 人に入らなかった県が白いまま残る。認証画面の components/zukan/zukan-authenticated-screen.tsx:87 も同じ `staleTime`。",
+          "handled": "直した: visitedPrefectures の staleTime をゲスト・ログイン後とも60秒にした（サーバーの結果キャッシュと同じ長さ）"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

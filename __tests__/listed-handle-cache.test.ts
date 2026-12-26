@@ -58,4 +58,25 @@ describe("getListedHandles（県の図・検索の @ID 照合）", () => {
     const again = await getListedHandles(db, [user(1)], 10, 2000);
     expect(again.get(1)?.twitterHandle).toBe("ok");
   });
+
+  it("解決結果が null の人は、途中で書き換わった twitterUsername を @ID にしない", async () => {
+    resolveMock.mockImplementation(async (_db: unknown, users: { id: number; twitterUsername?: string }[]) => {
+      for (const u of users) u.twitterUsername = "someone_else";
+      return new Map(users.map((u) => [u.id, null]));
+    });
+    const out = await getListedHandles(db, [user(1)], 10, 1000);
+    expect(out.get(1)?.twitterHandle).toBeNull();
+  });
+
+  it("@ID が無かった人は短い時間だけ覚え、そのあと聞き直す（Clerk の一部失敗で消えたままにしない）", async () => {
+    resolveMock.mockImplementation(async (_db: unknown, users: { id: number }[]) => new Map(users.map((u) => [u.id, null])));
+    await getListedHandles(db, [user(1)], 10, 0);
+    await getListedHandles(db, [user(1)], 10, 60 * 1000);
+    expect(resolveMock).toHaveBeenCalledTimes(1);
+    resolveMock.mockImplementation(async (_db: unknown, users: { id: number }[]) =>
+      new Map(users.map((u) => [u.id, { twitterUsername: "back" }])),
+    );
+    const later = await getListedHandles(db, [user(1)], 10, 4 * 60 * 1000);
+    expect(later.get(1)?.twitterHandle).toBe("back");
+  });
 });

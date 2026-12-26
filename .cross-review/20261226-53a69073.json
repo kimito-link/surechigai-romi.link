@@ -87,7 +87,7 @@
           "file": "modules/encounter/db/creator-search.ts",
           "line": 198,
           "reason": "検索語があるときも users と user_settings を inArray(users.id, allIds) で読む。allIds は公開の足あとがある全員で、検索語に当たった人には絞っていない（user_settings は208行）。",
-          "handled": "直さない（理由）: 検索語に DB で当たらなかった人も @ID で照らすため、掲載できる人全員の users と user_settings が要る。どちらも id で引く2本の問い合わせで、公開の足あとがある人数に比例する（足あとの全件読みは前から同じ）"
+          "handled": "見送り: 検索語に DB で当たらなかった人も @ID で照らすため、掲載できる人全員の users と user_settings が要る。どちらも id で引く2本の問い合わせで、公開の足あとがある人数に比例する（足あとの全件読みは前から同じ）"
         },
         {
           "severity": "低",

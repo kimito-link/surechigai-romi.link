@@ -23,6 +23,12 @@ type DB = PostgresJsDatabase<typeof schema>;
 export type ListedHandle = { twitterHandle: string | null; displayName: string };
 
 const TTL_MS = 30 * 60 * 1000;
+/**
+ * @ID が見つからなかった人を覚える時間。Clerk への問い合わせが一部失敗しても例外にならず
+ * 「見つからない」と同じ形で返る（server/clerk-profile-sync.ts）ため、長く覚えると
+ * その人が県の図・検索から30分消える（2026-12-26 別AIレビュー2回目）。短くして早めに聞き直す。
+ */
+const NEGATIVE_TTL_MS = 3 * 60 * 1000;
 const cache = new Map<number, ListedHandle & { at: number }>();
 
 /** テスト用 */
@@ -44,7 +50,7 @@ export async function getListedHandles(
   const missing: PrefectureCreatorUserRecord[] = [];
   for (const u of users) {
     const hit = cache.get(u.id);
-    if (hit && now - hit.at < TTL_MS) {
+    if (hit && now - hit.at < (hit.twitterHandle ? TTL_MS : NEGATIVE_TTL_MS)) {
       out.set(u.id, { twitterHandle: hit.twitterHandle, displayName: hit.displayName });
     } else {
       missing.push(u);
@@ -63,7 +69,13 @@ export async function getListedHandles(
   if (failed) return out;
 
   for (const u of toResolve) {
-    const p = toPrefectureCreatorListProfile(u, profiles.get(u.id) ?? null);
+    const cached = profiles.get(u.id) ?? null;
+    // ★解決結果が null の人は @ID 無しとして扱う。解決の途中で表示名の一致から u.twitterUsername が
+    //   書き換わることがあり、toPrefectureCreatorListProfile(u, null) だとそれを @ID にしてしまう
+    //   （X の手がかりが無い別アカウントに他人の @ID が付く。2026-12-26 別AIレビュー2回目）。
+    const p = cached
+      ? toPrefectureCreatorListProfile(u, cached)
+      : { twitterHandle: null, displayName: u.name?.trim() || "名無し" };
     const entry = { twitterHandle: p.twitterHandle, displayName: p.displayName };
     cache.set(u.id, { ...entry, at: now });
     out.set(u.id, entry);

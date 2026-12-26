@@ -117,7 +117,8 @@ function ZukanGuestLiveInner({ availableWidth, stacked = false }: ZukanGuestLive
   // これまでに誰かが来た県も薄く塗る（県のページに人がいるのに図が白い、を無くす。2026-12-26）
   const { data: visitedData } = trpc.zukan.visitedPrefectures.useQuery(undefined, {
     retry: 1,
-    staleTime: 5 * 60_000,
+    // サーバーは1回に新しく聞く人数に上限があり、残りは次の呼び出しで埋まるので短めに取り直す
+    staleTime: 60_000,
   });
   const visitedByAnyonePrefSet = new Set((visitedData?.prefectures ?? []).map((row) => row.prefecture));
 
