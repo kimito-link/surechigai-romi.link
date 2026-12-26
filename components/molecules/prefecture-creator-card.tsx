@@ -11,6 +11,8 @@ export type PrefectureCreator = PrefectureCreatorListRow;
 type PrefectureCreatorCardProps = {
   creator: PrefectureCreator;
   onPress?: (shareSlug: string) => void;
+  /** アイコン・名前・@ID を押したとき（行き先へ進む前に呼ぶ） */
+  onPersonPress?: () => void;
   /** 閲覧者の属性。一致したものだけチップを強調する（数字は出さない） */
   viewerCategories?: readonly string[];
   /** 最終滞在の行を差し替える（さがす画面の検索結果では「渋谷区・3時間前」のように場所を出す） */
@@ -26,6 +28,7 @@ type PrefectureCreatorCardProps = {
 export function PrefectureCreatorCard({
   creator,
   onPress,
+  onPersonPress,
   viewerCategories,
   stayedText,
 }: PrefectureCreatorCardProps) {
@@ -60,6 +63,7 @@ export function PrefectureCreatorCard({
         followersCount={creator.followersCount}
         kimitoProfileUrl={creator.kimitoProfileUrl}
         shareSlug={creator.shareSlug}
+        onOpen={onPersonPress}
         recyclingKey={`creator-${creator.userId}-${creator.twitterHandle ?? "x"}`}
         avatarSize={48}
       />

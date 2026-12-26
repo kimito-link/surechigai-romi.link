@@ -1,0 +1,85 @@
+{
+  "reviewedSha": "d70da8be08ecea7e2adaf49c05712b445a558e3f",
+  "base": "f7bc404a53bbb541f27fab1b2af080aa33d06ec3",
+  "at": "2026-12-26T11:27:54+00:00",
+  "fixedBy": "claude",
+  "what": "さがす画面の人をさがす欄にX風の候補一覧（twitter_user_cacheとkimito.link登録者）と端末保存の最近の検索・最近見た人を追加し、既存の足あと検索を維持する",
+  "why": "検索欄をX風の入力候補と履歴に対応させ、初めて見た人でも迷わず人を探せるようにするため",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".decision-receipts.json",
+    "__tests__/account-suggest.test.ts",
+    "__tests__/x-account-search-history.test.ts",
+    "components/zukan/creator-search-panel.tsx",
+    "lib/x-account-search-history.ts",
+    "modules/encounter/api/zukan.ts",
+    "modules/encounter/core/account-suggest.ts",
+    "modules/encounter/db/account-suggest.ts",
+    "server/kimito-x-suggest.ts"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の週間枠切れ (2026-12-29 18:31 JST まで 0%)"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "Codex のクレジット切れ (Your workspace is out of credits)"
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 544,
+      "log": "20261226-201848-review-grok.log",
+      "fenced": true,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "high",
+          "file": "modules/encounter/db/account-suggest.ts",
+          "line": 97,
+          "issue": "足あとの shareSlug を users.openId が twitter:<id> の行だけで引き、キャッシュ配列にだけ attachShareSlugs を掛けているため、Clerk ログイン利用者の候補に shareSlug が付かない。",
+          "handled": "直した: server/kimito-x-suggest.ts から clerkUserId を渡し、結合後の全候補に対して openId が twitter:<id> と clerk:<clerkUserId> の両方で shareSlug を引くようにした。キャッシュだけで上限件数に達した場合は Clerk 検索を省く。"
+        },
+        {
+          "severity": "high",
+          "file": "modules/encounter/db/account-suggest.ts",
+          "line": 81,
+          "issue": "キャッシュ候補の全員に公開ページの有無を確かめず kimitoProfileHref (https://kimito.link/<名前>/) を入れている。",
+          "handled": "直した: キャッシュ候補は lib/x/person-link.ts の kimitoPersonHref (https://kimito.link/x-user/<名前>/) に変更した。"
+        },
+        {
+          "severity": "medium",
+          "file": "modules/encounter/api/zukan.ts",
+          "line": 42,
+          "issue": "Clerk を読む回数制限の Map が期限切れキーを消さない。",
+          "handled": "直した: allowSuggestKimito で件数が500以上に達したら期限切れキーを削除するようにした。api/trpc/[trpc].ts は本PRの対象外のため既存インフラ方針に委ねる。"
+        },
+        {
+          "severity": "medium",
+          "file": "server/kimito-x-suggest.ts",
+          "line": 92,
+          "issue": "候補にする X 連携の条件で verification.status を見ておらず、壊れた連携も候補に入る。",
+          "handled": "直した: lib/clerk-twitter-profile.ts と同じく verification.status が空または verified の連携だけを採用するようにし、単体テストを追加した。"
+        },
+        {
+          "severity": "medium",
+          "file": "components/zukan/creator-search-panel.tsx",
+          "line": 197,
+          "issue": "onBlur の 180ms タイマーを onFocus やアンマウント時に解除しておらず、再フォーカス後に履歴が閉じるおそれがある。",
+          "handled": "直した: blurTimerRef でタイマーを保持し、onFocus・次の onBlur・アンマウント時に clearTimeout するようにした。"
+        },
+        {
+          "severity": "low",
+          "file": "components/zukan/creator-search-panel.tsx",
+          "line": 100,
+          "issue": "suggestAccounts の isError を受け取っておらず、候補取得失敗時に理由が出ない。",
+          "handled": "直した: isError を受け取り、候補が空かつ取得失敗時に「候補を読み込めませんでした」と表示するようにした。"
+        }
+      ]
+    }
+  ],
+  "note": "cross_review.py 実行中に共有リポへ refs/tags/known-good/* が別プロセスから fetch されたが、grok 自体は fenced=true の読み取り専用で完走。ログ 20261226-201848-review-grok.log の指摘6件をすべてコードで確かめて修正した (docs/ai-rules/24_CROSS_AI_REVIEW.md)。"
+}
