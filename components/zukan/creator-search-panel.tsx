@@ -132,10 +132,12 @@ export function CreatorSearchPanel({ viewerCategories, compact = false }: Props)
   // 人を押すと足あと（地図と一覧）が開くことを一言で伝える。聖地巡礼の入口（2026-12-10 会議）
   const hint = creators.length > 0 ? "押すと、その人の足あとを地図でたどれます" : null;
 
+  const utils = trpc.useUtils();
+
   const openPerson = useCallback(async (
     person: AccountPick,
     alsoQuery?: string,
-    options?: { useStoredShareSlug?: boolean },
+    options?: { recent?: boolean },
   ) => {
     const people = await rememberRecentPerson({
       id: person.id,
@@ -153,9 +155,22 @@ export function CreatorSearchPanel({ viewerCategories, compact = false }: Props)
       setRecentQueries(await rememberRecentQuery(text));
     }
 
-    // 最近見た人は、端末に覚えた shareSlug を使わない。覚えたあとに足あとを公開から変えた人の
-    // 古い行き先を開かないよう、kimito.link のプロフィールへ進む。
-    if (person.shareSlug && options?.useStoredShareSlug !== false) {
+    if (options?.recent) {
+      // 最近見た人は、端末に覚えた shareSlug をそのまま使わない。サーバーでいまも公開の足あとかを確かめ、
+      // 公開なら足あとページへ、そうでなければ kimito.link のプロフィールへ進む。
+      try {
+        const trail = await utils.zukan.recentPersonTrail.fetch({
+          username: person.username,
+          shareSlug: person.shareSlug ?? null,
+        });
+        if (trail.shareSlug) {
+          navigate.toPublicTrail(trail.shareSlug);
+          return;
+        }
+      } catch {
+        // 確かめられなかったときは、古い行き先を開かずに下の進み方にする
+      }
+    } else if (person.shareSlug) {
       navigate.toPublicTrail(person.shareSlug);
       return;
     }
@@ -293,7 +308,7 @@ export function CreatorSearchPanel({ viewerCategories, compact = false }: Props)
               {recentPeople.map((p) => (
                 <Pressable
                   key={p.username.toLowerCase()}
-                  onPress={() => void openPerson(p, undefined, { useStoredShareSlug: false })}
+                  onPress={() => void openPerson(p, undefined, { recent: true })}
                   style={styles.personChip}
                   accessibilityRole="button"
                   accessibilityLabel={`${p.name} @${p.username} ${followersText(p.followersCount)}`}
@@ -340,7 +355,10 @@ export function CreatorSearchPanel({ viewerCategories, compact = false }: Props)
           <Text style={styles.hintText}>候補を探しています…</Text>
         </View>
       ) : null}
-      {showCandidates && suggestError && !suggestFetching && candidates.length === 0 ? (
+      {showCandidates &&
+      (suggestError || suggestData?.kimitoUnavailable) &&
+      !suggestFetching &&
+      candidates.length === 0 ? (
         <Text style={styles.hintText}>候補を読み込めませんでした</Text>
       ) : null}
 

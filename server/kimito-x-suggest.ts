@@ -39,6 +39,8 @@ export type KimitoSuggestDeps = {
 
 export type KimitoSuggestRemoteGate = {
   allowRemote?: () => boolean;
+  /** Clerk を読めなかったとき（鍵が無い・問い合わせが失敗した）に呼ぶ。上限で読まなかったときは呼ばない */
+  onUnavailable?: () => void;
 };
 
 export type KimitoSuggestProfile = {
@@ -150,7 +152,10 @@ export async function searchKimitoSuggestProfiles(
   const q = normalizeSuggestQuery(rawQuery);
   if (!q) return [];
   const resolved = deps === undefined ? defaultDeps() : deps;
-  if (!resolved) return [];
+  if (!resolved) {
+    gate.onUnavailable?.();
+    return [];
+  }
   if (gate.allowRemote && !gate.allowRemote()) return [];
   const qLower = q.toLowerCase();
   let list: KimitoClerkUserLite[] = [];
@@ -161,6 +166,7 @@ export async function searchKimitoSuggestProfiles(
       "[kimito-x-suggest] failed:",
       err instanceof Error ? err.message : "unknown",
     );
+    gate.onUnavailable?.();
     return [];
   }
   const now = new Date(resolved.now());

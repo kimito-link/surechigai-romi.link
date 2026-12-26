@@ -1,0 +1,74 @@
+{
+  "reviewedSha": "60ac2da585eb1af23bdc8a74b5655f05847ca5f1",
+  "base": "f7bc404a53bbb541f27fab1b2af080aa33d06ec3",
+  "at": "2026-12-26T16:12:35+00:00",
+  "fixedBy": "cursor",
+  "what": "さがすの候補と最近見た人に、アイコン・アカウント名・@ID とあわせてフォロワー数を出す。数が無いときは「フォロワー未取得」。3回目の grok レビュー（e22ffe891、指摘7件）の直し: キャッシュが上限でも kimito.link 登録者を読んでフォロワー数・写真・Clerk で入った人の足あとページを補う。本人の X ログイン記録から DB だけで公開の足あとページを付ける。停止中の人とブロック関係の相手を候補から外す。検索結果のアイコン・名前・@ID を押しても最近見た人に覚える。最近見た人を押したときは端末に覚えた shareSlug を使わない。候補の手続きを本番の tRPC の回数制限に入れる。X 連携の provider 判定を isXProvider にそろえる",
+  "why": "2026-12-23 のシリーズ共通ルール「人を出す場所は、アイコン・アカウント名・@ID・フォロワー数をセットで出す」に、さがすの候補と最近見た人を合わせるため。有料の X API は呼ばない",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".cross-review/20261226-d70da8be.json",
+    ".decision-receipts.json",
+    "__tests__/account-suggest.test.ts",
+    "__tests__/x-account-search-history.test.ts",
+    "api/trpc/[trpc].ts",
+    "components/molecules/person-identity.tsx",
+    "components/molecules/prefecture-creator-card.tsx",
+    "components/organisms/one-tap-guest-shell.tsx",
+    "components/zukan/creator-search-panel.tsx",
+    "components/zukan/zukan-authenticated-screen.tsx",
+    "lib/x-account-search-history.ts",
+    "modules/encounter/api/zukan.ts",
+    "modules/encounter/core/account-suggest.ts",
+    "modules/encounter/db/account-suggest.ts",
+    "server/kimito-x-suggest.ts"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 1021,
+      "log": "20261227-005529-review-grok.log",
+      "fenced": true,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "modules/encounter/db/account-suggest.ts",
+          "line": 294,
+          "reason": "停止・ブロックの除外は、候補に結び付いた利用者 id が無いと候補を残す。Clerk ログインの openId は `clerk:` なのでキャッシュの `twitter:<id>` では結び付かず、今回の Clerk 検索（`KIMITO_SUGGEST_LIMIT` の8件）に入らず `twitter_follow_status` も無い人は、停止中でもブロック相手でも候補に残る。",
+          "handled": "見送り: コードで確かめた。Clerk で入った人の @ID は users に無く、Clerk の X 連携は twitter_user_cache に書くだけで利用者 id と結び付けていない（server/clerk-profile-sync.ts の syncClerkTwitterProfileToDb）。今回の Clerk 検索に入らず本人の X ログイン記録も無い人は、DB だけでは候補と利用者を結び付けられない。結び付けるには Clerk を別に呼ぶか、結び付かない覚えている @ID を全部隠すことになり、未登録の人も候補から消える。結び付かない候補には足あとページを付けないので、押しても kimito.link のプロフィールへ進むだけ。"
+        },
+        {
+          "severity": "高",
+          "file": "modules/encounter/db/account-suggest.ts",
+          "line": 166,
+          "reason": "公開足あとの shareSlug は `twitter_follow_status` を `limit(200)` で切った行だけを見て、198行で userId が1人のとき付けている。このテーブルは `targetTwitterId` ごとに行があるので、同一利用者の行で200に達すると別利用者の行が結果に入らない。切った後の集合が1人なら、同じ @ID の別利用者の公開足あとを候補に載せる。ブロック除外の243行も同じ上限で、枠の外の相手は残る。",
+          "handled": "直した: 本人の X ログイン記録は利用者と @ID の組で重複を除いて（selectDistinct）全部読むようにし、足あとページの照合と停止・ブロックの除外の limit(200) を外した。利用者の停止・公開の確認の limit(200) も外した。"
+        },
+        {
+          "severity": "高",
+          "file": "modules/encounter/api/zukan.ts",
+          "line": 348,
+          "reason": "Clerk を読む60回/時のキーが `server/_core/rate-limiter.ts` の `getClientIp` で、`x-forwarded-for` の先頭を使い、`/^[\\d.:]+$/` に合わない IPv6 は `req.ip` か `remoteAddress` か `\"unknown\"` にまとめる。同じ変更の本番 tRPC 制限（`api/trpc/[trpc].ts:70`）は `cf-connecting-ip` を先に使う。先頭を変えると60回/時の枠が分かれ、IPv6 は多数の人が1枠を共有する。",
+          "handled": "直した: modules/encounter/api/zukan.ts の接続元の判別を、本番の tRPC の回数制限と同じ順（cf-connecting-ip・x-real-ip・x-forwarded-for の先頭）にし、IPv6 もそのまま使うようにした。"
+        },
+        {
+          "severity": "中",
+          "file": "components/zukan/creator-search-panel.tsx",
+          "line": 166,
+          "reason": "検索結果の `kimitoProfileUrl` は公開ページが確かめられたときだけ付き、無い人は null のまま最近見た人に覚える。読み出しは shareSlug を捨て（`lib/x-account-search-history.ts:59`）、押下は `useStoredShareSlug: false` なので、166行はページを開かず検索欄へ @ID を入れる。",
+          "handled": "直した: 覚えた shareSlug を手がかりとして読み出し、最近見た人を押したときは zukan.recentPersonTrail でいまも公開・停止中でない・ブロック関係でないことを DB だけで確かめてから足あとページへ進むようにした。確かめられないときは以前どおり kimito.link のプロフィールか検索欄にする。"
+        },
+        {
+          "severity": "中",
+          "file": "server/kimito-x-suggest.ts",
+          "line": 164,
+          "reason": "Clerk の `getUserList` が失敗すると空配列を返し、tRPC はエラーにならずそのまま返る。キャッシュも空のとき、画面の「候補を読み込めませんでした」は `isError` のときだけなので出ない。",
+          "handled": "直した: Clerk を読めなかったとき（鍵が無い・問い合わせの失敗）は kimitoUnavailable を返し、候補が空なら「候補を読み込めませんでした」を出すようにした。上限で読まなかったときは含めない。"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

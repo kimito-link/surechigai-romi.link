@@ -156,14 +156,15 @@ async function slugsByOwnXLoginRecord(
   const names = [...new Set(candidates.map((c) => c.username.toLowerCase()).filter(Boolean))];
   if (names.length === 0) return out;
 
+  // このテーブルは相手（targetTwitterId）ごとに行があるので、利用者と @ID の組で重複を除いて全部読む。
+  // 件数で切ると、同じ @ID の別の利用者の行が落ちて「1人だけ」と誤り、別人の足あとを付けうる。
   const records = await db
-    .select({
+    .selectDistinct({
       userId: twitterFollowStatus.userId,
       twitterUsername: twitterFollowStatus.twitterUsername,
     })
     .from(twitterFollowStatus)
-    .where(inArray(sql<string>`lower(${twitterFollowStatus.twitterUsername})`, names))
-    .limit(200);
+    .where(inArray(sql<string>`lower(${twitterFollowStatus.twitterUsername})`, names));
   if (records.length === 0) return out;
 
   const userIds = [...new Set(records.map((r) => r.userId))];
@@ -176,8 +177,7 @@ async function slugsByOwnXLoginRecord(
     })
     .from(users)
     .leftJoin(userSettings, eq(userSettings.userId, users.id))
-    .where(inArray(users.id, userIds))
-    .limit(200);
+    .where(inArray(users.id, userIds));
   const slugByUserId = new Map<number, string>();
   for (const r of rows) {
     if (r.isSuspended) continue;
@@ -240,14 +240,14 @@ async function appUserIdsByCandidate(
   }
   const names = [...new Set(candidates.map((c) => c.username.toLowerCase()).filter(Boolean))];
   if (names.length > 0) {
+    // 相手ごとに行があるので、利用者と @ID の組で重複を除いて全部読む（件数で切ると停止中・ブロックの相手を見落とす）
     const records = await db
-      .select({
+      .selectDistinct({
         userId: twitterFollowStatus.userId,
         twitterUsername: twitterFollowStatus.twitterUsername,
       })
       .from(twitterFollowStatus)
-      .where(inArray(sql<string>`lower(${twitterFollowStatus.twitterUsername})`, names))
-      .limit(200);
+      .where(inArray(sql<string>`lower(${twitterFollowStatus.twitterUsername})`, names));
     for (const rec of records) {
       const key = rec.twitterUsername?.replace(/^@/, "").trim().toLowerCase();
       if (key) add(key, rec.userId);
@@ -275,8 +275,7 @@ async function dropHiddenCandidates(
   const flags = await db
     .select({ id: users.id, isSuspended: users.isSuspended })
     .from(users)
-    .where(inArray(users.id, allIds))
-    .limit(200);
+    .where(inArray(users.id, allIds));
   for (const r of flags) if (r.isSuspended) hidden.add(r.id);
 
   if (viewerUserId != null) {
@@ -332,9 +331,14 @@ export async function suggestAccounts(
     /** ログインしている見ている人。ブロック関係の相手を候補から外すのに使う */
     viewerUserId?: number;
   } = {},
-): Promise<{ status: "ok" | "invalid"; candidates: AccountSuggestCandidate[] }> {
+): Promise<{
+  status: "ok" | "invalid";
+  candidates: AccountSuggestCandidate[];
+  /** kimito.link 登録者（Clerk）を読めなかった。候補が空のとき「読み込めなかった」と伝えるのに使う */
+  kimitoUnavailable: boolean;
+}> {
   const q = normalizeSuggestQuery(rawQuery);
-  if (!q) return { status: "invalid", candidates: [] };
+  if (!q) return { status: "invalid", candidates: [], kimitoUnavailable: false };
 
   const clerkIdByUsername = new Map<string, string>();
   const deps: AccountSuggestDeps = { ...defaultDeps(db, clerkIdByUsername), ...options.deps };
@@ -342,8 +346,12 @@ export async function suggestAccounts(
   const cachedMerged = mergeSuggestCandidates([cached], ACCOUNT_SUGGEST_LIMIT);
   // キャッシュだけで上限に達しても kimito.link 登録者を読み、同じ @ID の人のフォロワー数・写真と、
   // Clerk で入った人の足あとページを補う。読むときも IP ごとの上限は同じように効く。
+  let kimitoUnavailable = false;
   const kimito = await deps.searchKimito(q, {
     allowRemote: options.allowKimitoRemote,
+    onUnavailable: () => {
+      kimitoUnavailable = true;
+    },
   });
 
   const merged = mergeSuggestCandidates([cachedMerged, kimito], ACCOUNT_SUGGEST_LIMIT);
@@ -355,5 +363,102 @@ export async function suggestAccounts(
   return {
     status: "ok",
     candidates,
+    kimitoUnavailable,
   };
+}
+
+/**
+ * 「最近見た人」を押したときの行き先。端末に覚えた頃の足あとページ（shareSlug）をそのまま使わず、いまの DB で確かめる。
+ * - 覚えた shareSlug があれば、その持ち主がいまも公開の足あとで、停止中でもブロック関係でもないときだけ返す。
+ * - 無ければ、@ID から候補と同じやり方（DB だけ）で公開の足あとページを探す。
+ * 足あとを公開から変えた人・停止中の人の古い行き先は返さない。Clerk・X API は呼ばない。
+ */
+export async function resolveRecentPersonTrail(
+  db: DB | null,
+  input: { username: string; shareSlug?: string | null },
+  viewerUserId?: number,
+): Promise<{ shareSlug: string | null }> {
+  if (!db) return { shareSlug: null };
+  const username = normalizeSuggestQuery(input.username);
+  if (!username) return { shareSlug: null };
+
+  const blocked = new Set<number>();
+  if (viewerUserId != null) {
+    const blockRows = await db
+      .select({ blockerId: blocks.blockerId, blockedId: blocks.blockedId })
+      .from(blocks)
+      .where(or(eq(blocks.blockerId, viewerUserId), eq(blocks.blockedId, viewerUserId)));
+    for (const b of blockRows) {
+      blocked.add(b.blockerId === viewerUserId ? b.blockedId : b.blockerId);
+    }
+  }
+
+  const stored = input.shareSlug ?? null;
+  if (isValidShareSlug(stored)) {
+    const rows = await db
+      .select({
+        id: users.id,
+        shareSlug: users.shareSlug,
+        isSuspended: users.isSuspended,
+        trailVisibility: userSettings.trailVisibility,
+      })
+      .from(users)
+      .leftJoin(userSettings, eq(userSettings.userId, users.id))
+      .where(eq(users.shareSlug, stored))
+      .limit(1);
+    const owner = rows[0];
+    if (
+      owner &&
+      !owner.isSuspended &&
+      !blocked.has(owner.id) &&
+      isListedInPrefectureDirectory(parseTrailVisibility(owner.trailVisibility))
+    ) {
+      return { shareSlug: stored };
+    }
+    return { shareSlug: null };
+  }
+
+  const cached = await db
+    .select({ twitterId: twitterUserCache.twitterId, twitterUsername: twitterUserCache.twitterUsername })
+    .from(twitterUserCache)
+    .where(sql`lower(${twitterUserCache.twitterUsername}) = ${username.toLowerCase()}`)
+    .limit(1);
+  const candidate: AccountSuggestCandidate = {
+    id: cached[0]?.twitterId || "",
+    name: username,
+    username,
+    profileImage: "",
+    source: "cache",
+  };
+  const idsByName = await appUserIdsByCandidate(db, [candidate], new Map());
+  const ids = idsByName.get(username.toLowerCase());
+  if (ids && [...ids].some((id) => blocked.has(id))) return { shareSlug: null };
+  const slug = (await slugsByOwnXLoginRecord(db, [candidate])).get(username.toLowerCase()) ?? null;
+  if (slug) return { shareSlug: slug };
+
+  // X でログインした人（openId = twitter:<id>）は、覚えている @ID の X の数値 ID から引ける
+  if (candidate.id) {
+    const rows = await db
+      .select({
+        id: users.id,
+        shareSlug: users.shareSlug,
+        isSuspended: users.isSuspended,
+        trailVisibility: userSettings.trailVisibility,
+      })
+      .from(users)
+      .leftJoin(userSettings, eq(userSettings.userId, users.id))
+      .where(eq(users.openId, `twitter:${candidate.id}`))
+      .limit(1);
+    const owner = rows[0];
+    if (
+      owner &&
+      !owner.isSuspended &&
+      !blocked.has(owner.id) &&
+      isValidShareSlug(owner.shareSlug) &&
+      isListedInPrefectureDirectory(parseTrailVisibility(owner.trailVisibility))
+    ) {
+      return { shareSlug: owner.shareSlug };
+    }
+  }
+  return { shareSlug: null };
 }

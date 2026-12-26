@@ -52,11 +52,11 @@ export async function loadRecentPeople(): Promise<RecentXPerson[]> {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    // 覚えた shareSlug は読み出さない。覚えたあとに足あとを公開から変えた人の古い行き先を使わないため
+    // 覚えた shareSlug は、押したときにサーバーでいまも公開かを確かめるための手がかりとしてだけ読む。
+    // そのまま行き先には使わない（覚えたあとに足あとを公開から変えた人の古い行き先を開かないため）。
     return parsed
       .map(asPerson)
       .filter((p): p is RecentXPerson => !!p)
-      .map((p) => ({ ...p, shareSlug: null }))
       .slice(0, MAX_PEOPLE);
   } catch {
     return [];

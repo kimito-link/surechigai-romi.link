@@ -162,7 +162,7 @@ describe("suggestAccounts / merge", () => {
         searchKimito: async () => [],
       },
     });
-    expect(result).toEqual({ status: "invalid", candidates: [] });
+    expect(result).toEqual({ status: "invalid", candidates: [], kimitoUnavailable: false });
   });
 
   it("同じ @ID の候補は、先の候補に無いフォロワー数と写真をあとの候補から補う", () => {

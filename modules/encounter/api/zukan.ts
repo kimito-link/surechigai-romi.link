@@ -28,14 +28,34 @@ import { getYearReview, getPublicYearSummaryBySlug } from "../db/year-review-que
 import { getMyDataExportPage } from "../db/data-export-queries.js";
 import { jstYear } from "../core/year-review.js";
 import { searchPublicCreators } from "../db/creator-search.js";
-import { suggestAccounts as suggestAccountCandidates } from "../db/account-suggest.js";
+import {
+  suggestAccounts as suggestAccountCandidates,
+  resolveRecentPersonTrail,
+} from "../db/account-suggest.js";
 import {
   CREATOR_SEARCH_MAX_QUERY,
   CREATOR_SEARCH_RECENT_WINDOWS_DAYS,
   normalizeCreatorSearchQuery,
   recentWindowMs,
 } from "../core/creator-search.js";
-import { getClientIp } from "../../../server/_core/rate-limiter.js";
+/**
+ * 接続元の判別。本番の tRPC の回数制限（api/trpc/[trpc].ts）と同じ順で、cf-connecting-ip・x-real-ip・x-forwarded-for の先頭を見る。
+ * IPv6 もそのまま使い、複数の人が "unknown" の1枠を共有しないようにする。
+ */
+function getClientIp(req: { headers?: Record<string, unknown>; socket?: { remoteAddress?: string } } | undefined): string {
+  const headers = req?.headers ?? {};
+  const first = (value: unknown): string | undefined => {
+    const raw = Array.isArray(value) ? value[0] : value;
+    return typeof raw === "string" ? raw.split(",")[0]?.trim() || undefined : undefined;
+  };
+  return (
+    first(headers["cf-connecting-ip"]) ||
+    first(headers["x-real-ip"]) ||
+    first(headers["x-forwarded-for"]) ||
+    req?.socket?.remoteAddress ||
+    "unknown"
+  );
+}
 
 /** Clerk を読む候補検索の IP 上限（1時間）。キャッシュ候補は上限の外 */
 const SUGGEST_KIMITO_PER_IP_PER_HOUR = 60;
@@ -351,6 +371,22 @@ export const zukanRouter = router({
         allowKimitoRemote: () => allowSuggestKimito(ip),
         viewerUserId,
       });
-      return { candidates: result.candidates };
+      return { candidates: result.candidates, kimitoUnavailable: result.kimitoUnavailable };
+    }),
+
+  /**
+   * 「最近見た人」を押したとき、いまも公開の足あとページかを DB だけで確かめる（公開・未ログインでも可）。
+   */
+  recentPersonTrail: publicProcedure
+    .input(
+      z.object({
+        username: z.string().max(CREATOR_SEARCH_MAX_QUERY * 2),
+        shareSlug: z.string().max(32).nullable().optional(),
+      }),
+    )
+    .query(async ({ ctx, input }) => {
+      const db = await getDb();
+      const viewerUserId = ctx.user && ctx.user.id > 0 ? ctx.user.id : undefined;
+      return resolveRecentPersonTrail(db, input, viewerUserId);
     }),
 });
