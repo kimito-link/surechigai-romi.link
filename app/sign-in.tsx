@@ -33,6 +33,8 @@ export default function SignInScreen() {
   const [isCallback, setIsCallback] = useState(() =>
     Platform.OS === "web" ? isClerkHashSsoCallback() : false,
   );
+  // 立て直し案内の「デモアカウントでログイン」から ReviewDemoLogin を開く（カウンタで再オープン可）
+  const [demoOpenRequest, setDemoOpenRequest] = useState(0);
   const { isAuthReady, isAuthenticated, user } = useAuth();
   const nativeParams = useLocalSearchParams<{ redirect_url?: string }>();
 
@@ -84,8 +86,11 @@ export default function SignInScreen() {
     ) : (
       // App Review 用のデモログイン（2.1(a)）。ネイティブだけ。Web は Clerk 標準の <SignIn />
       <View style={{ gap: 12, width: "100%" }}>
-        <ClerkSignIn redirectUrl={redirectUrl} />
-        <ReviewDemoLogin />
+        <ClerkSignIn
+          redirectUrl={redirectUrl}
+          onOpenDemo={() => setDemoOpenRequest((n) => n + 1)}
+        />
+        <ReviewDemoLogin openRequest={demoOpenRequest} />
       </View>
     )
   ) : (
