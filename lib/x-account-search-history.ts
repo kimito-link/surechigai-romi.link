@@ -97,6 +97,14 @@ export async function rememberRecentPerson(
     seenAt: person.seenAt ?? Date.now(),
   };
   const prev = await loadRecentPeople();
+  // 同じ人をあとから押したとき、そのときに分からなかった写真・フォロワー数・kimito.link の行き先は、前に覚えた値を残す。
+  // shareSlug は残さない（足あとを公開から変えた人の古い行き先を使い続けないため）。
+  const old = prev.find((p) => p.username.toLowerCase() === username.toLowerCase());
+  if (old) {
+    if (!next.profileImage && old.profileImage) next.profileImage = old.profileImage;
+    if (next.followersCount == null && old.followersCount != null) next.followersCount = old.followersCount;
+    if (!next.kimitoProfileUrl && old.kimitoProfileUrl) next.kimitoProfileUrl = old.kimitoProfileUrl;
+  }
   const merged = [
     next,
     ...prev.filter((p) => p.username.toLowerCase() !== username.toLowerCase()),

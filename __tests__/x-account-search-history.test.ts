@@ -60,6 +60,20 @@ describe("x-account-search-history", () => {
     expect(people.find((p) => p.username === "carol")?.followersCount).toBeUndefined();
   });
 
+  it("同じ人をあとから押して数が無いときは、前に覚えたフォロワー数と写真を残す", async () => {
+    await rememberRecentPerson({
+      id: "1",
+      name: "A",
+      username: "alice",
+      profileImage: "https://pbs.twimg.com/profile_images/1/a_400x400.jpg",
+      followersCount: 500,
+    });
+    await rememberRecentPerson({ id: "1", name: "A", username: "alice", profileImage: "" });
+    const [alice] = await loadRecentPeople();
+    expect(alice.followersCount).toBe(500);
+    expect(alice.profileImage).toBe("https://pbs.twimg.com/profile_images/1/a_400x400.jpg");
+  });
+
   it("最近の検索を先頭に重ね、消すと空になる", async () => {
     await rememberRecentQuery("pa");
     await rememberRecentQuery("konta");

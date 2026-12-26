@@ -7,10 +7,11 @@
  * ★公開の県一覧・人数には使わない。本人がさがす欄で打っているときの候補だけ。
  * ★有料の X Search API は呼ばない。
  */
-import { ilike, inArray, or, type SQL } from "drizzle-orm";
+import { eq, ilike, inArray, or, type SQL } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import * as schema from "../../../drizzle/schema/index.js";
-import { twitterUserCache, users } from "../../../drizzle/schema/index.js";
+import { twitterUserCache, userSettings, users } from "../../../drizzle/schema/index.js";
+import { isListedInPrefectureDirectory, parseTrailVisibility } from "../core/trail-visibility.js";
 import { normalizeTwitterAvatarUrl } from "../../../lib/profile-image.js";
 import { isValidShareSlug } from "../../../lib/twitter-username.js";
 import { kimitoPersonHref } from "../../../lib/x/person-link.js";
@@ -102,14 +103,23 @@ async function attachShareSlugs(
   if (openIds.length === 0) return candidates;
 
   const rows = await db
-    .select({ openId: users.openId, shareSlug: users.shareSlug })
+    .select({
+      id: users.id,
+      openId: users.openId,
+      shareSlug: users.shareSlug,
+      trailVisibility: userSettings.trailVisibility,
+    })
     .from(users)
+    .leftJoin(userSettings, eq(userSettings.userId, users.id))
     .where(inArray(users.openId, openIds))
     .limit(50);
 
   const byOpenId = new Map<string, string>();
   for (const r of rows) {
     if (!isValidShareSlug(r.shareSlug) || !r.openId) continue;
+    // 県別一覧に載る「公開」の人だけ足あとページへつなぐ。
+    // link（URL を知っている人だけ）・acquaintance・private の人の shareSlug は、さがす候補から渡さない。
+    if (!isListedInPrefectureDirectory(parseTrailVisibility(r.trailVisibility))) continue;
     byOpenId.set(r.openId, r.shareSlug);
   }
 
