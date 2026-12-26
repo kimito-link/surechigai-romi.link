@@ -80,9 +80,20 @@ function mergeWithClerkProfile(
 }
 
 /** 一覧表示用: userId → 解決済み X プロフィール（無ければ null） */
+export type ResolveProfilesOptions = {
+  /**
+   * X API（フォロワー数・画像の取り直し、月100件の無料枠）を呼ばない。@ID と表示名だけ要る経路用
+   * （県の図の塗り・検索の @ID 照合。2026-12-26 別AIレビュー）。Clerk と DB のキャッシュだけで引く。
+   */
+  skipExternalEnrich?: boolean;
+  /** 解決そのものが例外で失敗したときに呼ぶ（全員 null の結果を「@ID が無い」とキャッシュしないため） */
+  onFailed?: () => void;
+};
+
 export async function resolvePrefectureCreatorProfiles(
   db: DB,
   activeUsers: PrefectureCreatorUserRecord[],
+  options: ResolveProfilesOptions = {},
 ): Promise<Map<number, TwitterCacheInfo | null>> {
   const result = new Map<number, TwitterCacheInfo | null>();
   if (activeUsers.length === 0) return result;
@@ -214,6 +225,10 @@ export async function resolvePrefectureCreatorProfiles(
       }
     }
 
+    if (options.skipExternalEnrich) {
+      needsEnrich.clear();
+      needsAvatar.clear();
+    }
     await Promise.allSettled([
       ...[...needsEnrich].map(async (username) => {
         const enriched = await enrichTwitterProfile(db, username);
@@ -278,6 +293,7 @@ export async function resolvePrefectureCreatorProfiles(
     }
   } catch (err) {
     console.error("[resolvePrefectureCreatorProfiles] failed:", err);
+    options.onFailed?.();
     for (const user of activeUsers) {
       result.set(user.id, null);
     }

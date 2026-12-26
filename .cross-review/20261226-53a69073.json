@@ -1,0 +1,110 @@
+{
+  "reviewedSha": "53a690732fea686e9a4fc9c41978e4cfb0a8644e",
+  "base": "931b72eec4d4de241fc2eff009f9ad55838978af",
+  "at": "2026-12-26T02:53:43+00:00",
+  "fixedBy": "claude",
+  "what": "さがす: @ID で Clerk の人も当たるように・県の図に「これまでに誰か来た」を薄く塗る（PR 312）",
+  "why": "りんくさん 12-26 指示（新潟などの県に色が付いていない、@ID で人が見つからない）",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".decision-receipts.json",
+    "components/organisms/japan-block-map-tones.ts",
+    "components/organisms/japan-block-map.tsx",
+    "components/organisms/zukan-guest-live.tsx",
+    "components/zukan/zukan-authenticated-screen.tsx",
+    "modules/encounter/api/zukan.ts",
+    "modules/encounter/core/creator-search.ts",
+    "modules/encounter/db/creator-search.ts",
+    "modules/encounter/db/queries.ts"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 78h49m)"
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 5,
+      "log": "20261226-114149-review-codex.log",
+      "fenced": false,
+      "status": "unavailable",
+      "reason": "rc=1 arted\"} {\"type\":\"error\",\"message\":\"Your workspace is out of credits. Add credits to continue.\"} {\"type\":\"turn.failed\",\"error\":{\"message\":\"Your workspace is out of credits. Add credits to continue.\"}}"
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 712,
+      "log": "20261226-114148-review-grok.log",
+      "fenced": true,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "modules/encounter/db/queries.ts",
+          "line": 1595,
+          "reason": "公開の visitedPrefectures はキャッシュミスのたび、公開の足あとがある全員を resolvePrefectureCreatorProfiles に渡す。locations は停止中でなく未削除の行を全件読み（1534行）、Clerk の getUserList と失敗時の getUser 並列（server/clerk-profile-sync.ts:85, 101）、フォロワー数や画像が無いハンドルへの X API（modules/encounter/db/prefecture-creator-profiles.ts:202, 217）まで人数の上限が無い。ログインも同じ CLERK_SECRET_KEY の authenticateRequest と getUser（server/_core/sdk.ts:173, 112）で、clerk-profile-sync.ts:77 はレート制限で一覧のプロフィールが欠けると書いている。X API は月100件の無料枠（server/creator-profile-enricher.ts:161）。",
+          "handled": "直した: 県の図はプロフィールを毎回全員解決しない。@ID は新しい listed-handle-cache.ts で30分覚え（無い人も覚える）、1回に新しく Clerk に聞くのは100人まで、X API は呼ばない（resolvePrefectureCreatorProfiles に skipExternalEnrich を足した）。残りは次の呼び出しで引く"
+        },
+        {
+          "severity": "高",
+          "file": "modules/encounter/db/creator-search.ts",
+          "line": 232,
+          "reason": "検索語があるたび toResolve（direct の新しい30人に DB 未一致の200人を足した配列）を同じプロフィール解決へ渡す。searchCreators は publicProcedure で、この経路にサーバ側キャッシュが無い。",
+          "handled": "直した: 検索の @ID 照合も listed-handle-cache を使う。1回に新しく聞くのは50人まで・X API なし・30分覚える。表示用の普通の解決は、当たった人（最大30人）だけ"
+        },
+        {
+          "severity": "高",
+          "file": "modules/encounter/db/queries.ts",
+          "line": 1510,
+          "reason": "プロフィール解決が例外だと対象は全員 null になる（modules/encounter/db/prefecture-creator-profiles.ts:279）。1598行は twitterHandle が無い人を県に入れないので空の Map になり、それを5分キャッシュする。その間は県に人がいても塗り用の配列が空のまま残る。",
+          "handled": "直した: 解決が例外のときは onFailed で知らせ、キャッシュに覚えない。県の図は @ID が全員分かったときだけ結果を覚える（60秒）ので、失敗で色が消えたまま残らない"
+        },
+        {
+          "severity": "高",
+          "file": "modules/encounter/db/creator-search.ts",
+          "line": 226,
+          "reason": "@ID の追加照合は、DB で当たっていない人のうち最終足あとが新しい200人だけを対象にする。県ページの getCreatorsByPrefecture はその県の掲載対象を人数上限なしで解決するので、この200人より古い Clerk 利用者は県一覧に出ても検索ではプロフィールを引かれない。",
+          "handled": "直した: 200人の上限を外した。一度引いた人はキャッシュで人数の上限なく照らす。新しく聞くのが1回50人までなので、古い人も検索を重ねれば当たる（30分以内の再検索で埋まる）"
+        },
+        {
+          "severity": "中",
+          "file": "modules/encounter/db/creator-search.ts",
+          "line": 248,
+          "reason": "一致した人を30人に切ったあと、263行で twitterHandle が無い人を結果から外す。direct の30人が枠を埋めた状態でその中にハンドルの無い人がいると、fallback で @ID が一致した人は248行の時点で落ち、残る人数は30未満になる。",
+          "handled": "直した: @ID が無い人を先に外してから30人の枠を数え、空いた枠を照合で当たった人で埋める"
+        },
+        {
+          "severity": "中",
+          "file": "modules/encounter/db/queries.ts",
+          "line": 1506,
+          "reason": "5分キャッシュから除くのは閲覧者のブロックだけである。軌跡の非公開化や停止は再集計まで残る。creatorsByPrefecture は毎回 getCreatorsByPrefecture を読むので、その間は図の人数と県ページの人数がずれる。",
+          "handled": "直した: 掲載条件（停止・非公開・ブロック）は毎回 DB で見る。覚えるのは @ID だけ（30分）と、県ごとの結果を60秒だけ。県のページとずれるのは最大60秒"
+        },
+        {
+          "severity": "中",
+          "file": "modules/encounter/db/creator-search.ts",
+          "line": 198,
+          "reason": "検索語があるときも users と user_settings を inArray(users.id, allIds) で読む。allIds は公開の足あとがある全員で、検索語に当たった人には絞っていない（user_settings は208行）。",
+          "handled": "直さない（理由）: 検索語に DB で当たらなかった人も @ID で照らすため、掲載できる人全員の users と user_settings が要る。どちらも id で引く2本の問い合わせで、公開の足あとがある人数に比例する（足あとの全件読みは前から同じ）"
+        },
+        {
+          "severity": "低",
+          "file": "components/organisms/zukan-guest-live.tsx",
+          "line": 158,
+          "reason": "ゲスト地図は visitedByAnyonePrefSet で過去に来た県も塗るが、見出しは「いま N 人が現在地を公開中」だけで、認証画面にある「これまでに誰か来た」の凡例が無い。",
+          "handled": "直した: ゲストの図にも「いま公開中／これまでに誰か来た」の凡例を、人数の札と同じ行に出す（PC で地図の下を見切れさせないため）"
+        },
+        {
+          "severity": "低",
+          "file": "components/zukan/zukan-authenticated-screen.tsx",
+          "line": 109,
+          "reason": "onRefresh は refetchActive までで、visitedPrefectures を refetch しない。引っ張り更新では「これまでに誰か来た」が85行の staleTime 5分のまま残る。",
+          "handled": "直した: 引っ張って更新したときに visitedPrefectures も取り直す"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

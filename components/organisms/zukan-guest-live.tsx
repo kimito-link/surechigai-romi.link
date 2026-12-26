@@ -18,6 +18,7 @@ import { LazyJapanBlockMap } from "@/lib/lazy-heavy-components";
 import { useTrpcReady } from "@/lib/trpc-ready-context";
 import { prefectureShortLabel } from "@/modules/encounter/core/prefecture-labels";
 import { color, palette } from "@/theme/tokens";
+import { PREF_CELL_TONES } from "@/components/organisms/japan-block-map-tones";
 
 const AVATAR_RINKU = require("@/assets/images/characters/link/link-yukkuri-smile-mouth-open.png");
 const AVATAR_KONTA = require("@/assets/images/characters/konta/kitsune-yukkuri-smile-mouth-open.png");
@@ -132,32 +133,54 @@ function ZukanGuestLiveInner({ availableWidth, stacked = false }: ZukanGuestLive
 
   return (
     <View style={[styles.root, { paddingTop: stacked ? STACKED_TOP_INSET : OVERLAY_TOP_INSET }]}>
-      <View style={styles.liveRow}>
-        <View style={styles.avatarStack}>
-          <Image
-            source={AVATAR_RINKU}
-            accessibilityLabel="りんく"
-            style={styles.miniAvatar}
-            contentFit="cover"
-          />
-          <Image
-            source={AVATAR_KONTA}
-            accessibilityLabel="こん太"
-            style={styles.miniAvatar}
-            contentFit="cover"
-          />
-          <Image
-            source={AVATAR_TANUNE}
-            accessibilityLabel="たぬ姉"
-            style={styles.miniAvatar}
-            contentFit="cover"
-          />
+      {/* 公開中の人数と色の意味を1行に（PC で地図の下が見切れないように、縦に積まない） */}
+      <View style={styles.headRow}>
+        <View style={styles.liveRow}>
+          <View style={styles.avatarStack}>
+            <Image
+              source={AVATAR_RINKU}
+              accessibilityLabel="りんく"
+              style={styles.miniAvatar}
+              contentFit="cover"
+            />
+            <Image
+              source={AVATAR_KONTA}
+              accessibilityLabel="こん太"
+              style={styles.miniAvatar}
+              contentFit="cover"
+            />
+            <Image
+              source={AVATAR_TANUNE}
+              accessibilityLabel="たぬ姉"
+              style={styles.miniAvatar}
+              contentFit="cover"
+            />
+          </View>
+          <Text style={styles.liveText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+            {totalPeople > 0
+              ? `いま ${totalPeople} 人の 𝕏 旅人が現在地を公開中`
+              : "県をタップして同じ趣味の 𝕏 旅人を探そう"}
+          </Text>
         </View>
-        <Text style={styles.liveText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-          {totalPeople > 0
-            ? `いま ${totalPeople} 人の 𝕏 旅人が現在地を公開中`
-            : "県をタップして同じ趣味の 𝕏 旅人を探そう"}
-        </Text>
+        {/* 色の意味（ゲストの図も「これまでに誰か来た」県を塗るため。2026-12-26 別AIレビュー） */}
+        <View style={styles.legendRow}>
+          {(
+            [
+              ["activeNow", "いま公開中"],
+              ["visitedByAnyone", "これまでに誰か来た"],
+            ] as const
+          ).map(([key, label]) => (
+            <View key={key} style={styles.legendItem}>
+              <View
+                style={[
+                  styles.legendSwatch,
+                  { backgroundColor: PREF_CELL_TONES[key].bg, borderColor: PREF_CELL_TONES[key].border },
+                ]}
+              />
+              <Text style={styles.legendText}>{label}</Text>
+            </View>
+          ))}
+        </View>
       </View>
 
       <View style={styles.mapWrap}>
@@ -244,6 +267,35 @@ const styles = StyleSheet.create({
   },
   chipRowPlaceholder: {
     minHeight: 28,
+  },
+  headRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    alignItems: "center",
+    columnGap: 12,
+    rowGap: 4,
+  },
+  legendRow: {
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 12,
+  },
+  legendItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  legendSwatch: {
+    width: 10,
+    height: 10,
+    borderRadius: 3,
+    borderWidth: 1,
+  },
+  legendText: {
+    color: palette.kimitoInkMuted,
+    fontSize: 11,
+    fontWeight: "700",
   },
   chip: {
     flexDirection: "row",

@@ -1554,6 +1554,26 @@
         "components/organisms/japan-block-map.tsx",
         "components/zukan/zukan-authenticated-screen.tsx"
       ]
+    },
+    {
+      "at": "2026-12-26T03:07:23.527Z",
+      "responsibility": "listed-creator-handle-cache",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "modules/encounter/db/listed-handle-cache.ts",
+        "modules/encounter/db/queries.ts",
+        "modules/encounter/db/creator-search.ts"
+      ]
+    },
+    {
+      "at": "2026-12-26T03:17:32.642Z",
+      "responsibility": "listed-creator-handle-cache-test",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/listed-handle-cache.test.ts"
+      ]
     }
   ]
 }

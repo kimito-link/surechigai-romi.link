@@ -35,6 +35,7 @@ import {
   toPrefectureCreatorListProfile,
 } from "./prefecture-creator-profiles.js";
 import { getOrCreateUserShareSlug } from "./queries.js";
+import { getListedHandles } from "./listed-handle-cache.js";
 
 type DB = PostgresJsDatabase<typeof schema>;
 
@@ -219,27 +220,39 @@ export async function searchPublicCreators(
   // 検索語があるとき: DB だけで当たった人（表示名・地名・X キャッシュ）と、まだ当たっていない人に分ける。
   // ★Clerk で入った人（openId が clerk:…）は X の @ID が DB の users と結び付いていないため、
   //   DB だけでは @ID で当たらない（2026-12-26 「ruseak」で検索して 0 人、新潟県の一覧には出ていた）。
-  //   当たっていない人は、県の一覧と同じプロフィール解決で @ID・表示名を引いてから照らし合わせる。
+  //   当たっていない人は listed-handle-cache（30 分覚える・1回に新しく聞くのは上限まで・X API なし）の
+  //   @ID・表示名で照らし合わせる。一度引いた人は人数の上限なく照らせる。
   const directHit = (id: number) => !q || profileMatchedIds?.has(id) || !!byUser.get(id)?.matchedPlace;
   const direct = listable.filter((u) => directHit(u.id));
-  const fallback = q
-    ? listable.filter((u) => !directHit(u.id)).slice(0, CREATOR_SEARCH_PROFILE_FALLBACK_LIMIT)
-    : [];
 
-  // プロフィール解決は外部 API を叩きうるので人数を絞ってから
-  const toResolve = [...direct.slice(0, CREATOR_SEARCH_LIMIT), ...fallback];
-  if (toResolve.length === 0) return [];
-  const profileByUserId = await resolvePrefectureCreatorProfiles(db, toResolve);
+  // 表示するプロフィールは今までどおり解決する（外部 API を叩きうるので先に人数を絞る）
+  const directTop = direct.slice(0, CREATOR_SEARCH_LIMIT);
+  const profileByUserId = await resolvePrefectureCreatorProfiles(db, directTop);
+  // @ID が分からない人は出さない。先に外してから枠を数える（枠が欠けないように）
+  const directListed = directTop.filter(
+    (u) => !!toPrefectureCreatorListProfile(u, profileByUserId.get(u.id) ?? null).twitterHandle,
+  );
 
-  const listed = toResolve
-    .filter((u) => {
-      if (directHit(u.id)) return true;
-      const profile = toPrefectureCreatorListProfile(u, profileByUserId.get(u.id) ?? null);
-      return (
-        textMatchesQuery(profile.twitterHandle, q as string) ||
-        textMatchesQuery(profile.displayName, q as string)
-      );
-    })
+  const fallbackListed: typeof listable = [];
+  if (q && directListed.length < CREATOR_SEARCH_LIMIT) {
+    const rest = listable.filter((u) => !directHit(u.id));
+    const handles = await getListedHandles(db, rest, CREATOR_SEARCH_PROFILE_FALLBACK_LIMIT);
+    for (const u of rest) {
+      const h = handles.get(u.id);
+      if (!h?.twitterHandle) continue;
+      if (textMatchesQuery(h.twitterHandle, q) || textMatchesQuery(h.displayName, q)) {
+        fallbackListed.push(u);
+      }
+    }
+    // 照合で当たった人だけ、表示用に普通どおりプロフィールを引く（人数はわずか）
+    const need = fallbackListed.slice(0, CREATOR_SEARCH_LIMIT - directListed.length);
+    if (need.length > 0) {
+      const more = await resolvePrefectureCreatorProfiles(db, need);
+      for (const [id, v] of more) profileByUserId.set(id, v);
+    }
+  }
+
+  const listed = [...directListed, ...fallbackListed]
     .sort(
       (a, b) =>
         (byUser.get(b.id)?.lastStayedAt.getTime() ?? 0) -

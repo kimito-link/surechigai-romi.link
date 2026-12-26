@@ -82,7 +82,7 @@ export function ZukanAuthenticatedScreen() {
   const trailLocations: TrailPoint[] = trailData?.locations ?? [];
   const isLoading = isLoadingAreas || isLoadingTrail;
 
-  const { data: visitedData } = trpc.zukan.visitedPrefectures.useQuery(undefined, {
+  const { data: visitedData, refetch: refetchVisited } = trpc.zukan.visitedPrefectures.useQuery(undefined, {
     ...AUTHENTICATED_QUERY_OPTIONS,
     staleTime: 5 * 60_000,
   });
@@ -107,7 +107,8 @@ export function ZukanAuthenticatedScreen() {
     refetch();
     refetchTrail();
     refetchActive();
-  }, [refetch, refetchTrail, refetchActive]);
+    refetchVisited();
+  }, [refetch, refetchTrail, refetchActive, refetchVisited]);
 
   const {
     deletingLocationId,
