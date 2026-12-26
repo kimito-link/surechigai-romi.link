@@ -16,7 +16,6 @@ import Head from "expo-router/head";
 import { color } from "@/theme/tokens";
 import { ScreenContainer } from "@/components/organisms/screen-container";
 import MaterialIcons from "@/lib/icons/material-icons";
-import { goBackOrHome } from "@/components/molecules/native-subpage-bar";
 import appConfig from "@/app.config.json";
 
 /** 見出し + 本文のひとかたまり */
@@ -120,23 +119,7 @@ export function LegalPage({
           <meta name="description" content={description} />
         </Head>
       ) : null}
-      {/* iOS/Android は ScreenContainer が共通ヘッダー（戻る＋画面名＋メニュー）を出すので、二重にしない。
-          Web の戻るは履歴なし（ストアの規約リンク等から直接開いた）でもホームへ戻れる goBackOrHome。 */}
-      {Platform.OS === "web" ? (
-        <View style={styles.header}>
-          <Pressable
-            onPress={goBackOrHome}
-            style={({ pressed }) => [styles.backButton, pressed && { opacity: 0.7 }]}
-            accessibilityRole="button"
-            accessibilityLabel="戻る"
-          >
-            <MaterialIcons name="arrow-back" size={24} color={color.textPrimary} />
-          </Pressable>
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            {title}
-          </Text>
-        </View>
-      ) : null}
+      {/* ★2026-12-26: Web も iOS/Android と同じ共通ヘッダー（戻る＋画面名）を使う。ここで帯を描くと二重になる。 */}
 
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.card}>
@@ -154,27 +137,6 @@ export function LegalPage({
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 8,
-    paddingVertical: 8,
-    backgroundColor: color.headerBg,
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(0,66,123,0.18)",
-  },
-  backButton: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  headerTitle: {
-    flex: 1,
-    fontSize: 17,
-    fontWeight: "700",
-    color: color.textPrimary,
-  },
   content: {
     padding: 16,
     paddingBottom: 48,

@@ -87,9 +87,9 @@ describe("タブ外の画面にも下のメニュー（Web・アプリ共通）"
     expect(nativeBranch.slice(0, 600)).toMatch(/<AppFixedTabBar\s*\/>/);
   });
 
-  it("相手の軌跡 /u/[slug] はアプリでメニューを外さない", () => {
+  it("相手の軌跡 /u/[slug] はメニューを外さない（2026-12-26 から Web も付ける）", () => {
     const u = readFileSync(join(ROOT, "app/u/[slug].tsx"), "utf8");
-    expect(u).toMatch(/showFooter=\{Platform\.OS !== "web"\}/);
+    expect(u).not.toMatch(/showFooter=/);
   });
 
   it("/u/[slug] はアプリで戻るボタン付きの上のバーを出し、Web はログインの誘いを静的 HTML に残す", () => {
