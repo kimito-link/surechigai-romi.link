@@ -1,0 +1,56 @@
+/**
+ * 端末内の「最近見た人」「最近の検索」（本番 DB には書かない）
+ */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const store = new Map<string, string>();
+
+vi.mock("@react-native-async-storage/async-storage", () => ({
+  default: {
+    getItem: vi.fn(async (k: string) => store.get(k) ?? null),
+    setItem: vi.fn(async (k: string, v: string) => {
+      store.set(k, v);
+    }),
+    multiRemove: vi.fn(async (keys: string[]) => {
+      for (const k of keys) store.delete(k);
+    }),
+  },
+}));
+
+import {
+  clearRecentSearchHistory,
+  loadRecentPeople,
+  loadRecentQueries,
+  rememberRecentPerson,
+  rememberRecentQuery,
+} from "../lib/x-account-search-history";
+
+describe("x-account-search-history", () => {
+  beforeEach(() => {
+    store.clear();
+  });
+
+  it("最近見た人を先頭に重ね、同じ @ID は1人にする", async () => {
+    await rememberRecentPerson({ id: "1", name: "A", username: "alice", profileImage: "" });
+    await rememberRecentPerson({
+      id: "2",
+      name: "B",
+      username: "bob",
+      profileImage: "https://x/b.jpg",
+    });
+    await rememberRecentPerson({ id: "1", name: "A2", username: "Alice", profileImage: "" });
+    const people = await loadRecentPeople();
+    expect(people.map((p) => p.username)).toEqual(["Alice", "bob"]);
+    expect(people[0].name).toBe("A2");
+  });
+
+  it("最近の検索を先頭に重ね、消すと空になる", async () => {
+    await rememberRecentQuery("pa");
+    await rememberRecentQuery("konta");
+    await rememberRecentQuery("pa");
+    expect((await loadRecentQueries()).map((q) => q.text)).toEqual(["pa", "konta"]);
+    await clearRecentSearchHistory();
+    expect(await loadRecentPeople()).toEqual([]);
+    expect(await loadRecentQueries()).toEqual([]);
+  });
+});

@@ -1,0 +1,147 @@
+/**
+ * 打っている途中のアカウント候補（無料の出どころだけ。X の有料 Search は呼ばない）
+ */
+import { describe, it, expect, vi } from "vitest";
+import {
+  listPublicSuggestProfiles,
+  normalizeSuggestQuery,
+  searchKimitoSuggestProfiles,
+  toPublicSuggestProfile,
+  type KimitoClerkUserLite,
+} from "../server/kimito-x-suggest";
+import { mergeSuggestCandidates, ACCOUNT_SUGGEST_LIMIT } from "../modules/encounter/core/account-suggest";
+import { suggestAccounts } from "../modules/encounter/db/account-suggest";
+
+const NOW = new Date("2026-12-26T03:00:00Z");
+const member = (over: Partial<KimitoClerkUserLite> = {}): KimitoClerkUserLite => ({
+  username: "yukkurikonta",
+  firstName: "ゆっくりこん太",
+  imageUrl: "https://img.clerk.com/abc",
+  publicMetadata: { followersBaseline: 2, followersBaselineDate: "2026-12-20" },
+  externalAccounts: [
+    {
+      provider: "oauth_x",
+      username: "YukkuriKonta",
+      providerUserId: "777",
+      imageUrl: "https://pbs.twimg.com/profile_images/1/a_normal.jpg",
+    },
+  ],
+  ...over,
+});
+
+describe("normalizeSuggestQuery", () => {
+  it.each([
+    ["pa", "pa"],
+    ["@pa", "pa"],
+    ["  こん太  ", "こん太"],
+    ["https://x.com/yukkurikonta", "yukkurikonta"],
+  ])("%s → %s", (input, expected) => {
+    expect(normalizeSuggestQuery(input)).toBe(expected);
+  });
+
+  it.each(["", "a", "x".repeat(33), null, 1])("短すぎ・長すぎ・不正は null", (input) => {
+    expect(normalizeSuggestQuery(input)).toBeNull();
+  });
+});
+
+describe("listPublicSuggestProfiles / searchKimitoSuggestProfiles", () => {
+  it("公開の X 連携だけ候補にする", () => {
+    const list = listPublicSuggestProfiles(member(), NOW);
+    expect(list).toHaveLength(1);
+    expect(list[0].username).toBe("YukkuriKonta");
+    expect(
+      listPublicSuggestProfiles(
+        member({ publicMetadata: { publicPageSettings: { visibility: "private" } } }),
+        NOW,
+      ),
+    ).toHaveLength(0);
+  });
+
+  it("Clerk の部分一致から @ID・表示名に合う人だけ返す（X API は呼ばない）", async () => {
+    const listByQuery = vi.fn(async () => [
+      member(),
+      member({
+        username: "other",
+        firstName: "別人",
+        externalAccounts: [
+          { provider: "oauth_x", username: "no_match_here", providerUserId: "1" },
+        ],
+      }),
+    ]);
+    const found = await searchKimitoSuggestProfiles("konta", {
+      listByQuery,
+      now: () => NOW.getTime(),
+    });
+    expect(listByQuery).toHaveBeenCalledWith("konta");
+    expect(found.map((p) => p.username)).toEqual(["YukkuriKonta"]);
+  });
+});
+
+describe("suggestAccounts / merge", () => {
+  it("キャッシュと kimito 候補をまとめて返す", async () => {
+    const result = await suggestAccounts(null, "pa", {
+      deps: {
+        listCached: async () => [
+          {
+            id: "1",
+            name: "キャッシュの人",
+            username: "cached_pa",
+            profileImage: "https://example.com/a.jpg",
+            source: "cache",
+          },
+        ],
+        searchKimito: async () => {
+          const p = toPublicSuggestProfile(member(), "yukkurikonta", NOW)!;
+          return [
+            {
+              id: p.id,
+              name: p.name,
+              username: p.username,
+              profileImage: p.profileImage,
+              kimitoProfileUrl: p.kimitoProfileUrl,
+              source: "kimito" as const,
+            },
+          ];
+        },
+      },
+    });
+    expect(result.status).toBe("ok");
+    expect(result.candidates.map((c) => c.username)).toContain("cached_pa");
+    expect(result.candidates.length).toBeLessThanOrEqual(ACCOUNT_SUGGEST_LIMIT);
+  });
+
+  it("2文字未満は invalid", async () => {
+    const result = await suggestAccounts(null, "a", {
+      deps: {
+        listCached: async () => [],
+        searchKimito: async () => [],
+      },
+    });
+    expect(result).toEqual({ status: "invalid", candidates: [] });
+  });
+
+  it("同じ @ID は1件にまとめる", () => {
+    const merged = mergeSuggestCandidates([
+      [
+        {
+          id: "1",
+          name: "A",
+          username: "PaUser",
+          profileImage: "",
+          source: "cache",
+        },
+      ],
+      [
+        {
+          id: "1",
+          name: "A2",
+          username: "pauser",
+          profileImage: "",
+          source: "kimito",
+        },
+      ],
+    ]);
+    expect(merged).toHaveLength(1);
+    expect(merged[0].username).toBe("PaUser");
+  });
+});

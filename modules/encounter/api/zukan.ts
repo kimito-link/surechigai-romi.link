@@ -28,12 +28,30 @@ import { getYearReview, getPublicYearSummaryBySlug } from "../db/year-review-que
 import { getMyDataExportPage } from "../db/data-export-queries.js";
 import { jstYear } from "../core/year-review.js";
 import { searchPublicCreators } from "../db/creator-search.js";
+import { suggestAccounts as suggestAccountCandidates } from "../db/account-suggest.js";
 import {
   CREATOR_SEARCH_MAX_QUERY,
   CREATOR_SEARCH_RECENT_WINDOWS_DAYS,
   normalizeCreatorSearchQuery,
   recentWindowMs,
 } from "../core/creator-search.js";
+import { getClientIp } from "../../../server/_core/rate-limiter.js";
+
+/** Clerk を読む候補検索の IP 上限（1時間）。キャッシュ候補は上限の外 */
+const SUGGEST_KIMITO_PER_IP_PER_HOUR = 60;
+const suggestKimitoHits = new Map<string, { count: number; resetAt: number }>();
+
+function allowSuggestKimito(ip: string, now = Date.now()): boolean {
+  const key = ip || "unknown";
+  const hit = suggestKimitoHits.get(key);
+  if (!hit || now >= hit.resetAt) {
+    suggestKimitoHits.set(key, { count: 1, resetAt: now + 60 * 60 * 1000 });
+    return true;
+  }
+  if (hit.count >= SUGGEST_KIMITO_PER_IP_PER_HOUR) return false;
+  hit.count += 1;
+  return true;
+}
 
 export const zukanRouter = router({
   /**
@@ -306,5 +324,21 @@ export const zukanRouter = router({
         if (creators.length > 0) return { creators, recentWindowDays: days };
       }
       return { creators: [], recentWindowDays: null };
+    }),
+
+  /**
+   * 打っている途中のアカウント候補（写真・表示名・@ID）。
+   * 無料の出どころだけ（覚えている @ID・kimito.link 登録者）。有料の X Search は使わない。
+   * ★公開の県一覧・人数には出さない。さがす欄を使っている本人向け。
+   */
+  suggestAccounts: publicProcedure
+    .input(z.object({ query: z.string().max(CREATOR_SEARCH_MAX_QUERY * 2) }))
+    .query(async ({ ctx, input }) => {
+      const db = await getDb();
+      const ip = getClientIp(ctx.req);
+      const result = await suggestAccountCandidates(db, input.query, {
+        allowKimitoRemote: () => allowSuggestKimito(ip),
+      });
+      return { candidates: result.candidates };
     }),
 });

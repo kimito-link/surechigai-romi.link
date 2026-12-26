@@ -1604,6 +1604,60 @@
       "scopePaths": [
         "__tests__/listed-handle-cache.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-26T09:43:52.208Z",
+      "responsibility": "さがす画面のX風候補: 端末内の最近の検索履歴",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "lib/x-account-search-history.ts"
+      ]
+    },
+    {
+      "at": "2026-12-26T09:43:52.250Z",
+      "responsibility": "さがす画面のX風候補: 履歴の単体テスト",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/x-account-search-history.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-26T09:43:52.281Z",
+      "responsibility": "さがす画面のX風候補: kimito登録者の無料suggest",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "server/kimito-x-suggest.ts"
+      ]
+    },
+    {
+      "at": "2026-12-26T09:43:52.311Z",
+      "responsibility": "さがす画面のX風候補: 候補マージの純関数",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "modules/encounter/core/account-suggest.ts"
+      ]
+    },
+    {
+      "at": "2026-12-26T09:43:52.343Z",
+      "responsibility": "さがす画面のX風候補: キャッシュ+kimitoの候補収集",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "modules/encounter/db/account-suggest.ts"
+      ]
+    },
+    {
+      "at": "2026-12-26T09:43:52.381Z",
+      "responsibility": "さがす画面のX風候補: 候補の単体テスト",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/account-suggest.test.ts"
+      ]
     }
   ]
 }
