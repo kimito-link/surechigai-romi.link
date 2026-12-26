@@ -96,6 +96,10 @@ export function AuthPageShell({ variant, children }: AuthPageShellProps) {
   const appleEnabled = isAppleLoginEnabled();
   const insets = useSafeAreaInsets();
   const nativeTopInset = Platform.OS === "web" ? 0 : insets.top;
+  // ネイティブは下のホームインジケータ／システムナビ（画面下端）の上に余白を足す。
+  // 固定 48 だけだと、デモの「ログイン（Sign in）」が下端に沈んで押せなくなる。
+  const nativeBottomInset = Platform.OS === "web" ? 0 : insets.bottom;
+  const scrollBottomPadding = 48 + nativeBottomInset;
 
   return (
     <View style={{ flex: 1 }}>
@@ -129,7 +133,7 @@ export function AuthPageShell({ variant, children }: AuthPageShellProps) {
             // iOS/Android アプリでは時計・ダイナミックアイランドの下から始める（2026-11-13）
             // ネイティブは上の「戻る」帯が時計の下の余白を持つので、ここでは足さない
             paddingTop: 32,
-            paddingBottom: 48,
+            paddingBottom: scrollBottomPadding,
             maxWidth: 1152,
             width: "100%",
             alignSelf: "center",

@@ -11,7 +11,7 @@
  * ★普段の利用者には小さな下線の文字だけ見える。押すまで入力欄は出さない。
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ActivityIndicator, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -26,9 +26,18 @@ const demoInputStyle = {
   backgroundColor: "#FFFFFF",
 } as const;
 
-export function ReviewDemoLogin() {
+export function ReviewDemoLogin({
+  openRequest = 0,
+}: {
+  /** 立て直し案内から開くとき、親が増やすカウンタ（中身は見ない。変化で開く）。 */
+  openRequest?: number;
+}) {
   const { loginWithReviewDemo } = useAuth();
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (openRequest > 0) setOpen(true);
+  }, [openRequest]);
   const [loginId, setLoginId] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);

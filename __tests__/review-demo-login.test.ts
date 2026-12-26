@@ -189,7 +189,7 @@ describe("ログイン画面", () => {
   it("入口は app/sign-in.tsx に置き、clerk-sign-in.tsx には足さない", () => {
     expect(read("components/organisms/clerk-sign-in.tsx")).not.toContain("ReviewDemo");
     const page = read("app/sign-in.tsx");
-    expect(page).toContain("<ReviewDemoLogin />");
+    expect(page).toMatch(/<ReviewDemoLogin\b/);
     const comp = read("components/auth/review-demo-login.tsx");
     expect(comp).toContain("デモアカウントでログイン");
     expect(comp).toContain("secureTextEntry");
@@ -211,4 +211,10 @@ describe("1.0.5 点検の残り直し", () => {
     expect(src).toContain("アカウントとの接続を安全に終了しました");
   });
 
+  it("立て直し案内からデモ欄を開ける（openRequest）", () => {
+    const comp = read("components/auth/review-demo-login.tsx");
+    expect(comp).toContain("openRequest");
+    expect(comp).toContain("useEffect");
+    expect(read("app/sign-in.tsx")).toContain("openRequest={demoOpenRequest}");
+  });
 });

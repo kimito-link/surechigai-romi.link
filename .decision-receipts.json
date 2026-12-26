@@ -1561,6 +1561,18 @@
       "scopePaths": [
         "components/molecules/header-update-todo.web.tsx"
       ]
+    },
+    {
+      "at": "2026-12-26T03:53:04.152Z",
+      "responsibility": "native-login-recover-after-cancel-or-fail",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "components/organisms/login-recover-panel.tsx",
+        "components/organisms/clerk-sign-in.tsx",
+        "components/organisms/__tests__/clerk-sign-in-recover.test.tsx",
+        "__tests__/login-recover-bridge.test.ts"
+      ]
     }
   ]
 }

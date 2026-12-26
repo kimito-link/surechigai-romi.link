@@ -3,13 +3,17 @@
  */
 import * as Auth from "@/lib/_core/auth";
 import { USER_INFO_KEY } from "@/constants/oauth";
-import { isSilentOAuthNoop, OAUTH_NOT_READY_MESSAGE } from "@/lib/auth/oauth-result";
+import { isSilentOAuthNoop } from "@/lib/auth/oauth-result";
 import { buildNativeOAuthRedirectUrl } from "@/lib/auth/native-redirect";
 import { getApiBaseUrl } from "@/lib/api/config";
 import { clearAllTokenData } from "@/lib/token-manager";
 import { buildSignInAutoXHref, buildSignInSwitchHref } from "@/lib/clerk-route";
 import { stripTabsGroupPrefix } from "@/lib/navigation/normalize-return-url";
-import { AuthContextProvider, type AuthState } from "@/lib/auth-context";
+import {
+  AuthContextProvider,
+  type AuthState,
+  type LoginOutcome,
+} from "@/lib/auth-context";
 import {
   useCallback,
   useEffect,
@@ -274,7 +278,11 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(
-    async (returnUrl?: string, forceSwitch = false, provider: "x" | "apple" | "kimito" = "x") => {
+    async (
+      returnUrl?: string,
+      forceSwitch = false,
+      provider: "x" | "apple" | "kimito" = "x",
+    ): Promise<LoginOutcome> => {
       try {
         const safeReturnUrl =
           typeof returnUrl === "string" ? returnUrl : undefined;
@@ -306,9 +314,10 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
           const redirectComplete = resolveReturnUrl(safeReturnUrl) ?? origin;
           const ready = await waitForClerkReady(clerk);
           if (!ready) {
-            throw new Error(
+            window.alert(
               "認証システムの準備中です。数秒おいてもう一度お試しください。",
             );
+            return "not-ready";
           }
           // forceSwitch のときはこのガードを通さない。
           // 直前の signOut() 後に clerk.user の null 化が遅れることがあり、掛かると
@@ -316,28 +325,24 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
           // 切り替え時は必ず sign-in まで進める（未ログイン前提の画面なので fail-open で安全）。
           if (!forceSwitch && clerk.user) {
             window.location.href = redirectComplete;
-            return;
+            return "redirected";
           }
           window.location.href = resolveSignInHrefForLogin(
             resolveReturnPath(safeReturnUrl),
             forceSwitch,
           );
-          return;
+          return "redirected";
         }
 
         if (provider === "kimito") {
-          /* 外部ブラウザではなく認証セッション。キャンセルは無言（エラーにしない）。
+          /* 外部ブラウザではなく認証セッション。閉じた・失敗したときは outcome を返す（2026-12-26）。
              通ったときだけ ticket を Clerk のセッションにする。URL は ticket を含むのでログに出さない。 */
           const sessionResult = await openKimitoAuthSession();
-          if (sessionResult.type !== "success") return;
+          if (sessionResult.type !== "success") return "cancelled";
           const ticket = parseTicketFromCallback(sessionResult.url);
-          if (!ticket) {
-            throw new Error(
-              "kimito.link から戻れましたが、ログインを確認できませんでした。もう一度お試しください。",
-            );
-          }
+          if (!ticket) return "error";
           if (!signInLoaded || !signIn || !setActiveFromSignIn) {
-            throw new Error(OAUTH_NOT_READY_MESSAGE);
+            return "not-ready";
           }
           const attempt = await signIn.create({ strategy: "ticket", ticket });
           if (attempt.status === "complete" && attempt.createdSessionId) {
@@ -356,12 +361,9 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
                 console.warn("[Auth] Backend sync failed:", syncErr);
               }
             }
-          } else {
-            throw new Error(
-              "kimito.link のログインを完了できませんでした。もう一度お試しください。",
-            );
+            return "signed-in";
           }
-          return;
+          return "error";
         }
 
         /* ★ネイティブの戻り先はカスタムスキームでなければならない（build 533 却下の真因）。
@@ -370,32 +372,33 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
            iOS の ASWebAuthenticationSession は callbackURLScheme にカスタムスキームしか
            一致させないため、★ブラウザが開いたまま戻らない。
            審査員が閉じると createdSessionId:"" になり、下の isSilentOAuthNoop が
-           Alert を出す ＝ 却下コメントの "displays an error"。
+           捕まえる／cancelled になる。
            理由と出典は lib/auth/native-redirect.ts に書いた。 */
         const redirectUrl = buildNativeOAuthRedirectUrl();
         const runOAuth = provider === "apple" ? startAppleOAuthFlow : startOAuthFlow;
         const result = await runOAuth({ redirectUrl });
 
         /* ★2026-08-22 iOS build 521 却下（520と同じ "Buttons were unresponsive"）の真因。
-           520 の修正を入れた 521 で**同じ症状**が出たので、原因は別だった。
-
            @clerk/expo の startOAuthFlow は、Clerk がまだ読み込めていないと
-           **例外を投げずに** `createdSessionId: ""` を返して終わる:
-             if (!isSignInLoaded || !isSignUpLoaded) return { createdSessionId: "", ... };
-           下の `if (result.createdSessionId && ...)` は空文字で素通りし、
-           try は正常終了するので catch の Alert も出ない。
-           ＝ ★**ブラウザも開かず、エラーも出ず、本当に何も起きない。**
-
-           しかも isAuthReadyForUI は 1000ms で無条件に true になる（authReadyTimeout）ので、
-           ボタンは「押せる見た目」に戻る。審査員はそれを押して無反応を見る。
-           ★520 の修正は useUser().isLoaded 系の窓を塞いだが、startOAuthFlow が見るのは
-           useSignIn()/useSignUp() の isLoaded で**別の信号**だった。
-
-           ここで握り潰さず throw して、下の catch に「見えるエラー」を出させる。
-           ★ボタンを disabled にする方向では直さない（押せない方が却下より悪い。
-           2026-08-21 に永久 disabled の詰みを作りかけた）。 */
+           **例外を投げずに** `createdSessionId: ""` を返して終わる。
+           ここで握り潰さず "not-ready" を返し、ログイン画面の案内へ渡す。
+           ★ボタンを disabled にする方向では直さない（押せない方が却下より悪い）。 */
         if (isSilentOAuthNoop(result)) {
-          throw new Error(OAUTH_NOT_READY_MESSAGE);
+          return "not-ready";
+        }
+
+        // 認可シートを ✕ で閉じた（cancelled / dismiss）
+        const sessionType =
+          result &&
+          typeof result === "object" &&
+          "authSessionResult" in result &&
+          result.authSessionResult &&
+          typeof result.authSessionResult === "object" &&
+          "type" in result.authSessionResult
+            ? String((result.authSessionResult as { type?: string }).type)
+            : null;
+        if (sessionType && sessionType !== "success") {
+          return "cancelled";
         }
 
         if (result.createdSessionId && result.setActive) {
@@ -414,17 +417,23 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
               console.warn("[Auth] Backend sync failed:", syncErr);
             }
           }
+          return "signed-in";
         }
+
+        // セッション無し・setActive あり = シートは開いたが完了しなかった（利用者が閉じた）
+        if (typeof result.setActive === "function") {
+          return "cancelled";
+        }
+        return "error";
       } catch (err: unknown) {
         console.error("[Auth] OAuth login error:", err);
-        const message =
-          err instanceof Error ? err.message : "ログイン処理に失敗しました";
         if (Platform.OS === "web") {
+          const message =
+            err instanceof Error ? err.message : "ログイン処理に失敗しました";
           window.alert(message);
-        } else {
-          const { Alert } = require("react-native");
-          Alert.alert("エラー", message);
         }
+        // ネイティブは Alert を出さない。ログイン画面の案内パネルが次の一手を出す（2026-12-26）。
+        return "error";
       }
     },
     [startOAuthFlow, startAppleOAuthFlow, getToken, signOut, clerk, signIn, setActiveFromSignIn, signInLoaded],
