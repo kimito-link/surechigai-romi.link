@@ -194,12 +194,20 @@ export function MypageScreenView(props: MypageScreenViewProps) {
               <Text style={styles.profileName} numberOfLines={1}>
                 {user.name || user.username || "ロミユーザー"}
               </Text>
-              {user.username && (
+              {user.username ? (
                 <Text style={styles.profileUsername} numberOfLines={1}>@{user.username}</Text>
+              ) : (
+                <Text style={styles.profileUsername} numberOfLines={1}>
+                  {user.twitterId ? "X アカウント不明" : "X 未連携"}
+                </Text>
               )}
               {typeof user.followersCount === "number" ? (
                 <FollowersChip count={user.followersCount} style={{ marginTop: 4 }} />
-              ) : null}
+              ) : (
+                <Text style={[styles.profileUsername, { marginTop: 4 }]} numberOfLines={1}>
+                  フォロワー未取得
+                </Text>
+              )}
             </View>
           </View>
 

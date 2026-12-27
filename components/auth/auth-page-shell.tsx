@@ -6,7 +6,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import Head from "expo-router/head";
 import { ReactNode } from "react";
 import { Platform, ScrollView, Text, useWindowDimensions, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { NativeSubpageBar } from "@/components/molecules/native-subpage-bar";
 import { AuthPageIntro } from "@/components/auth/auth-page-intro";
 import { AuthRedirectNotice } from "@/components/auth/auth-redirect-notice";
@@ -96,6 +96,10 @@ export function AuthPageShell({ variant, children }: AuthPageShellProps) {
   const appleEnabled = isAppleLoginEnabled();
   const insets = useSafeAreaInsets();
   const nativeTopInset = Platform.OS === "web" ? 0 : insets.top;
+  // ネイティブは下のホームインジケータ／システムナビ（画面下端）の上で止める。
+  // ScrollView の content 末尾余白だけだと、スクロール途中でデモの「ログイン（Sign in）」が
+  // 下端に沈んだままになる。枠側に edges=["bottom"] を効かせる。
+  const bottomSafeEdges = Platform.OS === "web" ? ([] as const) : (["bottom"] as const);
 
   return (
     <View style={{ flex: 1 }}>
@@ -121,65 +125,68 @@ export function AuthPageShell({ variant, children }: AuthPageShellProps) {
         end={{ x: 1, y: 1 }}
         style={{ flex: 1 }}
       >
-        <ScrollView
-          contentContainerStyle={{
-            flexGrow: 1,
-            paddingHorizontal: 16,
-            paddingVertical: 32,
-            // iOS/Android アプリでは時計・ダイナミックアイランドの下から始める（2026-11-13）
-            // ネイティブは上の「戻る」帯が時計の下の余白を持つので、ここでは足さない
-            paddingTop: 32,
-            paddingBottom: 48,
-            maxWidth: 1152,
-            width: "100%",
-            alignSelf: "center",
-          }}
-        >
-          <View
-            style={{
-              flexDirection: isWide ? "row" : "column",
-              alignItems: isWide ? "flex-start" : "stretch",
-              justifyContent: "center",
-              gap: isWide ? 48 : 24,
+        <SafeAreaView edges={bottomSafeEdges} style={{ flex: 1 }}>
+          <ScrollView
+            contentContainerStyle={{
+              flexGrow: 1,
+              paddingHorizontal: 16,
+              paddingVertical: 32,
+              // iOS/Android アプリでは時計・ダイナミックアイランドの下から始める（2026-11-13）
+              // ネイティブは上の「戻る」帯が時計の下の余白を持つので、ここでは足さない
+              paddingTop: 32,
+              // 下端のシステム余白は SafeAreaView が持つ。ここは読みやすさの余白だけ。
+              paddingBottom: 48,
+              maxWidth: 1152,
+              width: "100%",
+              alignSelf: "center",
             }}
           >
-            {isWide ? (
-              <>
-                <View style={{ width: "100%", flex: 1, maxWidth: 576 }}>
-                  <AuthPageIntro variant={variant} appleEnabled={appleEnabled} />
-                </View>
-                <View
-                  style={{
-                    width: "100%",
-                    flex: 1,
-                    maxWidth: 448,
-                    alignSelf: "flex-start",
-                    gap: 16,
-                  }}
-                >
-                  <InAppBrowserNotice />
-                  <AutoXReturnNotice />
-                  <AuthClerkCard variant={variant}>{children}</AuthClerkCard>
-                  <AuthRedirectNotice mode={variant} />
-                  <AuthSupportNotice mode={variant} />
-                </View>
-              </>
-            ) : (
-              <>
-                <View style={{ width: "100%", maxWidth: 448, alignSelf: "center", gap: 16 }}>
-                  <InAppBrowserNotice />
-                  <AutoXReturnNotice />
-                  <AuthClerkCard variant={variant}>{children}</AuthClerkCard>
-                  <AuthRedirectNotice mode={variant} />
-                  <AuthSupportNotice mode={variant} />
-                </View>
-                <View style={{ width: "100%", maxWidth: 576, alignSelf: "center" }}>
-                  <AuthPageIntro variant={variant} appleEnabled={appleEnabled} />
-                </View>
-              </>
-            )}
-          </View>
-        </ScrollView>
+            <View
+              style={{
+                flexDirection: isWide ? "row" : "column",
+                alignItems: isWide ? "flex-start" : "stretch",
+                justifyContent: "center",
+                gap: isWide ? 48 : 24,
+              }}
+            >
+              {isWide ? (
+                <>
+                  <View style={{ width: "100%", flex: 1, maxWidth: 576 }}>
+                    <AuthPageIntro variant={variant} appleEnabled={appleEnabled} />
+                  </View>
+                  <View
+                    style={{
+                      width: "100%",
+                      flex: 1,
+                      maxWidth: 448,
+                      alignSelf: "flex-start",
+                      gap: 16,
+                    }}
+                  >
+                    <InAppBrowserNotice />
+                    <AutoXReturnNotice />
+                    <AuthClerkCard variant={variant}>{children}</AuthClerkCard>
+                    <AuthRedirectNotice mode={variant} />
+                    <AuthSupportNotice mode={variant} />
+                  </View>
+                </>
+              ) : (
+                <>
+                  <View style={{ width: "100%", maxWidth: 448, alignSelf: "center", gap: 16 }}>
+                    <InAppBrowserNotice />
+                    <AutoXReturnNotice />
+                    <AuthClerkCard variant={variant}>{children}</AuthClerkCard>
+                    <AuthRedirectNotice mode={variant} />
+                    <AuthSupportNotice mode={variant} />
+                  </View>
+                  <View style={{ width: "100%", maxWidth: 576, alignSelf: "center" }}>
+                    <AuthPageIntro variant={variant} appleEnabled={appleEnabled} />
+                  </View>
+                </>
+              )}
+            </View>
+          </ScrollView>
+        </SafeAreaView>
       </LinearGradient>
     </View>
   );

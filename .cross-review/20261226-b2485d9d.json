@@ -1,0 +1,51 @@
+{
+  "reviewedSha": "b2485d9d0f51ce24f6c545a1b2c3cde8eef26104",
+  "base": "3a3f3a898524add0c4285f55d3ea32eca9930c57",
+  "at": "2026-12-26T04:25:00+00:00",
+  "fixedBy": "composer",
+  "what": "main(#317) を取り込み openRequest と ASCII キーボードを両立。ネイティブログイン画面の下端セーフエリアを枠に効かせ、デモの「ログイン（Sign in）」がシステムナビに沈まないようにする。ログアウト文言・フォロワー空表示は継続",
+  "why": "PR #316 の続き。main との衝突解消と項目4（Sign in が下のナビバーにかかる）の直し",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、ネイティブ下端のセーフエリア、#317 の openRequest を壊していないか",
+  "files": [
+    "__tests__/native-subpage-back.test.ts",
+    "__tests__/review-demo-login.test.ts",
+    "__tests__/trail-page-x-not-linked.test.ts",
+    "app/logout.tsx",
+    "components/auth/auth-page-shell.tsx",
+    "components/auth/review-demo-login.tsx",
+    "components/molecules/user-account-chip.tsx",
+    "components/mypage/mypage-screen-view.tsx"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この作業環境に Antigravity / neon の呼び出し手段が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この作業環境に Codex の呼び出し手段が無い"
+    },
+    {
+      "name": "claude",
+      "status": "unavailable",
+      "reason": "追加利用の月次上限に達しており、Claude では起動できなかった"
+    },
+    {
+      "name": "grok",
+      "model": "grok-4.7",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "components/auth/auth-page-shell.tsx",
+          "line": 136,
+          "reason": "ネイティブの paddingBottom に insets.bottom を足しているが、対象は ScrollView の contentContainerStyle だけ。ScrollView 自体は画面下端まで伸び、デモの「ログイン（Sign in）」が画面下端付近にあるスクロール位置ではホームインジケータやシステムナビの下に残る。viewport 側に insets.bottom を効かせる必要がある",
+          "handled": "直した: ScrollView を SafeAreaView の edges=[\"bottom\"] で包み、枠側で下端のシステム余白を取るようにした。content の paddingBottom は読みやすさの 48 のまま"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する"
+}

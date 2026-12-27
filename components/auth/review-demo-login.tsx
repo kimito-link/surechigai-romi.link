@@ -12,7 +12,7 @@
  */
 
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { useAuth } from "@/hooks/use-auth";
 
 const demoInputStyle = {
@@ -83,12 +83,17 @@ export function ReviewDemoLogin({
         onChangeText={setLoginId}
         placeholder="ID（User name）"
         placeholderTextColor="#8B98A5"
+        // 審査用 ID は ASCII（surechigai.review など）。日本語キーボードだと仮名になるため、
+        // latin/ASCII 入力に寄せる（仕組み自体は変えない）。
         autoCapitalize="none"
         autoCorrect={false}
+        spellCheck={false}
+        keyboardType={Platform.OS === "ios" ? "ascii-capable" : "email-address"}
         autoComplete="username"
         textContentType="username"
         accessibilityLabel="ID（User name）"
         style={demoInputStyle}
+        {...(Platform.OS === "web" ? ({ inputMode: "email", lang: "en" } as object) : null)}
       />
       <TextInput
         value={password}
@@ -97,7 +102,9 @@ export function ReviewDemoLogin({
         placeholderTextColor="#8B98A5"
         autoCapitalize="none"
         autoCorrect={false}
+        spellCheck={false}
         secureTextEntry
+        keyboardType={Platform.OS === "ios" ? "ascii-capable" : "default"}
         autoComplete="password"
         textContentType="password"
         accessibilityLabel="パスワード（Password）"

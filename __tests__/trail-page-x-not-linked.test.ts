@@ -23,3 +23,18 @@ describe("/u の人の行", () => {
     expect(fn).not.toMatch(/lookupCacheByDisplayNameFuzzy\(db, u\.name\)/);
   });
 });
+
+describe("メニュー／マイページのフォロワー空表示（1.0.5 点検）", () => {
+  it("アカウント札は「—」を出さず、未取得／未連携にする", () => {
+    const src = readFileSync("components/molecules/user-account-chip.tsx", "utf8");
+    expect(src).not.toMatch(/フォロワー\s*—/);
+    expect(src).toContain("フォロワー未取得");
+    expect(src).toContain("X 未連携");
+  });
+
+  it("マイページのプロフィールも数を作らず未取得／未連携を出す", () => {
+    const src = readFileSync("components/mypage/mypage-screen-view.tsx", "utf8");
+    expect(src).toContain("フォロワー未取得");
+    expect(src).toContain("X 未連携");
+  });
+});
