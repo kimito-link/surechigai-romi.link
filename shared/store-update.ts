@@ -9,6 +9,7 @@
  * ★取れないときは出さない。ストアの形式が変わって版が読めなくなっても、
  *   誤って「更新して」と言い続けるより、黙るほうが害が小さい。
  */
+import { compareKimitoVersions, decideKimitoUpdate } from "../lib/kimito-app-update-core";
 
 export type StorePlatform = "ios" | "android";
 
@@ -47,17 +48,11 @@ export function normalizeVersion(value: unknown): string | null {
   return VERSION_RE.test(trimmed) ? trimmed : null;
 }
 
-/** a が b より新しければ正、同じなら 0、古ければ負 */
-export function compareVersions(a: string, b: string): number {
-  const pa = a.split(".").map((n) => Number.parseInt(n, 10));
-  const pb = b.split(".").map((n) => Number.parseInt(n, 10));
-  const len = Math.max(pa.length, pb.length);
-  for (let i = 0; i < len; i += 1) {
-    const diff = (pa[i] ?? 0) - (pb[i] ?? 0);
-    if (diff !== 0) return diff;
-  }
-  return 0;
-}
+/**
+ * a が b より新しければ正、同じなら 0、古ければ負。
+ * ★正本はシリーズ共通の lib/kimito-app-update-core.ts（本家から自動同期）。ここは前の名前で使えるようにしているだけ。
+ */
+export const compareVersions = compareKimitoVersions;
 
 /** iTunes lookup の応答から版を読む（結果が無い＝未公開なら null） */
 export function parseItunesLookupVersion(payload: unknown): string | null {
@@ -150,16 +145,20 @@ export function decideStoreUpdate(input: {
   if (!current || !latest) return { show: false };
   if (compareVersions(latest, current) <= 0) return { show: false };
 
-  const minimum = normalizeVersion(input.minimum);
-  const force = Boolean(minimum && compareVersions(current, minimum) < 0);
-  if (force) return { show: true, latest, force: true };
-
-  const snoozed =
+  const snoozed = Boolean(
     input.dismissed &&
-    input.dismissed.version === latest &&
-    input.now - input.dismissed.at < UPDATE_SNOOZE_MS;
-  if (snoozed) return { show: false };
-  return { show: true, latest, force: false };
+      input.dismissed.version === latest &&
+      input.now - input.dismissed.at < UPDATE_SNOOZE_MS,
+  );
+  // 出すか・必須かの決まりはシリーズ共通（必須は「ストアに最低限の版以上があるとき」だけ）
+  const kind = decideKimitoUpdate({
+    currentVersion: current,
+    storeVersion: latest,
+    minimumVersion: normalizeVersion(input.minimum),
+    dismissed: snoozed,
+  });
+  if (kind === "none") return { show: false };
+  return { show: true, latest, force: kind === "required" };
 }
 
 export function storeUpdateCopy(
@@ -211,13 +210,19 @@ export function pendingStoreUpdate(input: {
   const current = normalizeVersion(input.current);
   const latest = normalizeVersion(input.latest);
   if (!current || !latest || compareVersions(latest, current) <= 0) return null;
-  const minimum = normalizeVersion(input.minimum);
+  // 右上の「やること」は「あとで」に関係なく出し続ける（dismissed は渡さない）
+  const kind = decideKimitoUpdate({
+    currentVersion: current,
+    storeVersion: latest,
+    minimumVersion: normalizeVersion(input.minimum),
+  });
+  if (kind === "none") return null;
   return {
     platform: input.platform,
     current,
     latest,
     note: input.note,
-    force: Boolean(minimum && compareVersions(current, minimum) < 0),
+    force: kind === "required",
   };
 }
 
