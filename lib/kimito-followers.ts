@@ -3,7 +3,7 @@
  *   姉妹サービス側のこのファイルは自動同期で上書きされる。直接編集せず、正本を直すこと
  *   （本家 main にマージされると、各姉妹リポに同期 PR が自動で立つ）。
  *
- * kimito.link 共通アカウントに残っている「X のフォロワー数」を読む（純関数・依存なし）。
+ * kimito.link 共通アカウントに残っている「X のフォロワー数」を読む（純関数。見せ方は同じ場所の kimito-person-core に寄せる）。
  *
  * ★なぜ要るか（2026-12-20 オーナー「他の関連アプリぜんぶだしたい」）:
  *   本家は毎日 JST 0:05 の cron（app/api/cron/followers-snapshot → lib/stats/followers-history.ts の
@@ -18,6 +18,8 @@
  *
  * ★kimito-passport.js の readFollowers は同じ決まりの写し（kimito-followers.test.ts が食い違いを見張る）。
  */
+
+import { formatFollowersCount } from "./kimito-person-core";
 
 /** これより古い値は出さない。cron は直近 14 日に開いた人を毎日更新するので、使っている人の値は 1〜2 日以内。 */
 export const KIMITO_FOLLOWERS_MAX_AGE_DAYS = 30;
@@ -56,9 +58,13 @@ export function readKimitoFollowers(
   return { count: Math.floor(count), dateKey };
 }
 
-/** 画面に出す数字（"12,345"）。 */
+/**
+ * 札に出す数字。1万以上は "1.2万"、未満は "1,234"（決まりの正本は kimito-person-core.ts の formatFollowersCount）。
+ * ★12-27 りんく決定「フォロワー数は全アプリで1万以上は 1.2万人」。以前は "12,345" のまま出していた。
+ *   読み上げなど正確な数が要る所は Math.floor(count).toLocaleString("ja-JP") を直接使う。
+ */
 export function formatKimitoFollowers(count: number): string {
-  return Math.floor(count).toLocaleString("ja-JP");
+  return formatFollowersCount(count);
 }
 
 /** 数字の右に添える呼び名。「X のフォロワー」「ﾌｫﾛﾜｰ」など別の書き方にしない。 */
