@@ -3,6 +3,7 @@
  * サーバー行組み立ては prefecture-creator-row.ts を参照。
  */
 
+import { formatFollowersCount as coreFormatFollowersCount } from "../../../lib/kimito-person-core";
 import { formatKimitoLinkLabel } from "../../../lib/kimito-link-urls.js";
 import { isValidShareSlug } from "../../../lib/twitter-username.js";
 import type { CreatorLinkInput } from "./prefecture-creator-types.js";
@@ -27,9 +28,10 @@ export function formatCreatorDisplayName(
   return displayName || username || "名無し";
 }
 
+/** 数字の部分。1万以上は「1.2万」（12-27 りんく決定・決まりは lib/kimito-person-core）。無効値は "—"。 */
 export function formatFollowersCount(count: number | null | undefined): string {
   if (typeof count !== "number" || !Number.isFinite(count)) return "—";
-  return count.toLocaleString("ja-JP");
+  return coreFormatFollowersCount(count);
 }
 
 export function resolveCreatorLinkVisibility(input: CreatorLinkInput): {
