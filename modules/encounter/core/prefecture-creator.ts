@@ -3,7 +3,7 @@
  * サーバー行組み立ては prefecture-creator-row.ts を参照。
  */
 
-import { formatFollowersCount as coreFormatFollowersCount } from "../../../lib/kimito-person-core";
+import { formatFollowersCount as coreFormatFollowersCount } from "../../../lib/kimito-person-core.js";
 import { formatKimitoLinkLabel } from "../../../lib/kimito-link-urls.js";
 import { isValidShareSlug } from "../../../lib/twitter-username.js";
 import type { CreatorLinkInput } from "./prefecture-creator-types.js";
