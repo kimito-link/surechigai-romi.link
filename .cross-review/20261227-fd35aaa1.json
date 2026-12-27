@@ -1,0 +1,64 @@
+{
+  "reviewedSha": "fd35aaa195d68433fc5ae2e6560332c6bd8cdc75",
+  "base": "f7bc404a53bbb541f27fab1b2af080aa33d06ec3",
+  "at": "2026-12-27T09:05:15+00:00",
+  "fixedBy": "claude",
+  "what": "1.0.6 の版上げ: app.config.json の marketingVersion と package.json の version を 1.0.6 に、release-notes/CURRENT-ja.txt（iOS/Play 共通のリリースノート）と store-assets/appstore/review-notes-en.txt の NEW IN THIS VERSION を書き換え、scripts/improvement-history.mjs に本番 X 共有カードの計測値（1.0.6）を追記",
+  "why": "1.0.5 以降に入った #304 #305 #308 #310 #311 #312 #316 #317 をストアに出すため。文面が実際の動きより言い過ぎていないか、版番号の漏れがないかを見てほしい",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    "app.config.json",
+    "package.json",
+    "release-notes/CURRENT-ja.txt",
+    "scripts/improvement-history.mjs",
+    "store-assets/appstore/review-notes-en.txt"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 48h30m)"
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 278,
+      "log": "20261227-180032-review-codex.log",
+      "fenced": false,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "release-notes/CURRENT-ja.txt",
+          "line": 3,
+          "reason": "橙になる `activePrefSet` は「いま」だけでなく、`modules/encounter/db/queries.ts:2760,2835` の過去24時間の公開チェックインも含むため、実際より狭い条件を説明しています。",
+          "handled": "直した: 「直近24時間に記録のあった県を橙で塗ります」に変更"
+        },
+        {
+          "severity": "中",
+          "file": "store-assets/appstore/review-notes-en.txt",
+          "line": 32,
+          "reason": "“check-in now” とありますが、橙表示には過去24時間の公開チェックインも含まれるため、審査向けの挙動説明が実装と一致しません。",
+          "handled": "直した: \"those with a public check-in in the last 24 hours (orange)\" に変更"
+        },
+        {
+          "severity": "低",
+          "file": "store-assets/appstore/review-notes-en.txt",
+          "line": 32,
+          "reason": "デモID欄は `components/auth/review-demo-login.tsx:81` で `keyboardType=\"ascii-capable\"` 等を指定しておらず、英語キーボードを使用するという記述に実装上の根拠がありません。",
+          "handled": "見送り: レビュー時の base (f7bc404) が #316 のマージ前だったため。#316 (823a556) は main にマージ済みで keyboardType=\"ascii-capable\" を指定しており、この PR は main に squash マージされるので 1.0.6 には入る"
+        }
+      ]
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 212,
+      "log": "20261227-180032-review-grok.log",
+      "fenced": true,
+      "status": "unavailable",
+      "reason": "402 Payment Required: Grok Build usage balance exhausted"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に対応を書いた。文面 (.txt) の直しはレビュー後に行った"
+}
