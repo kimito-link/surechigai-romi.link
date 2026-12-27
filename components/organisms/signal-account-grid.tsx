@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type Vie
 import { palette } from "@/theme/tokens";
 import { formatEncounterDate } from "@/lib/post/encounter-shared";
 import { PersonIdentity } from "@/components/molecules/person-identity";
+import { formatFollowersCount } from "@/lib/kimito-person-core";
 import { toPublicPlaceLabel } from "@/lib/public-place-label";
 
 export type SignalAccountItem = {
@@ -42,10 +43,13 @@ const TIER_GRADE: Record<number, { label: string; color: string }> = {
   1: { label: "D", color: "#94A3B8" },
 };
 
+/**
+ * 人の札に並ぶ回数。書き方はフォロワー数と同じ（1万以上「1.2万」・小数1桁切り捨て、12-27 りんく「そろえたほうがいい」）。
+ * 以前は四捨五入（1.25万→1.3万）・10万以上は小数なしで、隣のフォロワー数とずれていた。
+ */
 function formatCount(count?: number | null): string {
-  if (typeof count !== "number" || !Number.isFinite(count)) return "-";
-  if (count >= 10000) return `${(count / 10000).toFixed(count >= 100000 ? 0 : 1)}万`;
-  return count.toLocaleString("ja-JP");
+  if (typeof count !== "number" || !Number.isFinite(count) || count < 0) return "-";
+  return formatFollowersCount(count);
 }
 
 function labelFor(item: SignalAccountItem): string {
