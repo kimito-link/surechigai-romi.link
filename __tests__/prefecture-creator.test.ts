@@ -276,8 +276,9 @@ describe("表示用フォーマット", () => {
     expect(formatCreatorDisplayName(null, null)).toBe("名無し");
   });
 
-  it("formatFollowersCount は ja-JP 区切り、無効値は em dash", () => {
-    expect(formatFollowersCount(12345)).toBe("12,345");
+  it("formatFollowersCount は1万以上「1.2万」・未満は ja-JP 区切り、無効値は em dash", () => {
+    expect(formatFollowersCount(12345)).toBe("1.2万");
+    expect(formatFollowersCount(9999)).toBe("9,999");
     expect(formatFollowersCount(null)).toBe("—");
     expect(formatFollowersCount(undefined)).toBe("—");
   });

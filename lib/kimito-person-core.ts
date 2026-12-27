@@ -49,17 +49,23 @@ export function kimitoPersonHref(raw: unknown): string | null {
 export const FOLLOWERS_UNKNOWN = "フォロワー未取得";
 
 /**
+ * フォロワー数の数字の部分だけ。1万以上は「1.2万」（小数1桁、切り捨て）、未満は「1,234」。
+ * 丸い札（太字の数字 → 右に「フォロワー」）の数字に使う。数が正しいか（null・負でないか）は呼ぶ側で確かめる。
+ * ★12-27 りんく決定「1万以上は 1.2万人」を、札の形でも同じにするためのもの（札では「1.2万 フォロワー」と読める）。
+ */
+export function formatFollowersCount(n: number): string {
+  if (n >= 10000) return `${(Math.floor(n / 1000) / 10).toLocaleString("ja-JP")}万`;
+  return Math.floor(n).toLocaleString("ja-JP");
+}
+
+/**
  * フォロワー数の見せ方。1万以上は「フォロワー 1.2万人」（小数1桁、切り捨て）、未満は「フォロワー 1,234人」。
  * 取れていない（null・負・数でない）ときは「フォロワー未取得」。
  * ★0 を「未取得」とみなすかはアプリが決める（動員は DB が取れなかった人にも 0 を入れるので、呼ぶ前に null にする）。
  */
 export function formatFollowers(n: number | null | undefined): string {
   if (typeof n !== "number" || !Number.isFinite(n) || n < 0) return FOLLOWERS_UNKNOWN;
-  if (n >= 10000) {
-    const man = Math.floor(n / 1000) / 10;
-    return `フォロワー ${man.toLocaleString("ja-JP")}万人`;
-  }
-  return `フォロワー ${Math.floor(n).toLocaleString("ja-JP")}人`;
+  return `フォロワー ${formatFollowersCount(n)}人`;
 }
 
 export const DEMO_BADGE = "【デモ】";
