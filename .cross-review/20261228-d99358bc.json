@@ -1,0 +1,20 @@
+{
+  "reviewedSha": "d99358bc774b6ce3114e1e3119e280b2a456a3f6",
+  "base": "6e0d012c7dcd3e6f85264fb20b7a0dc7481cb1f9",
+  "at": "2026-12-28T16:26:06+00:00",
+  "fixedBy": "claude",
+  "what": "相対 import に .js を付け、拡張子なし import の検査を server/api/modules からたどれるファイル全部に広げた",
+  "why": "#327 以降、共有ページ /u/ の X カードが既定画像に落ちていた（known-good の計器が赤）。原因は lib/kimito-followers.ts の拡張子なし import",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、アプリの画面に Web 版用の作り が残っていないか",
+  "files": [
+    "lib/kimito-followers.ts",
+    "lib/x/person-link.ts",
+    "scripts/check-esm-imports.mjs",
+    "shared/store-update.ts"
+  ],
+  "reviewers": [
+    { "name": "neon", "status": "unavailable", "reason": "この環境に Antigravity (agy) が無い（会社PCでも 12-29 頃まで枠切れ）" },
+    { "name": "grok", "status": "unavailable", "reason": "この環境に Grok Build が無い（会社PCでも残高切れ）" }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
