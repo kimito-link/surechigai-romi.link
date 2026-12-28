@@ -19,7 +19,7 @@
  * ★kimito-passport.js の readFollowers は同じ決まりの写し（kimito-followers.test.ts が食い違いを見張る）。
  */
 
-import { formatFollowersCount } from "./kimito-person-core";
+import { formatFollowersCount } from "./kimito-person-core.js";
 
 /** これより古い値は出さない。cron は直近 14 日に開いた人を毎日更新するので、使っている人の値は 1〜2 日以内。 */
 export const KIMITO_FOLLOWERS_MAX_AGE_DAYS = 30;
