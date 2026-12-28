@@ -23,7 +23,7 @@ export function NativeSignInFallbackWithNotice() {
       {notice ? (
         <LoginRecoverPanel notice={notice} onStart={start} onClose={clearLoginNotice} />
       ) : null}
-      <ClerkMountFallback mode="sign-in" onNativeLogin={start} />
+      <ClerkMountFallback mode="sign-in" onNativeLogin={(_url, _force, provider) => start(provider)} />
     </View>
   );
 }

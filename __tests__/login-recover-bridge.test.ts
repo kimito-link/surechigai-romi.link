@@ -23,7 +23,9 @@ describe("ログイン立て直しの配線", () => {
   it("ネイティブのログイン画面は案内パネルを出し、既存の login だけを呼ぶ", () => {
     const signIn = read("components/organisms/clerk-sign-in.tsx");
     expect(signIn).toContain("LoginRecoverPanel");
-    expect(signIn).toContain('outcome === "cancelled"');
+    // 結果の振り分けは画面の外（lib/auth/login-attempt.ts）に1つだけ持つ（#329: 準備中の画面と共有）
+    expect(signIn).toContain("startLoginAttempt");
+    expect(read("lib/auth/login-attempt.ts")).toContain('outcome === "cancelled"');
     expect(signIn).toContain("onOpenDemo");
     expect(signIn).not.toContain("ReviewDemo");
   });
