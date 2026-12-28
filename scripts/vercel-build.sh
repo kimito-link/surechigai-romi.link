@@ -60,5 +60,7 @@ if [ -d public/lp ]; then
   cp -a public/lp/. dist/lp/
 fi
 
-# sitemap の <lastmod> が無い URL にビルド日を足す（IndexNow の週1送信が最近の更新を選べるように）
-node scripts/sitemap-lastmod.mjs dist/sitemap.xml
+# sitemap の <lastmod> を各ページの元ファイルを最後に変えたコミットの日にする（IndexNow の週1送信が本当に変わったページだけ送るように）。
+# 対応表は sitemap-sources.json。git の履歴が要るので deploy-vercel.yml・rollback-rehearsal.yml の checkout は fetch-depth: 0。
+# 日付が出せないときは止める（ビルド日に黙って戻さない。Issue web-ios-android#574）
+node scripts/sitemap-lastmod.mjs --sources sitemap-sources.json dist/sitemap.xml
