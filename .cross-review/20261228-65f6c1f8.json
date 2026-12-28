@@ -1,0 +1,52 @@
+{
+  "reviewedSha": "65f6c1f8ddab0bb530fa6c66dc701810104da0f2",
+  "base": "bb1a93b4c22e22a144f185f354a63269df9b7b2b",
+  "at": "2026-12-28T21:06:16+00:00",
+  "fixedBy": "claude",
+  "what": "dependabot の6本（本番依存・開発依存・GitHub Actions）を1本にまとめて更新。nativewind は除外",
+  "why": "開いたまま古くなった dependabot PR を片づけ、検査の回数を1回にまとめるため（2026-12-28 りんくさん「対応待ちぜんぶやって」）",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、アプリの画面に Web 版用の作り が残っていないか",
+  "files": [
+    ".github/workflows/actionlint.yml",
+    ".github/workflows/android-play-release.yml",
+    ".github/workflows/android-r8-probe.yml",
+    ".github/workflows/apple-cert-expiry.yml",
+    ".github/workflows/asc-review-attachment.yml",
+    ".github/workflows/asc-review-poll.yml",
+    ".github/workflows/bisect.yml",
+    ".github/workflows/codeql.yml",
+    ".github/workflows/deploy-vercel.yml",
+    ".github/workflows/deploy-verify.yml",
+    ".github/workflows/e2e-smoke.yml",
+    ".github/workflows/gate1-diff-check.yml",
+    ".github/workflows/gate1.yml",
+    ".github/workflows/indexnow-weekly.yml",
+    ".github/workflows/ios-appstore-release.yml",
+    ".github/workflows/ios-crash-probe.yml",
+    ".github/workflows/ios-ipad-screens.yml",
+    ".github/workflows/ios-pre-submission-lint.yml",
+    ".github/workflows/ios-prebuild-probe.yml",
+    ".github/workflows/ios-shell-guardrail.yml",
+    ".github/workflows/known-good.yml",
+    ".github/workflows/no-regression.yml",
+    ".github/workflows/pagespeed-audit.yml",
+    ".github/workflows/play-review-poll.yml",
+    ".github/workflows/rollback-rehearsal.yml",
+    ".github/workflows/store-screens.yml",
+    "package.json",
+    "pnpm-lock.yaml"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い（会社PCでも 12-29 頃まで枠切れ）"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い（会社PCでも残高切れ）"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

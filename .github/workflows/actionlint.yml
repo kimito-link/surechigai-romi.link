@@ -41,7 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # ★shellcheck は ubuntu ランナーに既に入っている。
       #   入っていない環境だと actionlint は shellcheck 分を**黙って飛ばす**ので、
