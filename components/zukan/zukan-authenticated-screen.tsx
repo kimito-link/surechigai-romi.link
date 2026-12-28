@@ -205,6 +205,8 @@ export function ZukanAuthenticatedScreen() {
       <ScrollView
         ref={scrollRef}
         style={styles.scroll}
+        // 入力中でも、さがすの候補・最近見た人のタップを1回目から効かせる
+        keyboardShouldPersistTaps="handled"
         refreshControl={
           <RefreshControl
             refreshing={isFetching}
