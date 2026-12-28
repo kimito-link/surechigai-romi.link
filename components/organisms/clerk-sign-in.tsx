@@ -60,7 +60,7 @@ export function ClerkSignIn({
   return (
     <View style={{ gap: 12, width: "100%" }}>
       {/* 案内はボタンの上に出す（2026-12-28 moto 1.0.6: 下に出すと「もう一度」「閉じる」が画面の下で切れ、
-          ずらさないと押せなかった）。戻った直後に必ず目に入る位置。 */}
+          ずらさないと押せなかった）。戻った直後にすぐ目に入る位置。 */}
       {notice ? (
         <LoginRecoverPanel
           notice={notice}
