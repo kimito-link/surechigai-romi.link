@@ -1,0 +1,43 @@
+{
+  "reviewedSha": "aed6f7741430fca5154dbec6a025dc5a548b6d60",
+  "base": "f50aa3d89cebf6cd76ea2a0317db2a77a1724642",
+  "at": "2026-12-28T04:19:54+00:00",
+  "fixedBy": "claude",
+  "what": "IndexNow 送信道具と週1ワークフローを surechigai.kimito.link に入れた",
+  "why": "Google 以外の検索エンジンへ更新を早く知らせるため。誤り・抜け・仕様違いを探してほしい",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".github/workflows/indexnow-weekly.yml",
+    "public/71c42e73f45981bff549ec900ab1d6f4.txt",
+    "scripts/indexnow-submit.mjs",
+    "scripts/lib/indexnow-core.mjs",
+    "scripts/sitemap-lastmod.mjs",
+    "scripts/vercel-build.sh"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 29h11m)"
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-sol",
+      "seconds": 5,
+      "log": "20261228-131938-review-codex.log",
+      "fenced": false,
+      "status": "unavailable",
+      "reason": "rc=1 arted\"} {\"type\":\"error\",\"message\":\"Your workspace is out of credits. Add credits to continue.\"} {\"type\":\"turn.failed\",\"error\":{\"message\":\"Your workspace is out of credits. Add credits to continue.\"}}"
+    },
+    {
+      "name": "grok",
+      "model": "grok-build",
+      "seconds": 13,
+      "log": "20261228-131937-review-grok.log",
+      "fenced": true,
+      "status": "unavailable",
+      "reason": "rc=1 Hooks loaded with 84 errors. See /hooks or grok inspect. Error: Internal error: {   \"message\": \"API error (status 402 Payment Required): Grok Build usage balance exhausted\",   \"http_status\": 402 }"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
