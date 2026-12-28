@@ -1,0 +1,17 @@
+{
+  "//": "sitemap の各ページ → そのページの中身の元ファイル。scripts/sitemap-lastmod.mjs が git の最終コミット日を lastmod にする（Issue web-ios-android#574）。共通の部品は入れない。ページを sitemap に足したらここにも足す（__tests__/sitemap-lastmod-sources.test.ts が漏れを赤にする）。",
+  "pages": {
+    "/": { "sources": ["app/(tabs)/index.tsx", "components/post/post-guest-screen.tsx"] },
+    "/lp/": { "sources": ["public/lp/index.html", "public/lp/app.js"] },
+    "/lp/seichi-junrei/": { "sources": ["public/lp/seichi-junrei/index.html"] },
+    "/lp/simple/": { "sources": ["public/lp/simple/index.html"] },
+    "/zukan": { "sources": ["app/(tabs)/zukan.tsx", "components/organisms/zukan-guest-live.tsx"] },
+    "/premium": { "sources": ["app/premium.tsx"] },
+    "/install-instructions": { "sources": ["app/install-instructions.tsx"] },
+    "/special-thanks": { "sources": ["app/special-thanks.tsx"] },
+    "/support": { "sources": ["app/support.tsx"] },
+    "/privacy": { "sources": ["app/privacy.tsx"] },
+    "/terms": { "sources": ["app/terms.tsx"] },
+    "/deletion": { "sources": ["app/deletion.tsx"] }
+  }
+}

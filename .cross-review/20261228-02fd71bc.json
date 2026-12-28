@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "02fd71bcea8098f9001c9d5d1aff207cb8025144",
+  "base": "36c12aefa26e896aa81a073e3921e637708100e9",
+  "at": "2026-12-28T20:51:52+00:00",
+  "fixedBy": "claude",
+  "what": "sitemap の lastmod を各ページの元ファイルの git 最終コミット日にした",
+  "why": "ビルド日だとデプロイした週に IndexNow が全ページを送るため。誤り・抜け・浅い clone で止まる配線の漏れを探してほしい",
+  "focus": "deploy-vercel.yml と rollback-rehearsal.yml の checkout と tag の fetch、vercel-build.sh の set -e で止まること、sitemap-sources.json の対応の漏れ",
+  "files": [
+    ".github/workflows/deploy-vercel.yml",
+    ".github/workflows/rollback-rehearsal.yml",
+    "__tests__/sitemap-lastmod-sources.test.ts",
+    "scripts/sitemap-lastmod.mjs",
+    "scripts/vercel-build.sh",
+    "sitemap-sources.json"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

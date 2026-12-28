@@ -36,6 +36,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+        with:
+          # vercel build が sitemap の lastmod を git の最終コミット日で出すので履歴をすべて取る（deploy-vercel.yml と同じ）
+          fetch-depth: 0
 
       - uses: actions/setup-node@v7
         with:
@@ -51,7 +54,7 @@ jobs:
             ref=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq '[.[] | select(.tag_name | startswith("known-good/"))] | sort_by(.published_at) | reverse | .[0].tag_name // empty')
           fi
           test -n "$ref"
-          git fetch --no-tags --depth=1 origin "refs/tags/$ref:refs/tags/$ref"
+          git fetch --no-tags origin "refs/tags/$ref:refs/tags/$ref"
           node scripts/follow-target.mjs --pin "$ref" --reason "予行演習（${GITHUB_RUN_ID}）"
           echo "REHEARSE_REF=$ref" >> "$GITHUB_ENV"
 
@@ -61,7 +64,7 @@ jobs:
         run: |
           ref=$(node scripts/follow-target.mjs --resolve)
           if [ "$ref" != "main" ]; then
-            git fetch --no-tags --depth=1 origin "refs/tags/$ref:refs/tags/$ref"
+            git fetch --no-tags origin "refs/tags/$ref:refs/tags/$ref"
             git checkout --force "refs/tags/$ref"
             echo "::warning::本番を $ref に固定しています（follow-target.json）。最新の main は出していません"
           fi
