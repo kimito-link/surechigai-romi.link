@@ -26,7 +26,7 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   const origin = context.originModulePath ?? "";
   const isProjectSource =
     !origin.includes("node_modules") &&
-    (/[/\\](lib|modules|components|app)[/\\]/.test(origin) ||
+    (/[/\\](lib|modules|components|app|shared)[/\\]/.test(origin) ||
       /[/\\]lib[/\\]/.test(origin));
 
   if (

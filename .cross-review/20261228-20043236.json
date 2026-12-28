@@ -1,0 +1,18 @@
+{
+  "reviewedSha": "200432364f62820be6a2dafe3718a00686d51720",
+  "base": "36c12aefa26e896aa81a073e3921e637708100e9",
+  "at": "2026-12-28T20:42:11+00:00",
+  "fixedBy": "claude",
+  "what": "Metro の .js→.ts 読み替え範囲に shared/ を足し、範囲外の .js import を見張るテストを足した",
+  "why": "#333 のマージ後、Vercel の本番ビルドが shared/store-update.ts の .js import を解決できず落ちた",
+  "focus": "アプリの画面に Web 版用の作り が残っていないか",
+  "files": [
+    "__tests__/metro-js-extension-dirs.test.ts",
+    "metro.config.cjs"
+  ],
+  "reviewers": [
+    { "name": "neon", "status": "unavailable", "reason": "この環境に Antigravity (agy) が無い（会社PCでも 12-29 頃まで枠切れ）" },
+    { "name": "grok", "status": "unavailable", "reason": "この環境に Grok Build が無い（会社PCでも残高切れ）" }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

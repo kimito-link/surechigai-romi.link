@@ -109,6 +109,38 @@ for (const file of collectReachable(entries)) {
   }
 }
 
+// ★2026-12-28: 逆向きの見張り。Metro（Web・アプリのバンドル）は metro.config.cjs の isProjectSource に
+//   書いたディレクトリの下でしか ".js" を ".ts" に読み替えない。範囲外で ".js" 付き import を書くと
+//   Vercel のビルドが「Unable to resolve module」で落ちる（#333 で shared/ に .js を付けて本番デプロイが落ちた）。
+const NOT_BUNDLED = new Set(["server", "api", "scripts", "drizzle", "__tests__", "node_modules", "dist"]);
+const JS_IMPORT_RE = /from\s+["']\.\.?\/[^"']+\.js["']/;
+function metroDirs() {
+  const src = fs.readFileSync(path.join(ROOT, "metro.config.cjs"), "utf8");
+  const m = src.match(/\[\/\\\\\]\(([a-z|]+)\)\[\/\\\\\]\/\.test\(origin\)/);
+  if (!m) {
+    console.error("[check-esm-imports] metro.config.cjs の isProjectSource の正規表現が見つからない");
+    process.exit(1);
+  }
+  return new Set(m[1].split("|"));
+}
+const bundledDirs = metroDirs();
+const outsideMetro = [];
+for (const top of fs.readdirSync(ROOT, { withFileTypes: true })) {
+  if (!top.isDirectory() || NOT_BUNDLED.has(top.name) || top.name.startsWith(".")) continue;
+  for (const file of walk(path.join(ROOT, top.name))) {
+    if (/\.test\.tsx?$/.test(file) || file.includes(`${path.sep}node_modules${path.sep}`)) continue;
+    if (!JS_IMPORT_RE.test(fs.readFileSync(file, "utf8"))) continue;
+    const segs = path.relative(ROOT, file).split(path.sep);
+    if (!segs.slice(0, -1).some((seg) => bundledDirs.has(seg))) outsideMetro.push(segs.join("/"));
+  }
+}
+if (outsideMetro.length > 0) {
+  console.error(`[check-esm-imports] Metro が ".js" を読み替えない場所で ".js" 付き import を使っています（${outsideMetro.length}件）:`);
+  for (const f of outsideMetro) console.error(`  ${f}`);
+  console.error("\nmetro.config.cjs の isProjectSource のディレクトリ一覧に足してください（Web・アプリのビルドが落ちます）。");
+  process.exit(1);
+}
+
 if (violations.length > 0) {
   console.error(`[check-esm-imports] 拡張子省略の相対importが${violations.length}件見つかりました:`);
   for (const v of violations) {
