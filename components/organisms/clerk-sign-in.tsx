@@ -20,14 +20,17 @@
  *   もう一度・ほかの方法・デモは既存の login() / onOpenDemo だけを呼ぶ。
  */
 
-import { useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { useAuth } from "@/hooks/use-auth";
 import {
   LoginRecoverPanel,
   type LoginMethod,
-  type LoginNotice,
 } from "@/components/organisms/login-recover-panel";
+import {
+  clearLoginNotice,
+  startLoginAttempt,
+  useLoginAttempt,
+} from "@/lib/auth/login-attempt";
 
 export function ClerkSignIn({
   onOpenDemo,
@@ -37,25 +40,11 @@ export function ClerkSignIn({
   onOpenDemo?: () => void;
 }) {
   const { login } = useAuth();
-  const [busy, setBusy] = useState<LoginMethod | null>(null);
-  const [notice, setNotice] = useState<LoginNotice | null>(null);
-
-  const start = async (provider: LoginMethod) => {
-    if (busy) return;
-    setNotice(null);
-    setBusy(provider);
-    try {
-      const outcome = await login(undefined, false, provider);
-      if (outcome === "cancelled") {
-        setNotice({ kind: "cancelled", method: provider });
-      } else if (outcome === "not-ready" || outcome === "error") {
-        setNotice({ kind: "failed", method: provider });
-      }
-      // signed-in / redirected は画面遷移側（sign-in.tsx の userKey 監視）に任せる
-    } finally {
-      setBusy(null);
-    }
-  };
+  // 押している方法と案内は画面の外（lib/auth/login-attempt.ts）に持つ。準備中の画面から押して
+  // シートを開いている間にこの画面へ差し替わっても、閉じた・失敗した案内がここに出る（#329）。
+  // signed-in / redirected は画面遷移側（sign-in.tsx の userKey 監視）に任せる。
+  const { busy, notice } = useLoginAttempt();
+  const start = (provider: LoginMethod) => startLoginAttempt(login, provider);
 
   return (
     <View style={{ gap: 12, width: "100%" }}>
@@ -68,12 +57,12 @@ export function ClerkSignIn({
           onOpenDemo={
             onOpenDemo
               ? () => {
-                  setNotice(null);
+                  clearLoginNotice();
                   onOpenDemo();
                 }
               : undefined
           }
-          onClose={() => setNotice(null)}
+          onClose={clearLoginNotice}
         />
       ) : null}
       <Pressable

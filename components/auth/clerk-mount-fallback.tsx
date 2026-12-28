@@ -62,6 +62,8 @@ import {
 
 type ClerkMountFallbackProps = {
   mode: "sign-in" | "sign-up";
+  /** ネイティブだけ。渡されたらボタンは login の代わりにこれを呼ぶ（components/auth/native-sign-in-fallback-with-notice.tsx）。 */
+  onNativeLogin?: (provider: "x" | "apple" | "kimito") => void;
 };
 
 // Clerk の appearance（lib/clerk-appearance.ts: X_BLACK）と本番 DOM の実測色。ブランドトークンではなく
@@ -84,14 +86,23 @@ function XGlyph({ size = 20 }: { size?: number }) {
 }
 
 /** ネイティブの本物（clerk-sign-in.tsx）と同じ 3 ボタン・同じ gap。 */
-function NativeSignInFallback({ login }: { login: ReturnType<typeof useAuth>["login"] }) {
+function NativeSignInFallback({
+  login,
+  onNativeLogin,
+}: {
+  login: ReturnType<typeof useAuth>["login"];
+  /** 渡されたら login の代わりにこれを呼ぶ（閉じた・失敗した案内を出すため。#329）。 */
+  onNativeLogin?: (provider: "x" | "apple" | "kimito") => void;
+}) {
   const box = NATIVE_SIGN_IN_BOX_MODEL;
+  const start = (provider: "x" | "apple" | "kimito") =>
+    onNativeLogin ? onNativeLogin(provider) : void login(undefined, false, provider);
   return (
     <View style={{ gap: box.buttonGap, width: "100%" }}>
       {/* ★灰色の飾りではなく、本物の押せるボタンを出す（529 却下の直し）。
           Guideline 4.8 のため X と Apple を**並べて**出す（片方だけにしない）。 */}
       <Pressable
-        onPress={() => login(undefined, false, "x")}
+        onPress={() => start("x")}
         accessibilityRole="button"
         accessibilityLabel="X（旧 Twitter）で続ける"
         style={{
@@ -112,7 +123,7 @@ function NativeSignInFallback({ login }: { login: ReturnType<typeof useAuth>["lo
       </Pressable>
 
       <Pressable
-        onPress={() => login(undefined, false, "apple")}
+        onPress={() => start("apple")}
         accessibilityRole="button"
         accessibilityLabel="Apple で続ける"
         style={{
@@ -128,7 +139,7 @@ function NativeSignInFallback({ login }: { login: ReturnType<typeof useAuth>["lo
       </Pressable>
 
       <Pressable
-        onPress={() => login(undefined, false, "kimito")}
+        onPress={() => start("kimito")}
         accessibilityRole="button"
         accessibilityLabel="kimito.link で続ける"
         style={{
@@ -293,12 +304,12 @@ function WebClerkCardFallback({
   );
 }
 
-export function ClerkMountFallback({ mode }: ClerkMountFallbackProps) {
+export function ClerkMountFallback({ mode, onNativeLogin }: ClerkMountFallbackProps) {
   const { login } = useAuth();
 
   // ★Platform.OS はモジュール先頭ではなく描画時に読む（契約テストが web / native を切り替えて描くため）。
   if (Platform.OS === "web") {
     return <WebClerkCardFallback mode={mode} login={login} />;
   }
-  return <NativeSignInFallback login={login} />;
+  return <NativeSignInFallback login={login} onNativeLogin={onNativeLogin} />;
 }
