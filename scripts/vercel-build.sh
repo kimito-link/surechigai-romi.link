@@ -59,3 +59,6 @@ if [ -d public/lp ]; then
   mkdir -p dist/lp
   cp -a public/lp/. dist/lp/
 fi
+
+# sitemap の <lastmod> が無い URL にビルド日を足す（IndexNow の週1送信が最近の更新を選べるように）
+node scripts/sitemap-lastmod.mjs dist/sitemap.xml
