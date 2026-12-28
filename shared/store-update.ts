@@ -9,7 +9,7 @@
  * ★取れないときは出さない。ストアの形式が変わって版が読めなくなっても、
  *   誤って「更新して」と言い続けるより、黙るほうが害が小さい。
  */
-import { compareKimitoVersions, decideKimitoUpdate } from "../lib/kimito-app-update-core";
+import { compareKimitoVersions, decideKimitoUpdate } from "../lib/kimito-app-update-core.js";
 
 export type StorePlatform = "ios" | "android";
 

@@ -5,7 +5,7 @@
 // ★このアプリは Expo（React Native）。Linking に https://x.com/<名前> を渡せば、X アプリが入っていれば X アプリが開く。
 //   Capacitor の殻ではないので、shell は常に 'web' で使う（Android の twitter:// への切り替えは要らない）。
 
-import * as core from "../kimito-person-core";
+import * as core from "../kimito-person-core.js";
 
 export type XLinkShell = "web" | "capacitor-ios" | "capacitor-android";
 
