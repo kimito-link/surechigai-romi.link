@@ -1,0 +1,27 @@
+{
+  "reviewedSha": "5e449c8805750f820e44ad15f30948993529e7ee",
+  "base": "36c12aefa26e896aa81a073e3921e637708100e9",
+  "at": "2026-12-28T20:47:33+00:00",
+  "fixedBy": "claude",
+  "what": "Metro の .js→.ts 読み替え範囲に shared/ を足し、範囲外の .js import を check-esm-imports で見張る",
+  "why": "#333 のマージ後、Vercel の本番ビルドが shared/store-update.ts の .js import を解決できず落ちた",
+  "focus": "アプリの画面に Web 版用の作り が残っていないか",
+  "files": [
+    ".cross-review/20261228-20043236.json",
+    "metro.config.cjs",
+    "scripts/check-esm-imports.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い（会社PCでも 12-29 頃まで枠切れ）"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い（会社PCでも残高切れ）"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
