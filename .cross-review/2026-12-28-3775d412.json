@@ -1,0 +1,14 @@
+{
+  "reviewedSha": "3775d412b857a8ad37e8bd3fb84ee737e7729bfe",
+  "base": "1285811530d7d6eaeb4ac19a79b1c19d17010087",
+  "at": "2026-12-28T02:50:00+00:00",
+  "fixedBy": "claude",
+  "what": "ログインの「まだ完了していません」の案内を、ログインボタンの下から上へ移した",
+  "why": "moto 1.0.6 実機で、下に出ると「もう一度」「閉じる」が画面の下で切れて押せなかった",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)",
+  "reviewers": [
+    { "name": "neon", "status": "unavailable", "reason": "この環境に Antigravity (agy) が無い" },
+    { "name": "grok", "status": "unavailable", "reason": "この環境に Grok Build が無い" }
+  ],
+  "files": ["components/organisms/clerk-sign-in.tsx"]
+}
