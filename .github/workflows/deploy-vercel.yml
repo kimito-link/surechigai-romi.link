@@ -71,7 +71,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # ★逃げ道は用意するが、無言では飛ばせない。
       #   障害対応で検査が邪魔になる場面は必ず来る(CI自体が壊れた等)。
@@ -85,7 +85,7 @@ jobs:
           fi
           echo "::warning::★検査を飛ばして本番デプロイします: ${{ inputs.skip_reason }}"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "24"
 
@@ -125,10 +125,10 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "24"
 
