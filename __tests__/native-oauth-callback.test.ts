@@ -5,6 +5,8 @@ import {
   NATIVE_OAUTH_CALLBACK_HOST,
   PENDING_NATIVE_OAUTH_MAX_AGE_MS,
   canResumeSignIn,
+  isUsableSignInId,
+  signInMismatchReason,
   decideNativeOAuthCallbackAction,
   isNativeLoginInFlight,
   isNativeOAuthCallbackUrl,
@@ -44,7 +46,8 @@ describe("戻り先の画面がある（404 を出さない）", () => {
     expect(src).toContain("markNativeLoginFinished();");
     expect(src.match(/await clearPendingNativeOAuth\(\);\s*return "signed-in";/g)?.length).toBeGreaterThanOrEqual(2);
     // 起動しなおしのあとは、照合してから Clerk 自身の照合（nonce）で続ける
-    expect(src).toMatch(/canResumeSignIn\(signIn, pending, action\.strategy\)/);
+    expect(src).toMatch(/signInMismatchReason\(signIn, pending, action\.strategy, Date\.now\(\)\)/);
+    expect(src).toMatch(/attachSignInIdToPendingNativeOAuth\(id\)/);
     expect(src).toMatch(/signIn\.reload\(\{ rotatingTokenNonce: action\.rotatingTokenNonce \}\)/);
   });
 });
@@ -186,27 +189,50 @@ describe("decideNativeOAuthCallbackAction", () => {
 });
 
 describe("canResumeSignIn", () => {
+  const pendingWithId = { ...pendingX, signInId: "sia_1" };
   const signIn = {
     id: "sia_1",
     status: "needs_first_factor",
-    createdAt: new Date(NOW - 30_000),
-    firstFactorVerification: { strategy: "oauth_x", status: "unverified" },
+    firstFactorVerification: { strategy: "oauth_x", status: "unverified", expireAt: new Date(NOW + 5 * 60_000) },
   };
 
-  it("この端末で始めた X の手続きの途中なら続けてよい", () => {
-    expect(canResumeSignIn(signIn, pendingX, "oauth_x")).toBe(true);
+  it("印に残した sign-in と同じで、X の手続きの途中なら続けてよい", () => {
+    expect(canResumeSignIn(signIn, pendingWithId, "oauth_x", NOW)).toBe(true);
+    expect(signInMismatchReason(signIn, pendingWithId, "oauth_x", NOW)).toBeNull();
   });
 
-  it("sign-in が無い・終わっている・別の方法・印より前に作られたものは続けない", () => {
-    expect(canResumeSignIn(null, pendingX, "oauth_x")).toBe(false);
-    expect(canResumeSignIn({ ...signIn, id: null }, pendingX, "oauth_x")).toBe(false);
-    expect(canResumeSignIn({ ...signIn, status: "complete" }, pendingX, "oauth_x")).toBe(false);
+  it("印に id が無い・別の sign-in・終わっている・別の方法・認可の期限切れは続けない", () => {
+    expect(signInMismatchReason(null, pendingWithId, "oauth_x", NOW)).toBe("no-sign-in");
+    expect(signInMismatchReason({ ...signIn, id: null }, pendingWithId, "oauth_x", NOW)).toBe("no-sign-in");
+    expect(signInMismatchReason(signIn, pendingX, "oauth_x", NOW)).toBe("no-sign-in-id");
+    expect(signInMismatchReason({ ...signIn, id: "sia_2" }, pendingWithId, "oauth_x", NOW)).toBe("other-sign-in");
+    expect(signInMismatchReason({ ...signIn, status: "complete" }, pendingWithId, "oauth_x", NOW)).toBe("status");
     expect(
-      canResumeSignIn({ ...signIn, firstFactorVerification: { strategy: "oauth_apple" } }, pendingX, "oauth_x"),
-    ).toBe(false);
-    expect(canResumeSignIn(signIn, { strategy: "oauth_apple", startedAt: NOW - 60_000 }, "oauth_x")).toBe(false);
-    expect(canResumeSignIn({ ...signIn, createdAt: new Date(NOW - 60 * 60_000) }, pendingX, "oauth_x")).toBe(false);
-    expect(canResumeSignIn({ ...signIn, createdAt: null }, pendingX, "oauth_x")).toBe(false);
+      signInMismatchReason(
+        { ...signIn, firstFactorVerification: { strategy: "oauth_apple" } },
+        pendingWithId,
+        "oauth_x",
+        NOW,
+      ),
+    ).toBe("verification-strategy");
+    expect(
+      signInMismatchReason(signIn, { strategy: "oauth_apple", startedAt: NOW - 60_000, signInId: "sia_1" }, "oauth_x", NOW),
+    ).toBe("strategy");
+    expect(
+      signInMismatchReason(
+        { ...signIn, firstFactorVerification: { ...signIn.firstFactorVerification, expireAt: new Date(NOW - 10 * 60_000) } },
+        pendingWithId,
+        "oauth_x",
+        NOW,
+      ),
+    ).toBe("expired");
+  });
+
+  it("印の sign-in の id は形を確かめてから読む", () => {
+    expect(parsePendingNativeOAuth(JSON.stringify({ ...pendingX, signInId: "sia_1" }))).toEqual(pendingWithId);
+    expect(parsePendingNativeOAuth(JSON.stringify({ ...pendingX, signInId: "x y" }))).toEqual(pendingX);
+    expect(isUsableSignInId("sia_2abcDEF")).toBe(true);
+    expect(isUsableSignInId("../x")).toBe(false);
   });
 });
 

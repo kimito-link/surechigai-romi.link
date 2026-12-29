@@ -41,7 +41,7 @@ import {
 import { useSignIn } from "@clerk/expo/legacy";
 import { openKimitoAuthSession } from "@/lib/auth/open-kimito-auth-session";
 import {
-  canResumeSignIn,
+  signInMismatchReason,
   decideNativeOAuthCallbackAction,
   isNativeLoginInFlight,
   markNativeLoginFinished,
@@ -51,6 +51,7 @@ import {
 import {
   clearPendingNativeOAuth,
   readPendingNativeOAuth,
+  attachSignInIdToPendingNativeOAuth,
   savePendingNativeOAuth,
 } from "@/lib/auth/native-oauth-pending-store";
 import { hasClerkSessionHint } from "@/lib/clerk-public-routes";
@@ -356,6 +357,15 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
         await savePendingNativeOAuth(
           provider === "kimito" ? "kimito" : provider === "apple" ? "oauth_apple" : "oauth_x",
         );
+        // 手続きが作った sign-in の id を印に足す（起動しなおしのあと、同じ手続きかの照合に使う）
+        const signInIdBefore = clerk.client?.signIn?.id ?? null;
+        const stopWatchingSignIn =
+          provider === "kimito"
+            ? () => {}
+            : clerk.addListener(({ client }) => {
+                const id = client?.signIn?.id;
+                if (id && id !== signInIdBefore) void attachSignInIdToPendingNativeOAuth(id);
+              });
         try {
         if (provider === "kimito") {
           /* 外部ブラウザではなく認証セッション。閉じた・失敗したときは outcome を返す（2026-12-26）。
@@ -451,6 +461,7 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
         }
         return "error";
         } finally {
+          stopWatchingSignIn();
           markNativeLoginFinished();
         }
       } catch (err: unknown) {
@@ -500,8 +511,11 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
       if (!signInLoaded || !signIn || !signUp || !setActiveFromSignIn) {
         return "not-ready";
       }
-      if (!pending || !canResumeSignIn(signIn, pending, action.strategy)) {
-        console.warn("[Auth] native callback: sign-in does not match the started login");
+      const mismatch = pending
+        ? signInMismatchReason(signIn, pending, action.strategy, Date.now())
+        : "no-mark";
+      if (mismatch) {
+        console.warn("[Auth] native callback: sign-in does not match the started login:", mismatch);
         await clearPendingNativeOAuth();
         return "retry";
       }

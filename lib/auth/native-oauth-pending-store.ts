@@ -8,6 +8,7 @@ import {
   PENDING_NATIVE_OAUTH_KEY,
   parsePendingNativeOAuth,
   serializePendingNativeOAuth,
+  isUsableSignInId,
   type NativeOAuthStrategy,
   type PendingNativeOAuth,
 } from "@/lib/auth/native-oauth-callback";
@@ -20,6 +21,24 @@ export async function savePendingNativeOAuth(strategy: NativeOAuthStrategy): Pro
     );
   } catch (err) {
     console.warn("[Auth] pending login mark failed:", err);
+  }
+}
+
+/**
+ * ログインの手続きが Clerk の sign-in を作ったら、その id を印に書き足す。
+ * 起動しなおしのあとは、この id と端末の sign-in が同じときだけ続ける。
+ */
+export async function attachSignInIdToPendingNativeOAuth(signInId: string): Promise<void> {
+  if (!isUsableSignInId(signInId)) return;
+  try {
+    const pending = parsePendingNativeOAuth(await AsyncStorage.getItem(PENDING_NATIVE_OAUTH_KEY));
+    if (!pending || pending.strategy === "kimito" || pending.signInId === signInId) return;
+    await AsyncStorage.setItem(
+      PENDING_NATIVE_OAUTH_KEY,
+      serializePendingNativeOAuth({ ...pending, signInId }),
+    );
+  } catch (err) {
+    console.warn("[Auth] pending login mark update failed:", err);
   }
 }
 

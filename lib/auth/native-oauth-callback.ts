@@ -49,7 +49,11 @@ export type NativeOAuthStrategy = "oauth_x" | "oauth_apple" | "kimito";
 export type PendingNativeOAuth = {
   strategy: NativeOAuthStrategy;
   startedAt: number;
+  /** ログインの手続きが作った Clerk の sign-in の id。作られたのを見届けたときだけ入る。 */
+  signInId?: string;
 };
+
+const SIGN_IN_ID_PATTERN = /^[A-Za-z0-9_]{4,128}$/;
 
 export type NativeOAuthCallback =
   | { kind: "clerk"; rotatingTokenNonce: string }
@@ -96,7 +100,11 @@ export function parsePendingNativeOAuth(raw: string | null | undefined): Pending
       typeof value.startedAt === "number" &&
       Number.isFinite(value.startedAt)
     ) {
-      return { strategy: value.strategy, startedAt: value.startedAt };
+      const pending: PendingNativeOAuth = { strategy: value.strategy, startedAt: value.startedAt };
+      if (typeof value.signInId === "string" && SIGN_IN_ID_PATTERN.test(value.signInId)) {
+        pending.signInId = value.signInId;
+      }
+      return pending;
     }
   } catch {
     // 壊れた印は無いものとして扱う
@@ -148,33 +156,54 @@ export function decideNativeOAuthCallbackAction(input: {
 export type SignInSnapshot = {
   id?: string | null;
   status?: string | null;
-  createdAt?: Date | number | string | null;
-  firstFactorVerification?: { strategy?: string | null; status?: string | null } | null;
+  firstFactorVerification?: {
+    strategy?: string | null;
+    status?: string | null;
+    expireAt?: Date | number | string | null;
+  } | null;
 };
 
+/** 印に残すのに使える sign-in の id か（形だけ見る）。 */
+export function isUsableSignInId(value: unknown): value is string {
+  return typeof value === "string" && SIGN_IN_ID_PATTERN.test(value);
+}
+
+function toTime(value: Date | number | string | null | undefined): number {
+  if (value instanceof Date) return value.getTime();
+  if (typeof value === "number") return value;
+  if (typeof value === "string") return Date.parse(value);
+  return Number.NaN;
+}
+
 /**
- * 端末に残っている Clerk の sign-in が、この端末で始めた X / Apple の手続きの途中か。
- * 違えば続けない（別の手続きや、古い手続きに戻りを当てない）。
+ * 端末に残っている Clerk の sign-in が、この端末で始めた X / Apple の手続きそのものか。
+ * 合わない理由を返す（合えば null）。理由はログに出すだけで、秘密は含めない。
+ * 印に残した sign-in の id と同じ・その方法の途中・認可の期限内のときだけ続ける。
  */
+export function signInMismatchReason(
+  signIn: SignInSnapshot | null | undefined,
+  pending: PendingNativeOAuth,
+  strategy: "oauth_x" | "oauth_apple",
+  now: number,
+): string | null {
+  if (!signIn || !signIn.id) return "no-sign-in";
+  if (pending.strategy !== strategy) return "strategy";
+  if (!pending.signInId) return "no-sign-in-id";
+  if (signIn.id !== pending.signInId) return "other-sign-in";
+  if (signIn.status !== "needs_first_factor") return "status";
+  if (signIn.firstFactorVerification?.strategy !== strategy) return "verification-strategy";
+  const expireAt = toTime(signIn.firstFactorVerification?.expireAt);
+  if (Number.isFinite(expireAt) && expireAt < now - CLOCK_SKEW_MS) return "expired";
+  return null;
+}
+
 export function canResumeSignIn(
   signIn: SignInSnapshot | null | undefined,
   pending: PendingNativeOAuth,
   strategy: "oauth_x" | "oauth_apple",
+  now: number,
 ): boolean {
-  if (!signIn || !signIn.id) return false;
-  if (pending.strategy !== strategy) return false;
-  if (signIn.status !== "needs_first_factor") return false;
-  if (signIn.firstFactorVerification?.strategy !== strategy) return false;
-  const created =
-    signIn.createdAt instanceof Date
-      ? signIn.createdAt.getTime()
-      : typeof signIn.createdAt === "number"
-        ? signIn.createdAt
-        : typeof signIn.createdAt === "string"
-          ? Date.parse(signIn.createdAt)
-          : Number.NaN;
-  if (!Number.isFinite(created)) return false;
-  return created >= pending.startedAt - CLOCK_SKEW_MS;
+  return signInMismatchReason(signIn, pending, strategy, now) === null;
 }
 
 /* ───────── この起動のなかでログインの手続きが待っているか（メモリだけ。起動しなおしで消える） ───────── */
