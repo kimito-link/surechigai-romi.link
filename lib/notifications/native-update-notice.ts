@@ -8,9 +8,13 @@
  *   （lib/notifications/native-store-update.ts）。Web は従来どおり web-update-notice。
  *
  * expo-updates はこのアプリの依存に入っていない（入れると Metro が解決に失敗する）。
+ *
+ * ★2026-12-29（#249）: 起動時に本体のお知らせ許可を求めるのをやめた。アプリは本体の通知を
+ *   どこでも使っておらず（更新の案内は Alert と右上のベル）、使わない許可を最初に聞くのは
+ *   「意味が分からない」確認になるため。本体の通知を使う機能を作るときに、その場で聞く
+ *   （lib/push-notifications.ts の prepareLocalNotifications は残してある）。
  */
 import { Platform } from "react-native";
-import { registerForPushNotifications } from "@/lib/push-notifications";
 import { checkNativeStoreUpdate } from "@/lib/notifications/native-store-update";
 
 let inFlight: Promise<void> | null = null;
@@ -25,6 +29,5 @@ export function checkNativeUpdateNotice(): Promise<void> {
 }
 
 async function run(): Promise<void> {
-  await registerForPushNotifications().catch(() => null);
   await checkNativeStoreUpdate();
 }

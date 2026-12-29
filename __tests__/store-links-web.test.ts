@@ -71,6 +71,15 @@ describe("web で共有リンクを見ているとき", () => {
     );
   });
 
+  it("置き場所を渡すと出所の印（ct / referrer）が付く", () => {
+    expect(iosStoreUrl("top")).toBe(
+      "https://apps.apple.com/jp/app/id6796909175?ct=surechigai_web_top&mt=8"
+    );
+    expect(androidStoreUrl("footer")).toBe(
+      "https://play.google.com/store/apps/details?id=com.kimito.link.surechigai&referrer=utm_source%3Dsurechigai_web%26utm_medium%3Dfooter%26utm_campaign%3Dweb_install"
+    );
+  });
+
   it("Play 未登録の間は Google Play を出さない（押すと404になるため）", () => {
     const registered = (appConfig.stores.playAppId || "").trim();
     if (registered) {
