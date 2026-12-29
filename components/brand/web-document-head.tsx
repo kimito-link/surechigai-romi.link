@@ -22,9 +22,6 @@ const TAB_ICON = `/favicon-48.png?v=${FAVICON_VERSION}`;
 const APPLE_TOUCH_ICON = `/pwa-icon-180.png?v=${FAVICON_VERSION}`;
 const MANIFEST_HREF = `/manifest.json?v=${FAVICON_VERSION}`;
 
-// iPhone の Smart App Banner の App Store ID（公開済みのときだけ。+html.tsx と同じ条件）
-const SMART_BANNER_APP_ID = appConfig.stores.iosPublished ? appConfig.stores.ascAppId : null;
-
 export function WebDocumentHead() {
   const pathname = usePathname();
   if (Platform.OS !== "web") return null;
@@ -37,10 +34,7 @@ export function WebDocumentHead() {
       <title>{pageTitle}</title>
       {canonical ? <link rel="canonical" href={canonical} /> : null}
       {canonical ? <meta property="og:url" content={canonical} /> : null}
-      {/* ページごとのバナー: app-argument をそのページの URL にして、アプリで同じ画面を開く */}
-      {SMART_BANNER_APP_ID && canonical ? (
-        <meta name="apple-itunes-app" content={`app-id=${SMART_BANNER_APP_ID}, app-argument=${canonical}`} />
-      ) : null}
+      {/* アプリで同じ画面を開くための印（App Links）。Smart App Banner は app/+html.tsx の1つだけにする（2つ並べない） */}
       {canonical ? <meta property="al:ios:url" content={canonical} /> : null}
       {canonical ? <meta property="al:android:url" content={canonical} /> : null}
       <meta property="al:ios:app_store_id" content={appConfig.stores.ascAppId} />
