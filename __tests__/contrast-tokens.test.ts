@@ -43,4 +43,12 @@ describe("kimito light theme contrast", () => {
     expect(meetsWcagAA(color.warning, palette.kimitoBg)).toBe(false);
     expect(meetsWcagAA(color.warningText, palette.kimitoBg)).toBe(true);
   });
+
+  it("header account id and live badge text meet AA on their grounds", () => {
+    expect(meetsWcagAA(palette.gray750, palette.white)).toBe(true);
+    expect(meetsWcagAA(palette.kimitoOrangeText, palette.white)).toBe(true);
+    expect(meetsWcagAA(palette.white, palette.red600)).toBe(true);
+    expect(meetsWcagAA(palette.kimitoNavInactive, palette.kimitoBlueSoft)).toBe(false);
+    expect(meetsWcagAA(color.textMuted, palette.white)).toBe(true);
+  });
 });

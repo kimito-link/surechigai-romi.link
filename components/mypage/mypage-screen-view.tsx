@@ -494,7 +494,7 @@ export function MypageScreenView(props: MypageScreenViewProps) {
             <MaterialIcons name="school" size={20} color={palette.kimitoBlue} style={{ marginRight: 12 }} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.menuItemText, { color: color.textPrimary }]}>使い方ガイドをもう一度</Text>
-              <Text style={{ color: color.textMuted, fontSize: 11, marginTop: 2 }}>
+              <Text style={{ color: color.textMuted, fontSize: 12, marginTop: 2 }}>
                 封筒・チェックイン・現在地・ナビの5ステップ
               </Text>
             </View>
@@ -538,7 +538,7 @@ export function MypageScreenView(props: MypageScreenViewProps) {
             />
             <View style={{ flex: 1 }}>
               <Text style={[styles.menuItemText, { color: color.textPrimary }]}>プレミアム</Text>
-              <Text style={{ color: color.textMuted, fontSize: 11, marginTop: 2 }}>
+              <Text style={{ color: color.textMuted, fontSize: 12, marginTop: 2 }}>
                 記録と再訪はずっと無料。広告非表示と足あとの書き出し
               </Text>
             </View>

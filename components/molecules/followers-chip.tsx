@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
     color: KIMITO_FOLLOWERS_CHIP.light.label,
   },
   labelCompact: {
-    fontSize: 10,
+    fontSize: 12,
   },
   textOnDark: {
     color: color.textWhite,

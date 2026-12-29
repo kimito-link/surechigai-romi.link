@@ -62,5 +62,27 @@ describe("design tokens contract", () => {
 
     const nearby = read("components/nearby/nearby-presence-screen.tsx");
     expect(nearby).toMatch(/chip:\s*\{[^}]*minHeight:\s*44/s);
+    expect(nearby).toMatch(/iconButton:\s*\{[^}]*width:\s*44[^}]*height:\s*44/s);
+  });
+
+  it("locks the small fixes on screens that landed after the first pass", () => {
+    const presence = read("components/mypage/presence-status-card.tsx");
+    expect(presence).toMatch(/primaryButton:\s*\{[^}]*minHeight:\s*44/s);
+    expect(presence).toMatch(/secondaryButton:\s*\{[^}]*minHeight:\s*44/s);
+
+    const zukan = read("components/zukan/zukan-authenticated-screen.tsx");
+    expect(zukan).toMatch(/summaryLabel:\s*\{[^}]*fontSize:\s*12/s);
+    expect(zukan).not.toMatch(/summaryLabel:\s*\{[^}]*fontSize:\s*10/s);
+
+    const search = read("components/zukan/creator-search-panel.tsx");
+    expect(search).toMatch(/personHandle:\s*\{[^}]*fontSize:\s*12/s);
+    expect(search).toMatch(/chip:\s*\{[^}]*minHeight:\s*44/s);
+
+    const map = read("components/organisms/precision-tile-map.tsx");
+    expect(map).toMatch(/mapAttribution:\s*\{[^}]*fontSize:\s*12/s);
+    expect(map).toMatch(/zoomButton:\s*\{[^}]*width:\s*44[^}]*height:\s*44/s);
+
+    const badge = read("components/organisms/japan-block-map.tsx");
+    expect(badge).toMatch(/badgeText:\s*\{[^}]*fontSize:\s*12/s);
   });
 });

@@ -259,6 +259,7 @@ export function CreatorSearchPanel({ viewerCategories, compact = false }: Props)
             accessibilityRole="button"
             accessibilityLabel="検索語を消す"
             hitSlop={8}
+            style={styles.iconHit}
           >
             <MaterialIcons name="close" size={20} color={color.textMuted} />
           </Pressable>
@@ -292,6 +293,7 @@ export function CreatorSearchPanel({ viewerCategories, compact = false }: Props)
               accessibilityRole="button"
               accessibilityLabel="最近の検索を消す"
               hitSlop={8}
+              style={styles.iconHit}
               testID="zukan-creator-search-clear"
             >
               <MaterialIcons name="close" size={20} color={color.textMuted} />
@@ -513,10 +515,18 @@ const styles = StyleSheet.create({
     gap: 6,
     marginTop: 10,
   },
+  iconHit: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   chip: {
+    minHeight: 44,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
+    justifyContent: "center",
     borderWidth: 1,
     borderColor: color.accentIndigo + "55",
     backgroundColor: color.surface,
@@ -555,6 +565,8 @@ const styles = StyleSheet.create({
   },
   moreButton: {
     alignItems: "center",
+    justifyContent: "center",
+    minHeight: 44,
     paddingVertical: 10,
     borderRadius: 8,
     borderWidth: 1,
@@ -609,7 +621,7 @@ const styles = StyleSheet.create({
   },
   personName: {
     color: color.textPrimary,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "600",
     textAlign: "center",
     width: "100%",
@@ -617,7 +629,7 @@ const styles = StyleSheet.create({
   },
   personHandle: {
     color: color.textMuted,
-    fontSize: 10,
+    fontSize: 12,
     textAlign: "center",
     width: "100%",
   },
@@ -628,7 +640,7 @@ const styles = StyleSheet.create({
   },
   personFollowersMissing: {
     color: color.textMuted,
-    fontSize: 10,
+    fontSize: 12,
     textAlign: "center",
     width: "100%",
     marginTop: 3,
@@ -655,6 +667,7 @@ const styles = StyleSheet.create({
   queryRow: {
     flexDirection: "row",
     alignItems: "center",
+    minHeight: 44,
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -677,6 +690,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
+    minHeight: 44,
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,

@@ -658,7 +658,7 @@ const styles = StyleSheet.create({
   },
   mapInfoEyebrow: {
     color: color.accentIndigo,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
     marginBottom: 3,
   },
@@ -669,7 +669,7 @@ const styles = StyleSheet.create({
   },
   mapInfoSub: {
     color: color.textMuted,
-    fontSize: 11,
+    fontSize: 12,
     marginTop: 3,
   },
   zoomBadge: {
@@ -699,8 +699,8 @@ const styles = StyleSheet.create({
     zIndex: 6,
   },
   zoomButton: {
-    width: 28,
-    height: 28,
+    width: 44,
+    height: 44,
     borderRadius: 6,
     alignItems: "center",
     justifyContent: "center",
@@ -708,7 +708,7 @@ const styles = StyleSheet.create({
   },
   zoomBadgeText: {
     color: color.textWhite,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   mapAttribution: {
@@ -717,7 +717,7 @@ const styles = StyleSheet.create({
     bottom: 6,
     // 地図の出典は読めること。地図は明るい色なので、白い地に濃い文字で出す（白地に白で読めなかった。2026-12-29 実機）
     color: color.textSecondary,
-    fontSize: 10,
+    fontSize: 12,
     backgroundColor: "#FFFFFFD9",
     paddingHorizontal: 6,
     paddingVertical: 3,
@@ -745,7 +745,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   detailText: {
-    fontSize: 11,
+    fontSize: 12,
     color: color.textPrimary,
     textAlign: "center",
     marginBottom: 2,

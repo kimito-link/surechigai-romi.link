@@ -213,7 +213,7 @@ const styles = StyleSheet.create({
   },
   hint: {
     color: color.textMuted,
-    fontSize: 11,
+    fontSize: 12,
     flexShrink: 1,
     textAlign: "right",
   },
@@ -287,7 +287,7 @@ const styles = StyleSheet.create({
   },
   trailDate: {
     color: color.textMuted,
-    fontSize: 11,
+    fontSize: 12,
     marginTop: 2,
   },
   trailCountBadge: {
@@ -302,7 +302,7 @@ const styles = StyleSheet.create({
   },
   trailCountText: {
     color: color.accentIndigo,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
   visibilityButton: {
@@ -326,7 +326,7 @@ const styles = StyleSheet.create({
     borderColor: color.border,
   },
   visibilityText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
   visibilityTextPublic: {
@@ -353,7 +353,7 @@ const styles = StyleSheet.create({
   } as const,
   moreHint: {
     color: color.textMuted,
-    fontSize: 11,
+    fontSize: 12,
     textAlign: "center",
     marginTop: 6,
   },

@@ -57,6 +57,7 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 8,
     paddingVertical: 3,
+    minHeight: 44,
     borderRadius: 999,
     backgroundColor: palette.white,
     borderWidth: 1,
