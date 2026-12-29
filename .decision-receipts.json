@@ -1777,6 +1777,15 @@
         "components/mypage/presence-status-card.tsx",
         "__tests__/presence-card-findable.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-29T07:35:26.333Z",
+      "responsibility": "チェックイン完了を読み直し待ちにしない・iOS の CFBundleName の回帰テスト。ソース固定型は既存の __tests__ の慣習",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/checkin-done-not-blocked.test.ts"
+      ]
     }
   ]
 }
