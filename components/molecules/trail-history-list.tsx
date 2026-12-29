@@ -89,6 +89,11 @@ export function TrailHistoryList({
                 ]}
               />
               <View style={styles.trailInfo}>
+                {point.roadName ? (
+                  <Text style={styles.trailRoad} numberOfLines={1} testID={`trail-road-${point.id}`}>
+                    {point.roadName}
+                  </Text>
+                ) : null}
                 <Text style={styles.trailPref} numberOfLines={3}>
                   {formatPlace(point)}
                 </Text>
@@ -267,6 +272,13 @@ const styles = StyleSheet.create({
   trailInfo: {
     flex: 1,
     minWidth: 0,
+  },
+  /** 通りの名前（2026-12-29）。あとで「どの通りだったか」をすぐ読めるよう、住所より一段大きく */
+  trailRoad: {
+    color: color.textPrimary,
+    fontSize: 16,
+    fontWeight: "700",
+    marginBottom: 2,
   },
   trailPref: {
     color: color.textPrimary,

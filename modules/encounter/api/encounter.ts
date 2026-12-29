@@ -25,7 +25,7 @@ import {
 } from "../core/geo.js";
 import { findMatches } from "../core/matching.js";
 import { moderateText } from "../core/moderation.js";
-import { reverseGeocodeWithTimeout } from "../core/geocoding.js";
+import { reverseGeocodeWithTimeout, reverseGeocodeStreetName } from "../core/geocoding.js";
 import {
   MAX_PROFILE_CATEGORIES,
   isCategoryId,
@@ -58,6 +58,8 @@ import {
   getUserSettings,
   upsertUserSettings,
   getMostFrequentNightH3R8,
+  getOwnLocationForStreet,
+  setLocationRoadName,
 } from "../db/queries.js";
 
 /** 写真とりこみ: 1回で受ける最大枚数。クライアント側でも同じ数で止める。 */
@@ -460,6 +462,31 @@ export const encounterRouter = router({
 
       // ★マッチングは実行しない（上のコメント1参照）
       return { imported, skippedDuplicates, rejected, newAreas: [...newAreas] };
+    }),
+
+  /**
+   * 足あとの通りの名前（2026-12-29）。チェックイン完了画面が1回だけ呼ぶ。
+   * チェックイン本体に入れないのは、Nominatim の 1 回/秒の間隔待ちでチェックインが遅くならないようにするため。
+   * 名前が無い・怪しい・取れないときは roadName: null（作らない）。一度入った名前はそのまま返す。
+   */
+  streetName: protectedProcedure
+    .input(z.object({ locationId: z.number().int().positive() }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) return { roadName: null as string | null };
+      const loc = await getOwnLocationForStreet(db, ctx.user.id, input.locationId);
+      if (!loc) return { roadName: null as string | null };
+      if (loc.roadName) return { roadName: loc.roadName };
+      const roadName = await reverseGeocodeStreetName(loc.lat, loc.lng, loc.accuracyM);
+      if (roadName) {
+        try {
+          await setLocationRoadName(db, ctx.user.id, input.locationId, roadName);
+        } catch (e) {
+          // 保存に失敗しても画面には出す（次に開いたときにまた調べる）
+          console.error("[encounter.streetName] save failed:", e);
+        }
+      }
+      return { roadName };
     }),
 
   /**

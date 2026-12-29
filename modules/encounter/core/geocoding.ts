@@ -8,6 +8,12 @@
  * 移植元: surechigai-nico/server/src/lib/geocoding.ts
  */
 
+import {
+  pickStreetName,
+  STREET_MAX_ACCURACY_M,
+  type NominatimStreetResponse,
+} from "./street-name.js";
+
 const USER_AGENT = "surechigai-romi/0.1.0 (https://surechigai.kimito.link)";
 const THROTTLE_MS = 1_100;
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
@@ -301,5 +307,62 @@ async function reverseGeocodeUncached(
     if (shouldCacheFallback) {
       setCached(key, fallback);
     }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 通りの名前（2026-12-29）。チェックイン完了後に1回だけ、本人の操作をきっかけに呼ぶ。
+// ★歩いている間に定期的に呼ばないこと。Nominatim 公開サーバーの利用方針
+//   (https://operations.osmfoundation.org/policies/nominatim/) で、アプリからの定期的な問い合わせは
+//   bulk 扱いで禁止。上限は全利用者の合計で 1 回/秒。スロットル・429 クールダウンは上の逆ジオと共用。
+// ---------------------------------------------------------------------------
+
+const streetCache = new Map<string, { name: string | null; expiresAt: number }>();
+
+function streetCacheKey(lat: number, lng: number): string {
+  // 約 1m 単位。隣の通りの結果を使い回さない。
+  return `${lat.toFixed(5)},${lng.toFixed(5)}`;
+}
+
+/**
+ * 地点の通りの名前を返す。名前が無い・怪しい・取れないときは null（作らない）。
+ * 判定は street-name.ts の pickStreetName。
+ */
+export async function reverseGeocodeStreetName(
+  lat: number,
+  lng: number,
+  accuracyM: number | null,
+  timeoutMs = 4_000,
+): Promise<string | null> {
+  if (accuracyM != null && !(accuracyM <= STREET_MAX_ACCURACY_M)) return null;
+
+  const key = streetCacheKey(lat, lng);
+  const now = Date.now();
+  const cached = streetCache.get(key);
+  if (cached && cached.expiresAt > now) return cached.name;
+  if (externalDisabledUntil > now) return null;
+
+  try {
+    await throttle();
+    const url =
+      `https://nominatim.openstreetmap.org/reverse` +
+      `?lat=${lat}&lon=${lng}&format=jsonv2&zoom=17&layer=address&accept-language=ja`;
+    const res = await fetch(url, {
+      headers: { "User-Agent": USER_AGENT },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!res.ok) {
+      if (res.status === 429 || res.status >= 500) {
+        externalDisabledUntil = Date.now() + ERROR_COOLDOWN_MS;
+      }
+      return null;
+    }
+    const data = (await res.json()) as NominatimStreetResponse;
+    const name = pickStreetName(data, { lat, lng, accuracyM });
+    streetCache.set(key, { name, expiresAt: Date.now() + CACHE_TTL_MS });
+    return name;
+  } catch (e) {
+    console.error("[geocoding] reverseGeocodeStreetName:", e);
+    return null;
   }
 }
