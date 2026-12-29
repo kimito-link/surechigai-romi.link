@@ -24,7 +24,12 @@
 name: ios-crash-probe
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "機械のラベル（空なら macos-latest。Xcode 27 で試すときは xcode-27）"
+        required: false
+        default: ""
 
 concurrency:
   group: ios-crash-probe-${{ github.ref }}
@@ -35,7 +40,7 @@ permissions:
 
 jobs:
   probe:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner != '' && inputs.runner || 'macos-latest' }}
     # 60分では足りなかった（run #4 がちょうど60分で cancelled。
     # Release ビルドが重く、シミュレータ起動まで到達できていない）。
     timeout-minutes: 110

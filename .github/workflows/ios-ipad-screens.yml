@@ -9,7 +9,12 @@
 name: ios-ipad-screens
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "機械のラベル（空なら macos-latest。Xcode 27 で試すときは xcode-27）"
+        required: false
+        default: ""
   push:
     branches: ["claude/**"]
     paths:
@@ -24,7 +29,7 @@ permissions:
 
 jobs:
   screens:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner != '' && inputs.runner || 'macos-latest' }}
     timeout-minutes: 110
     steps:
       - uses: actions/checkout@v7
