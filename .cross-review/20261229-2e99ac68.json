@@ -1,0 +1,31 @@
+{
+  "reviewedSha": "2e99ac68e6570d072ca4c6acc1a4f828757713c4",
+  "base": "0e320d6eac587e4a9d9792d98f261e6624ad050f",
+  "at": "2026-12-29T01:19:13+00:00",
+  "fixedBy": "claude",
+  "what": "Android で https を canOpenURL を通さずに開く／メニュー項目の横並びを中の View に移す",
+  "why": "moto g64y の 1.0.6 でライブ配信・kimito.link のプロフィールが開かず、メニューのアイコンが縦にずれていた",
+  "focus": "ログイン、支払い、アプリの画面に Web 版用の作りが残っていないか",
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "files": [
+    "__tests__/global-menu-row-layout.test.ts",
+    "__tests__/open-native-url.test.ts",
+    "components/molecules/sponsor-card.tsx",
+    "components/organisms/global-menu.tsx",
+    "lib/navigation/__tests__/open-maps-directions.test.ts",
+    "lib/navigation/external-links.ts",
+    "lib/navigation/open-maps-directions.ts",
+    "lib/navigation/open-native-url.ts"
+  ]
+}

@@ -3,7 +3,8 @@
  * SNS 用 openExternalUrl とは分離し、固定テンプレート URL のみ生成する。
  */
 
-import { Linking, Platform } from "react-native";
+import { Platform } from "react-native";
+import { openNativeUrl } from "@/lib/navigation/open-native-url";
 /* ★geo.ts ではなく lat-lng.ts から取る（2026-08-16）。
    geo.ts は h3-js を import しているため、ここ経由で h3-js 全体が
    Webバンドルに載っていた（ゲストのトップページは地理計算をしないのに）。 */
@@ -94,13 +95,11 @@ export async function openMapsDirections(params: MapsDirectionsParams): Promise<
       return true;
     }
 
-    const canOpen = await Linking.canOpenURL(url);
-    if (!canOpen) {
+    if (!(await openNativeUrl(url))) {
       console.warn(`[Navigation] Cannot open maps URL: ${url}`);
       return false;
     }
 
-    await Linking.openURL(url);
     console.log(`[Navigation] Opened maps directions (native): ${url}`);
     return true;
   } catch (error) {
