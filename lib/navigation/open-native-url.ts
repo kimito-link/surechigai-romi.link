@@ -5,7 +5,7 @@
  *   その URL を受け持つアプリ（YouTube・X・kimito.link のアプリなど）が AndroidManifest の
  *   <queries> に無いと canOpenURL が false を返す。開ければ YouTube やブラウザで開けるのに、
  *   その false を見て「開けませんでした」と止めていた（moto g64y の 1.0.6 で、ライブ配信と
- *   kimito.link のプロフィールが開かなかった）。https はブラウザが必ず受けるので確かめる必要がない。
+ *   kimito.link のプロフィールが開かなかった）。https はブラウザが受け持つので確かめる必要がない。
  *   それ以外のスキーム（tel: や独自スキーム）は従来どおり canOpenURL で確かめる。
  *   開けなかったときは Linking.openURL が投げるので、呼ぶ側の catch で false にする。
  */

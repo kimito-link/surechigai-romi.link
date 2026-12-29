@@ -113,8 +113,7 @@ export function GlobalMenu({ isVisible, onClose }: GlobalMenuProps) {
         onPress={handleLinkPress}
         style={({ pressed }) => ({ borderRadius: 12, marginBottom: 4, opacity: pressed ? 0.7 : 1 })}
       >
-        {/* ★Link asChild はネイティブで Pressable の関数 style を落とす（横並びが縦に崩れた。
-            2026-12-29 moto g64y）。横並び・余白は中の View に持たせる。 */}
+        {/* ★Link asChild はネイティブで Pressable の関数 style を落とす（2026-12-29 moto g64y で縦に崩れた）。横並び・余白は中の View に持たせる。 */}
         <View style={{ flexDirection: "row", alignItems: "center", paddingVertical: 14, paddingHorizontal: 12 }}>
           <MaterialIcons name={item.icon as any} size={24} color={palette.kimitoBlue} style={{ marginRight: 16 }} />
           <Text style={{ color: color.textPrimary, fontSize: 16 }}>{item.label}</Text>
