@@ -344,9 +344,9 @@ const styles = StyleSheet.create({
     width: 84,
     height: 84,
     borderRadius: 42,
-    backgroundColor: "rgba(221,101,0,0.18)",
+    backgroundColor: "#DD65002E",
     borderWidth: 2,
-    borderColor: "rgba(221,101,0,0.5)",
+    borderColor: "#DD650080",
   },
   pin: {
     position: "absolute",
@@ -380,7 +380,7 @@ const styles = StyleSheet.create({
   },
   dimOverlay: {
     position: "absolute", top: 0, left: 0, right: 0, bottom: 0,
-    backgroundColor: "rgba(241,245,249,0.72)",
+    backgroundColor: "#F1F5F9B8",
     alignItems: "center",
     justifyContent: "center",
   },
