@@ -7,7 +7,8 @@
  * Context 不在で throw する（`enabled: false` では防げない）ため、
  * useTrpcReady() が false の間はこのコンポーネント自体を描画しない。
  */
-import { View, Text, StyleSheet } from "react-native";
+import { View, Text, Pressable, StyleSheet } from "react-native";
+import { navigate } from "@/lib/navigation";
 import { trpc } from "@/lib/trpc";
 import { palette } from "@/theme/tokens";
 import { useTrpcReady } from "@/lib/trpc-ready-context";
@@ -29,13 +30,23 @@ function LivePresenceBadgeInner({ enabled }: LivePresenceBadgeProps) {
     staleTime: 30_000,
   });
 
-  if (!settings?.livePresenceEnabled) return null;
+  // 読み込み前は何も出さない（一瞬「OFF」を見せない）。
+  // 2026-12-29: OFF のときも灰色で出し、押すとマイページ上部の居場所カードへ（OFF だと入口が見えなかった）。
+  if (!settings) return null;
+  const on = !!settings.livePresenceEnabled;
 
   return (
-    <View style={styles.liveBadge} accessibilityLabel="居場所をリアルタイム公開中">
-      <View style={styles.liveDot} />
-      <Text style={styles.liveBadgeText}>居場所ON</Text>
-    </View>
+    <Pressable
+      onPress={() => navigate.toMypageTab()}
+      accessibilityRole="button"
+      accessibilityLabel={on ? "居場所をリアルタイム公開中。押すと切り替え画面へ" : "居場所は公開していません。押すと切り替え画面へ"}
+      hitSlop={6}
+      style={({ pressed }) => [styles.liveBadge, !on && styles.offBadge, pressed && { opacity: 0.7 }]}
+      testID="header-live-presence-badge"
+    >
+      <View style={[styles.liveDot, !on && styles.offDot]} />
+      <Text style={[styles.liveBadgeText, !on && styles.offText]}>{on ? "居場所ON" : "居場所OFF"}</Text>
+    </Pressable>
   );
 }
 
@@ -63,4 +74,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     letterSpacing: 0.3,
   },
+  offBadge: { borderColor: palette.gray600 },
+  offDot: { backgroundColor: palette.gray600 },
+  offText: { color: palette.gray800 },
 });

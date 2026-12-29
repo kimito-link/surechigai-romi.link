@@ -22,6 +22,7 @@ import { MySignalSummary } from "@/components/dashboard/my-signal-summary";
 import { KimitoSiblingAppsSection } from "@/components/molecules/kimito-sibling-apps-section";
 import { SponsorSlot } from "@/components/molecules/sponsor-slot";
 import { MypageActionList } from "@/components/dashboard/mypage-action-list";
+import { PresenceStatusCard } from "@/components/mypage/presence-status-card";
 import { LatestFootprintCard } from "@/components/dashboard/latest-footprint-card";
 import { XLinkRescueCard } from "@/components/dashboard/x-link-rescue-card";
 import {
@@ -262,6 +263,17 @@ export function MypageScreenView(props: MypageScreenViewProps) {
           </View>
         </View>
 
+        {/* 居場所カード（2026-12-29）: ON/OFF と「いま地図に出ているか」をプロフィール直下に常に出す */}
+        <PresenceStatusCard
+          settingsLoading={settingsLoading}
+          isPausing={isPausing}
+          liveEnabled={liveEnabled}
+          toggleLivePresence={toggleLivePresence}
+          livePresenceLoading={livePresenceLoading}
+          profileImage={user.profileImage}
+          liveManual={liveManual}
+        />
+
         {/* ふり返り（課金導線の設計案 Phase 0）。常に見える場所に1つだけ置く入口 */}
         {seasonYear === null ? <YearReviewTile /> : null}
 
@@ -339,56 +351,7 @@ export function MypageScreenView(props: MypageScreenViewProps) {
           />
         </View>
 
-        {/* 居場所をリアルタイム公開（レーダー） */}
-        <View style={styles.precisionRow}>
-          <View style={{ flex: 1, minWidth: 0, paddingRight: 12 }}>
-            <Text style={styles.precisionTitle}>居場所をリアルタイム公開</Text>
-            <Text style={styles.precisionSub}>
-              {isPausing
-                ? "位置情報が一時停止中のため利用できません"
-                : liveManual?.manualCheckIn
-                  ? liveEnabled
-                    ? "「いまの場所を地図に出す」を押したときだけ、約5分間ほかの人の地図に表示されます。自動では表示されません"
-                    : "OFFの間は、あなたの位置がほかの人の地図に表示されることはありません"
-                  : liveEnabled
-                    ? "ONの間、レーダー上で「いまここにいるよ」と表示されます（アプリを開いている間、約1分ごとに更新）"
-                    : "OFFの間は他の人にリアルタイムの居場所は表示されません"}
-            </Text>
-          </View>
-          <Switch
-            value={liveEnabled}
-            onValueChange={toggleLivePresence}
-            disabled={settingsLoading || livePresenceLoading || isPausing}
-            trackColor={{ false: palette.gray400, true: palette.kimitoBlue }}
-            thumbColor={palette.white}
-          />
-        </View>
-        {liveManual?.manualCheckIn && liveEnabled && !isPausing ? (
-          <View style={[styles.precisionRow, { flexDirection: "column", alignItems: "stretch", gap: 8 }]}>
-            <Pressable
-              onPress={() => void liveManual.checkInNow()}
-              disabled={liveManual.isCheckingIn}
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                styles.editButton,
-                { justifyContent: "center", paddingVertical: 12 },
-                (pressed || liveManual.isCheckingIn) && { opacity: 0.7 },
-              ]}
-            >
-              <MaterialIcons name="my-location" size={18} color={color.accentIndigo} />
-              <Text style={[styles.editButtonText, { fontSize: 14 }]}>
-                {liveManual.isCheckingIn ? "地図に出しています…" : "いまの場所を地図に出す"}
-              </Text>
-            </Pressable>
-            <Text style={styles.precisionSub}>
-              {liveManual.checkInError
-                ? liveManual.checkInError
-                : liveManual.lastCheckInAt
-                  ? `${new Date(liveManual.lastCheckInAt).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" })} に地図に出しました（約5分で消えます）`
-                  : "押すたびに、その時点の場所を1回だけ地図に出します"}
-            </Text>
-          </View>
-        ) : null}
+        {/* 居場所をリアルタイム公開は上の「居場所カード」へ移設（2026-12-29。閉じた設定の中では見つからなかった） */}
 
         {/* すれちがいのお知らせ（アプリ内表示のみ・端末ローカル設定） */}
         <View style={styles.precisionRow}>

@@ -1712,6 +1712,16 @@
       "scopePaths": [
         "__tests__/post-auth-redirect.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-29T02:00:58.220Z",
+      "responsibility": "mypage-live-presence-status-card",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "components/mypage/presence-status-card.tsx",
+        "__tests__/presence-card-findable.test.ts"
+      ]
     }
   ]
 }
