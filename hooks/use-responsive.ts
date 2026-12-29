@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Dimensions, Platform } from "react-native";
+import { Dimensions, Platform, type ScaledSize } from "react-native";
 import { breakpoints, contentMaxWidth } from "@/theme/tokens";
 import { getBodyMaxWidth } from "@/lib/layout/responsive-layout";
 
@@ -29,7 +29,7 @@ export function useResponsive(): ResponsiveState {
   });
 
   useEffect(() => {
-    const subscription = Dimensions.addEventListener("change", ({ window }) => {
+    const subscription = Dimensions.addEventListener("change", ({ window }: { window: ScaledSize }) => {
       setDimensions({ width: window.width, height: window.height });
     });
 

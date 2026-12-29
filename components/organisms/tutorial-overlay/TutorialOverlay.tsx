@@ -7,6 +7,7 @@ import { color, palette } from "@/theme/tokens";
 
 import { CHARACTER_IMAGES, type CharacterKey, type TutorialOverlayProps } from "./types";
 import { PreviewComponent } from "./previews";
+import { ABSOLUTE_FILL } from "@/lib/absolute-fill";
 
 export function TutorialOverlay({
   step,
@@ -136,7 +137,7 @@ export function TutorialOverlay({
 
 const styles = StyleSheet.create({
   container: {
-    ...StyleSheet.absoluteFillObject,
+    ...ABSOLUTE_FILL,
     zIndex: 9999,
   },
   overlay: {
@@ -146,7 +147,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   lightScrim: {
-    ...StyleSheet.absoluteFillObject,
+    ...ABSOLUTE_FILL,
     backgroundColor: palette.kimitoBg + "E6",
   },
   skipButton: {

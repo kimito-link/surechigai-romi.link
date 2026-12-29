@@ -1,0 +1,73 @@
+{
+  "reviewedSha": "4241e37c2badd5af9a5278155c4d142585934de2",
+  "base": "4f92f1ed97a0efa1145cf23bea55193811d1da4f",
+  "at": "2026-12-29T01:30:00+00:00",
+  "fixedBy": "claude",
+  "what": "Expo SDK 54→58（React Native 0.88 / React 19.3）。#244 を今の main に作り直し、iOS の試しビルド2本に機械を選ぶ入力 runner を足した",
+  "why": "2027年4月から必須の Xcode 27（iOS 27 SDK）で作っても起動直後に落ちないようにする（build 570 の却下の根本対応）",
+  "focus": "ログイン (@clerk/expo 4 系で手順が同じか・ログイン後の戻り先)、アプリの起動 (UIScene・RN 0.88 で消えた API)、Web の書き出し HTML (CSS/JS/ページ名/canonical)",
+  "files": [
+    ".decision-receipts.json",
+    ".github/workflows/android-play-release.yml",
+    ".github/workflows/android-r8-probe.yml",
+    ".github/workflows/ios-appstore-release.yml",
+    ".github/workflows/ios-crash-probe.yml",
+    ".github/workflows/ios-ipad-screens.yml",
+    ".github/workflows/ios-prebuild-probe.yml",
+    "__tests__/html-root-server-document.test.ts",
+    "__tests__/navigation-from-expo-router.test.ts",
+    "__tests__/no-absolute-fill-object.test.ts",
+    "app.config.ts",
+    "app/(tabs)/_layout.tsx",
+    "app/+html.tsx",
+    "components/atoms/haptic-tab.tsx",
+    "components/brand/web-document-head.tsx",
+    "components/checkin/checkin-authenticated-screen.tsx",
+    "components/molecules/hoverable-card.tsx",
+    "components/molecules/lazy-image.tsx",
+    "components/organisms/japan-radar-map.tsx",
+    "components/organisms/login-prompt-modal.tsx",
+    "components/organisms/one-tap-guest-previews.tsx",
+    "components/organisms/precision-tile-map.tsx",
+    "components/organisms/radar-hud.tsx",
+    "components/organisms/tutorial-overlay/TutorialOverlay.tsx",
+    "components/organisms/user-type-selector.tsx",
+    "components/photo-import/photo-import-screen.tsx",
+    "components/post/encounter-open-modal.tsx",
+    "components/post/envelope-rail.tsx",
+    "components/post/post-authenticated-screen.tsx",
+    "components/post/post-screen-view.tsx",
+    "components/providers/app-navigation-stack.tsx",
+    "components/providers/onboarding-wrapper.tsx",
+    "components/ui/character-detail-modal.tsx",
+    "components/ui/character-icon-row.tsx",
+    "components/ui/input.tsx",
+    "components/zukan/zukan-authenticated-screen.tsx",
+    "eslint.config.cjs",
+    "hooks/use-responsive.ts",
+    "hooks/use-screen-focused.ts",
+    "hooks/use-tab-scroll-to-top.ts",
+    "lib/absolute-fill.ts",
+    "lib/push-notifications.ts",
+    "lib/text-scale.tsx",
+    "package.json",
+    "pnpm-lock.yaml"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (12/29 18:31 JST まで)"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "クレジット切れ"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "クラウドのセッションからは使えない（会社PCのみ）"
+    }
+  ]
+}

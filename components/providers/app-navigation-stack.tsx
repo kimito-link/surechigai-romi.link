@@ -1,5 +1,5 @@
 import { Stack } from "expo-router";
-import { ThemeProvider as ExpoThemeProvider, DefaultTheme as NavLightTheme } from "@react-navigation/native";
+import { ThemeProvider as ExpoThemeProvider, DefaultTheme as NavLightTheme } from "expo-router/react-navigation";
 import { StatusBar } from "expo-status-bar";
 
 /** expo-router Stack — _layout entry から分離して lazy load する。 */

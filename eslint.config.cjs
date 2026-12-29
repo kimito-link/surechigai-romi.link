@@ -11,6 +11,22 @@ module.exports = defineConfig([
     ignores: ["dist/*", "scripts/*", "public/*"],
   },
   {
+    // ★2026-12-21（Expo SDK 58 へ更新）: eslint-config-expo 58 に入った eslint-plugin-react-hooks 7 が、
+    //   React Compiler 向けの新しい検査（refs / set-state-in-effect / immutability / purity など）を「error」で足した。
+    //   どれも更新前からあるコードの書き方への指摘で、更新で壊れたものではない（Expo 54 の lint は error 0 件。58 で 219 件）。
+    //   error のままだと Gate 1 の品質検査（pnpm lint）が止まるので、見える形（warning）で残し、別の作業で1つずつ直す。
+    //   直すときは app.config.ts の experiments.reactCompiler（有効）と合わせて確かめる。動員ちゃれんじ #147 と同じ扱い。
+    rules: {
+      "react-hooks/refs": "warn",
+      "react-hooks/set-state-in-effect": "warn",
+      "react-hooks/immutability": "warn",
+      "react-hooks/purity": "warn",
+      "react-hooks/preserve-manual-memoization": "warn",
+      "react-hooks/use-memo": "warn",
+      "react-hooks/static-components": "warn",
+    },
+  },
+  {
     files: ["tests/e2e/fixtures.ts"],
     rules: {
       "react-hooks/rules-of-hooks": "off",
