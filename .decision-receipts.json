@@ -1712,6 +1712,42 @@
       "scopePaths": [
         "__tests__/post-auth-redirect.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-29T01:49:08.952Z",
+      "responsibility": "アプリの OAuth 戻り(oauth-native-callback)の判定と、ログイン中の印(純関数)",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "lib/auth/native-oauth-callback.ts"
+      ]
+    },
+    {
+      "at": "2026-12-29T01:49:08.984Z",
+      "responsibility": "ログインを始めた印を AsyncStorage に置く・読む・消す",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "lib/auth/native-oauth-pending-store.ts"
+      ]
+    },
+    {
+      "at": "2026-12-29T01:49:09.018Z",
+      "responsibility": "アプリの OAuth 戻り先の画面(404 を出さず、起動しなおし後に続ける/案内)",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "app/oauth-native-callback.tsx"
+      ]
+    },
+    {
+      "at": "2026-12-29T01:49:09.052Z",
+      "responsibility": "OAuth 戻りの判定・配線テスト",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/native-oauth-callback.test.ts"
+      ]
     }
   ]
 }
