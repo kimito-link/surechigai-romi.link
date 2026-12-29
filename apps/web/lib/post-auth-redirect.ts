@@ -3,7 +3,7 @@
  *
  * ★なぜ要るか: `SurechigaiClerkProvider` の `signInForceRedirectUrl="/"` は Clerk の優先順位で
  *   `redirect_url` より強い（force ＞ redirect_url ＞ fallback。@clerk/shared の RedirectUrls）。
- *   そのため当日ページ（/e/番号）や /u/ からログインしても、必ず `/` に着地していた。
+ *   そのため当日ページ（/e/番号）や /u/ からログインしても、毎回 `/` に着地していた。
  *   Provider（＝共有 Clerk の挙動の土台）は変えず、/sign-in の `<SignIn>` にだけ
  *   「この人が戻るべき場所」を force として渡す（props の force は Provider の force より優先される）。
  *
