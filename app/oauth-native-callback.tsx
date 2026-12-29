@@ -35,8 +35,19 @@ export default function NativeOAuthCallbackScreen() {
   const [view, setView] = useState<"working" | "retry">("working");
   const [inFlight, setInFlight] = useState(isNativeLoginInFlight);
   const handled = useRef(false);
+  // 続きの処理そのものが「ログイン中」の印を立てるので、inFlight の変化で効果が作り直されても
+  // 結果を捨てないよう、画面が残っているかは別に持つ（エミュレータで「仕上げています…」のまま止まった）
+  const mountedRef = useRef(true);
+  const fallbackTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => subscribeNativeLoginInFlight(() => setInFlight(isNativeLoginInFlight())), []);
+  useEffect(
+    () => () => {
+      mountedRef.current = false;
+      if (fallbackTimer.current) clearTimeout(fallbackTimer.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (Platform.OS === "web") {
@@ -54,13 +65,11 @@ export default function NativeOAuthCallbackScreen() {
       return;
     }
     handled.current = true;
-    let alive = true;
-    let timer: ReturnType<typeof setTimeout> | undefined;
     void complete(params).then((outcome) => {
-      if (!alive) return;
+      if (!mountedRef.current) return;
       if (outcome === "signed-in") {
         // /sign-in の画面が元の画面へ移すのを少し待ち、残っていればトップへ
-        timer = setTimeout(() => navigateReplace.toHomeRoot(), SIGNED_IN_FALLBACK_MS);
+        fallbackTimer.current = setTimeout(() => navigateReplace.toHomeRoot(), SIGNED_IN_FALLBACK_MS);
         return;
       }
       if (outcome === "not-ready" || outcome === "wait") {
@@ -69,10 +78,6 @@ export default function NativeOAuthCallbackScreen() {
       }
       setView("retry");
     });
-    return () => {
-      alive = false;
-      if (timer) clearTimeout(timer);
-    };
     // params は戻りのたびに作り直されるので、中身が同じなら呼び直さない
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auth.isAuthReady, auth.completeNativeOAuthCallback, inFlight]);

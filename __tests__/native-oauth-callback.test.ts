@@ -40,6 +40,14 @@ describe("戻り先の画面がある（404 を出さない）", () => {
     expect(src).toContain("もう一度ログインする");
   });
 
+  // エミュレータ（シナリオ C）で、続きが Clerk に断られても「仕上げています…」のまま止まった。
+  // 続きの処理が立てる「ログイン中」の印で効果が作り直され、効果ごとの印で結果を捨てていた。
+  it("続きの結果は、効果の作り直しでは捨てず、画面が消えたときだけ捨てる", () => {
+    const src = readFileSync(join(ROOT, "app/oauth-native-callback.tsx"), "utf8");
+    expect(src).toMatch(/if \(!mountedRef\.current\) return;/);
+    expect(src).not.toMatch(/let alive = true/);
+  });
+
   it("ログインを始めるとき印を置き、ログインできたら消す（clerk-auth-bridge）", () => {
     const src = readFileSync(join(ROOT, "components/providers/clerk-auth-bridge.tsx"), "utf8");
     expect(src).toMatch(/markNativeLoginStarted\(\);\s*await savePendingNativeOAuth\(/);
