@@ -198,6 +198,7 @@ describe("canResumeSignIn", () => {
 
   it("印に残した sign-in と同じで、X の手続きの途中なら続けてよい", () => {
     expect(canResumeSignIn(signIn, pendingWithId, "oauth_x", NOW)).toBe(true);
+    expect(canResumeSignIn({ ...signIn, status: "needs_identifier" }, pendingWithId, "oauth_x", NOW)).toBe(true);
     expect(signInMismatchReason(signIn, pendingWithId, "oauth_x", NOW)).toBeNull();
   });
 
@@ -206,7 +207,7 @@ describe("canResumeSignIn", () => {
     expect(signInMismatchReason({ ...signIn, id: null }, pendingWithId, "oauth_x", NOW)).toBe("no-sign-in");
     expect(signInMismatchReason(signIn, pendingX, "oauth_x", NOW)).toBe("no-sign-in-id");
     expect(signInMismatchReason({ ...signIn, id: "sia_2" }, pendingWithId, "oauth_x", NOW)).toBe("other-sign-in");
-    expect(signInMismatchReason({ ...signIn, status: "complete" }, pendingWithId, "oauth_x", NOW)).toBe("status");
+    expect(signInMismatchReason({ ...signIn, status: "complete" }, pendingWithId, "oauth_x", NOW)).toBe("status:complete");
     expect(
       signInMismatchReason(
         { ...signIn, firstFactorVerification: { strategy: "oauth_apple" } },
@@ -214,7 +215,15 @@ describe("canResumeSignIn", () => {
         "oauth_x",
         NOW,
       ),
-    ).toBe("verification-strategy");
+    ).toBe("verification-strategy:oauth_apple");
+    expect(
+      signInMismatchReason(
+        { ...signIn, firstFactorVerification: { ...signIn.firstFactorVerification, status: "verified" } },
+        pendingWithId,
+        "oauth_x",
+        NOW,
+      ),
+    ).toBe("verification-status:verified");
     expect(
       signInMismatchReason(signIn, { strategy: "oauth_apple", startedAt: NOW - 60_000, signInId: "sia_1" }, "oauth_x", NOW),
     ).toBe("strategy");

@@ -190,8 +190,16 @@ export function signInMismatchReason(
   if (pending.strategy !== strategy) return "strategy";
   if (!pending.signInId) return "no-sign-in-id";
   if (signIn.id !== pending.signInId) return "other-sign-in";
-  if (signIn.status !== "needs_first_factor") return "status";
-  if (signIn.firstFactorVerification?.strategy !== strategy) return "verification-strategy";
+  // OAuth の途中は、相手がまだ分からないので needs_identifier のことがある（エミュレータで確認）
+  if (signIn.status !== "needs_first_factor" && signIn.status !== "needs_identifier") {
+    return `status:${String(signIn.status)}`;
+  }
+  if (signIn.firstFactorVerification?.strategy !== strategy) {
+    return `verification-strategy:${String(signIn.firstFactorVerification?.strategy)}`;
+  }
+  if (signIn.firstFactorVerification?.status !== "unverified") {
+    return `verification-status:${String(signIn.firstFactorVerification?.status)}`;
+  }
   const expireAt = toTime(signIn.firstFactorVerification?.expireAt);
   if (Number.isFinite(expireAt) && expireAt < now - CLOCK_SKEW_MS) return "expired";
   return null;
