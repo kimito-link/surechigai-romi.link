@@ -1,0 +1,29 @@
+{
+  "reviewedSha": "3e5474345faf1e80bae186b5877f8ef44a72a0cc",
+  "base": "990135c344306323f084cb188e3e033c83b9bef6",
+  "at": "2026-12-29T05:06:31+00:00",
+  "fixedBy": "claude",
+  "what": "消した足あとが現在地タブの完了画面・マイページのシェア前プレビューに残るのを直し、みんなの居場所の「ぜんぶ」で5kmより寄せない",
+  "why": "moto g64y の 1.0.6 で見つけた小さな2件（りんくさんの方針: 小さくて迷わない直しはまとめて直す）",
+  "focus": "ログイン、支払い、アプリの画面に Web 版用の作りが残っていないか",
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "files": [
+    "__tests__/deleted-footprint-and-all-range.test.ts",
+    "components/checkin/checkin-authenticated-screen.tsx",
+    "components/mypage/mypage-authenticated-screen.tsx",
+    "components/nearby/nearby-presence-map.tsx",
+    "hooks/use-prefetched-share-card.ts",
+    "lib/checkin-deleted-guard.ts"
+  ]
+}
