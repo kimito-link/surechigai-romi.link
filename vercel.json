@@ -362,7 +362,15 @@
       "destination": "/support.html"
     },
     {
+      "source": "/support/",
+      "destination": "/support.html"
+    },
+    {
       "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/privacy/",
       "destination": "/privacy.html"
     },
     {
@@ -370,7 +378,15 @@
       "destination": "/terms.html"
     },
     {
+      "source": "/terms/",
+      "destination": "/terms.html"
+    },
+    {
       "source": "/deletion",
+      "destination": "/deletion.html"
+    },
+    {
+      "source": "/deletion/",
       "destination": "/deletion.html"
     },
     {
@@ -378,7 +394,15 @@
       "destination": "/install-instructions.html"
     },
     {
+      "source": "/install-instructions/",
+      "destination": "/install-instructions.html"
+    },
+    {
       "source": "/special-thanks",
+      "destination": "/special-thanks.html"
+    },
+    {
+      "source": "/special-thanks/",
       "destination": "/special-thanks.html"
     },
     {
@@ -386,7 +410,15 @@
       "destination": "/premium.html"
     },
     {
+      "source": "/premium/",
+      "destination": "/premium.html"
+    },
+    {
       "source": "/zukan",
+      "destination": "/zukan.html"
+    },
+    {
+      "source": "/zukan/",
       "destination": "/zukan.html"
     },
     {

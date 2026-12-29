@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "168d50b9d5c4b0545ce8ea6b745aa3d494f9d471",
+  "base": "68a3a48cd5328e0f8fd69ec848c997295afabef2",
+  "at": "2026-12-29T18:53:52+00:00",
+  "fixedBy": "grok",
+  "what": "利用規約の直リンクでページ名を出し、末尾スラッシュをトップに落とさない",
+  "why": "画面の Head が書き出し HTML に入らず、末尾スラッシュが catch-all でトップと同じ HTML になっていた",
+  "focus": "terms と privacy のページ名。末尾スラッシュの rewrite が受け皿より前か。本番の秘密を変えていないか",
+  "files": [
+    "__tests__/web-document-head-canonical.test.ts",
+    "lib/seo-canonical.ts",
+    "vercel.json"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "model": "gemini-4-neon-high",
+      "seconds": 318,
+      "log": "20261230-034656-review-neon.log",
+      "fenced": false,
+      "status": "ran",
+      "findings": []
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-luna",
+      "seconds": 411,
+      "log": "20261230-034653-review-codex.log",
+      "fenced": false,
+      "status": "ran",
+      "findings": []
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
