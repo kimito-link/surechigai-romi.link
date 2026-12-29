@@ -1712,6 +1712,16 @@
       "scopePaths": [
         "__tests__/post-auth-redirect.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-29T02:30:48.057Z",
+      "responsibility": "street-name-from-nominatim",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "modules/encounter/core/street-name.ts",
+        "__tests__/street-name.test.ts"
+      ]
     }
   ]
 }

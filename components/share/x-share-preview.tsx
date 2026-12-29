@@ -28,6 +28,8 @@ type XSharePreviewProps = {
   preview: ShareCardPreview;
   /** 先回りの結果に地名が無いときの予備（チェックイン直後の市区町村など） */
   fallbackAreaLabel?: string | null;
+  /** 本文に入れる通りの名前（チェックイン完了画面だけ。取れたときだけ） */
+  streetName?: string | null;
   userName: string;
   userHandle?: string | null;
   userImageUrl?: string | null;
@@ -48,6 +50,7 @@ function hostOf(url: string): string {
 export function XSharePreview({
   preview,
   fallbackAreaLabel,
+  streetName,
   userName,
   userHandle,
   userImageUrl,
@@ -89,7 +92,7 @@ export function XSharePreview({
   const ready = preview.status === "ready" ? preview : null;
   const imageFailed = !!ready?.imageUrl && failedUrl === ready.imageUrl;
   const areaLabel = ready?.areaLabel ?? fallbackAreaLabel ?? undefined;
-  const { text, hashtags } = buildMyLocationShareText(areaLabel ?? undefined);
+  const { text, hashtags } = buildMyLocationShareText(areaLabel ?? undefined, streetName);
 
   return (
     <View style={styles.wrap} testID={testID} accessibilityLabel="Xでシェアしたときの見え方のプレビュー">

@@ -285,6 +285,47 @@ export async function insertLocation(
 }
 
 /**
+ * 本人の足あと1件の座標と通り名（通り名の後追い取得用）。他人の足あと・削除済みは返さない。
+ */
+export async function getOwnLocationForStreet(
+  db: DB,
+  userId: number,
+  locationId: number,
+): Promise<{ lat: number; lng: number; accuracyM: number | null; roadName: string | null } | null> {
+  const [row] = await db
+    .select({
+      lat: locations.lat,
+      lng: locations.lng,
+      accuracyM: locations.accuracyM,
+      roadName: locations.roadName,
+    })
+    .from(locations)
+    .where(
+      and(
+        eq(locations.id, locationId),
+        eq(locations.userId, userId),
+        isNull(locations.deletedAt),
+      ),
+    )
+    .limit(1);
+  if (!row || row.lat === null || row.lng === null) return null;
+  return { lat: row.lat, lng: row.lng, accuracyM: row.accuracyM, roadName: row.roadName };
+}
+
+/** 足あとに通り名を入れる（本人の行だけ）。 */
+export async function setLocationRoadName(
+  db: DB,
+  userId: number,
+  locationId: number,
+  roadName: string,
+): Promise<void> {
+  await db
+    .update(locations)
+    .set({ roadName })
+    .where(and(eq(locations.id, locationId), eq(locations.userId, userId)));
+}
+
+/**
  * 写真から取り込んだ足あとを1件保存する（2026-08-14）。
  *
  * insertLocation との違いは3点だけ。混ぜずに別関数にしてあるのは、
@@ -379,6 +420,8 @@ export type TrailLocation = {
   prefecture: string | null;
   recordedAt: Date;
   address: string | null;
+  /** 通りの名前（OSM の道路名のみ。無ければ null） */
+  roadName: string | null;
   visibility: string;
   /** 本人が付けた店名など（主張）。address（事実）とは別物。 */
   placeName: string | null;
@@ -409,6 +452,7 @@ export async function getMyTrailLocations(
       municipality: locations.municipality,
       prefecture: locations.prefecture,
       address: locations.address,
+      roadName: locations.roadName,
       recordedAt: locations.recordedAt,
       visibility: locations.visibility,
       placeName: locations.placeName,
@@ -2161,6 +2205,8 @@ export async function getPublicTrailByShareSlug(
       municipality: locations.municipality,
       prefecture: locations.prefecture,
       address: locations.address,
+      // 通り名は address と同じ「事実」側（公開の住所と同じ扱い）
+      roadName: locations.roadName,
       recordedAt: locations.recordedAt,
       visibility: locations.visibility,
       // ★他人に見せる経路では場所メモを返さない（2026-11-12。メモは X にポストする方針・App Store 1.2）

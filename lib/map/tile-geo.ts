@@ -12,6 +12,8 @@ export type TrailPoint = {
   prefecture: string | null;
   /** 逆ジオコーディング由来の住所＝「事実」。ユーザーの自由入力を入れないこと。 */
   address: string | null;
+  /** 通りの名前（OSM の道路名のみ・事実側）。無い・未取得は null/undefined。作らない。 */
+  roadName?: string | null;
   recordedAt: Date | string;
   visibility?: string | null;
   /**
