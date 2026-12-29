@@ -1,9 +1,9 @@
 {
-  "reviewedSha": "2a9e74f8615b6ae584ca930d21cafb441c569110",
+  "reviewedSha": "09d7d183934da13833904ebed2678ca7593f3221",
   "base": "44b00335f3c13a3d320ec4d9b2e149e29991ea84",
-  "at": "2026-12-29T02:28:46+00:00",
+  "at": "2026-12-29T02:51:41+00:00",
   "fixedBy": "claude",
-  "what": "Android でログインの途中にアプリが終了させられたとき、戻り URL を /oauth-native-callback で受け、保存した開始の印・state(nonce の形)・SignIn の状態を照合してから続ける。続けられないときは案内を出してもう一度ログインしてもらう。起動しなおしで onNewIntent に来た URL は +native-intent で拾う",
+  "what": "Android でログインの途中にアプリが終了させられたとき、戻り URL を /oauth-native-callback で受け、保存した開始の印（手続きが作った sign-in の id）・nonce の形・端末の sign-in の状態と認可の期限を照合してから続ける。続けられないときは案内を出してもう一度ログインしてもらう。起動しなおしで onNewIntent に来た URL は +native-intent で拾う",
   "why": "Android 実機で、X の認可中にアプリが終了させられると、戻ってもログインされず未ログインのトップに戻り、一瞬 404 が出た",
   "focus": "ログイン (照合を省いていないか・別の手続きの nonce で続けないか・期限切れ)、+native-intent が他のディープリンクを変えないか",
   "files": [
