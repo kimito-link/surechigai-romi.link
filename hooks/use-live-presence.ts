@@ -17,6 +17,7 @@ import {
   LIVE_PRESENCE_MANUAL_VISIBLE_MINUTES,
 } from "@/lib/live-presence-manual";
 import { publishUnopenedSummary } from "@/lib/encounter-notice";
+import { ensureAutoLocationPermission } from "@/lib/live-presence-auto-permission";
 import {
   readLivePresenceUserOffSync,
   readOptimisticLivePresenceDesired,
@@ -279,6 +280,13 @@ export function useLivePresenceSync(options?: { enabled?: boolean }) {
       return;
     }
 
+    // ★許可は起動中に1回だけ聞く。許可の確認でアプリが裏に回り、戻るたびにここへ来て
+    //   聞き直していた（断っても出続けた。2026-12-29 moto g64y）。lib/live-presence-auto-permission.ts
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const Location = (await import("expo-location")) as any;
+    if (!(await ensureAutoLocationPermission(Location))) return;
+    if (!liveEnabledRef.current) return;
+
     try {
       const initial = await readNativeLocation();
       await sendPulse(initial);
@@ -292,11 +300,6 @@ export function useLivePresenceSync(options?: { enabled?: boolean }) {
         .then((loc) => sendPulse(loc))
         .catch(() => {});
     }, LIVE_PRESENCE_PULSE_INTERVAL_MS);
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const Location = (await import("expo-location")) as any;
-    const { status } = await Location.requestForegroundPermissionsAsync();
-    if (status !== "granted") return;
 
     nativeWatchRef.current = await Location.watchPositionAsync(
       {

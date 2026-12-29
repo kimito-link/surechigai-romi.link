@@ -1,0 +1,26 @@
+{
+  "reviewedSha": "e59f826ef519be4a46c02f5c9c4e48d89be9090b",
+  "base": "44b00335f3c13a3d320ec4d9b2e149e29991ea84",
+  "at": "2026-12-29T01:49:38+00:00",
+  "fixedBy": "claude",
+  "what": "居場所の自動送信が位置情報の許可を求めるのを起動中に1回だけにした（lib/live-presence-auto-permission.ts）",
+  "why": "moto g64y の 1.0.6 で、居場所 ON・未許可の人に許可の確認が出続けた",
+  "focus": "ログイン、支払い、アプリの画面に Web 版用の作りが残っていないか",
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "files": [
+    "__tests__/live-presence-auto-permission.test.ts",
+    "hooks/use-live-presence.ts",
+    "lib/live-presence-auto-permission.ts"
+  ]
+}
