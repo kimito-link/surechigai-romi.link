@@ -1,10 +1,10 @@
+import { useWindowDimensions } from "@/hooks/use-window-dimensions";
 import {
   View,
   Text,
   Pressable,
   StyleSheet,
   Platform,
-  useWindowDimensions,
 } from "react-native";
 import { usePathname, type Href } from "expo-router";
 import MaterialIcons from "@/lib/icons/material-icons";

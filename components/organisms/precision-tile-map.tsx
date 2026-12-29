@@ -13,8 +13,9 @@
  *
  * 2〜3 は純粋関数なので export してテストから直接呼べる。
  */
+import { useWindowDimensions } from "@/hooks/use-window-dimensions";
 import React, { useMemo, useState } from "react";
-import { View, Text, StyleSheet, Image, useWindowDimensions, StyleProp, ViewStyle, Pressable } from "react-native";
+import { View, Text, StyleSheet, Image, StyleProp, ViewStyle, Pressable } from "react-native";
 import Svg, { Polyline } from "react-native-svg";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { color } from "@/theme/tokens";

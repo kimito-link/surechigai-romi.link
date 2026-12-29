@@ -1,4 +1,5 @@
-import { Platform, View, useWindowDimensions } from "react-native";
+import { useWindowDimensions } from "@/hooks/use-window-dimensions";
+import { Platform, View } from "react-native";
 import { useAuth } from "@/hooks/use-auth";
 import { computeTabHeaderSpacerHeight } from "@/lib/layout/header-chrome";
 

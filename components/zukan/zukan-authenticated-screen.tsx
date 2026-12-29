@@ -1,6 +1,7 @@
 /**
  * 図鑑画面（認証済み）— 地図 chunk / tRPC は lazy 読み込み後のみ。
  */
+import { useWindowDimensions } from "@/hooks/use-window-dimensions";
 import {
   View,
   Text,
@@ -8,7 +9,6 @@ import {
   StyleSheet,
   RefreshControl,
   Pressable,
-  useWindowDimensions,
   type ScrollViewInstance,
 } from "react-native";
 import { useCallback, useMemo, useRef } from "react";

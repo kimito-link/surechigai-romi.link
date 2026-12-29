@@ -11,6 +11,7 @@
  *   他の人はリストからもブロックできる（5.1.2(i)「地図に出る相手をブロックできること」）。
  * ★useToast は使わない（ToastProvider の外でも描画されうる。photo-import と同じ理由）。
  */
+import { useWindowDimensions } from "@/hooks/use-window-dimensions";
 import { PersonIdentity } from "@/components/molecules/person-identity";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
@@ -21,7 +22,6 @@ import {
   StyleSheet,
   ActivityIndicator,
   Image,
-  useWindowDimensions,
 } from "react-native";
 import { ScreenContainer } from "@/components/organisms/screen-container";
 import { TabScreenHeader } from "@/components/organisms/tab-screen-header";

@@ -12,7 +12,8 @@
  * (refactor-instructions.md Phase 7 Debt #11)。
  */
 
-import { View, Text, Pressable, Platform, useWindowDimensions } from "react-native";
+import { useWindowDimensions } from "@/hooks/use-window-dimensions";
+import { View, Text, Pressable, Platform } from "react-native";
 import { scheduleAfterIdle } from "@/lib/schedule-after-idle";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { useState, useEffect, useCallback, useMemo } from "react";

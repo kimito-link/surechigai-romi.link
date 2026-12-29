@@ -47,6 +47,11 @@ const config: ExpoConfig = {
     //   App ID に Associated Domains を足してプロファイルを作り直す前に入れると、次の版の書き出しが落ちる。
     //   Web 側の public/.well-known/apple-app-site-association は先に置いてある（入れても害はない）。
     infoPlist: {
+      // ★サインインの確認（「“〇〇”がサインインのために“x.com”を使用しようとしています」）などに出る名前。
+      //   prebuild は CFBundleName を $(PRODUCT_NAME)＝"app" にするため、iOS 1.0.6/1.0.7 の実機で
+      //   「“app”が…」と出ていた（2026-12-29 の試用版の録画で確認。CFBundleDisplayName は正しかった）。
+      //   CFBundleName は 15 文字までなので短い名前にする。
+      CFBundleName: "すれ違ひ通信",
       // 「記録」だけでなく「他の利用者に市区町村粒度で共有される」ことまで書く。
       // 実態より狭い説明は Guideline 5.1.2(目的外利用)の指摘余地になるため。
       NSLocationWhenInUseUsageDescription:

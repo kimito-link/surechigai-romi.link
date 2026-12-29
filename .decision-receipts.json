@@ -1777,6 +1777,60 @@
         "components/mypage/presence-status-card.tsx",
         "__tests__/presence-card-findable.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-29T07:35:26.333Z",
+      "responsibility": "チェックイン完了を読み直し待ちにしない・iOS の CFBundleName の回帰テスト。ソース固定型は既存の __tests__ の慣習",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/checkin-done-not-blocked.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-29T07:54:13.568Z",
+      "responsibility": "Web の SSR と hydration で同じ幅を返す useWindowDimensions。react-native の同名フックは書き出し時 0×0・ブラウザで本当の幅になり #418 を起こすため、useSyncExternalStore の getServerSnapshot で包む",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "hooks/use-window-dimensions.ts"
+      ]
+    },
+    {
+      "at": "2026-12-29T07:54:13.604Z",
+      "responsibility": "hydration で幅が食い違わないことの回帰テスト",
+      "decision": "REUSE",
+      "canonicalSource": "hooks/use-window-dimensions.ts",
+      "scopePaths": [
+        "__tests__/hydration-safe-window-dimensions.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-29T08:39:47.909Z",
+      "responsibility": "Web の SSR と hydration で同じ User-Agent（サーバーは空）を返すフック。描画中に navigator を読むと #418 になるため",
+      "decision": "REUSE",
+      "canonicalSource": "hooks/use-window-dimensions.ts",
+      "scopePaths": [
+        "hooks/use-user-agent.ts"
+      ]
+    },
+    {
+      "at": "2026-12-29T09:06:14.709Z",
+      "responsibility": "SPA フォールバックの hydrate 止めの回帰テスト",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/hydration-guard-script.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-29T09:06:24.202Z",
+      "responsibility": "SPA フォールバックで hydrate を止める差し込みスクリプト",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "lib/web/hydration-guard-script.ts"
+      ]
     }
   ]
 }

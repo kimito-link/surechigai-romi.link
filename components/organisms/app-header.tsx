@@ -6,10 +6,11 @@
  * - 右: ログイン状態ピル（白・丸み・アバター + 名前 + @ID）/ ログインボタン + メニュー
  * 出典: kimitolink-linktree/components/Header.tsx, HeaderCurrentAccount.tsx
  */
+import { useWindowDimensions } from "@/hooks/use-window-dimensions";
 import { useState } from "react";
 import { color, palette, touchTarget, APP_HEADER_CHROME_HEIGHT, APP_HEADER_CHROME_HEIGHT_COMPACT, APP_HEADER_CHROME_HEIGHT_FULL, HEADER_FOCUSED_WIDE_BREAKPOINT } from "@/theme/tokens";
 import { FollowersChip } from "@/components/molecules/followers-chip";
-import { View, Text, Pressable, Platform, StyleSheet, useWindowDimensions } from "react-native";
+import { View, Text, Pressable, Platform, StyleSheet } from "react-native";
 import { Image } from "expo-image";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { useAuth } from "@/hooks/use-auth";

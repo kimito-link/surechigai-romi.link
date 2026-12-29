@@ -1,12 +1,13 @@
 /**
  * タブレイアウト — 認証済みのみ Tutorial + presence runners（ゲスト bundle から分離）
  */
+import { useWindowDimensions } from "@/hooks/use-window-dimensions";
 import { Tabs } from "expo-router/js-tabs";
 import { color } from "@/theme/tokens";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HapticTab } from "@/components/atoms/haptic-tab";
 import { IconSymbol } from "@/components/atoms/icon-symbol";
-import { Platform, useWindowDimensions, View, type ColorValue } from "react-native";
+import { Platform, View, type ColorValue } from "react-native";
 import { useColors } from "@/hooks/use-colors";
 import { PostTabIcon } from "@/components/post/post-tab-icon";
 import { TAB_BAR_BODY_HEIGHT } from "@/hooks/use-tab-bar-inset";

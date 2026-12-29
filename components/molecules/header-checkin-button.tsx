@@ -8,7 +8,8 @@
  * - 見た目と押したときの動きは CheckinCtaButton をそのまま使う（押すと現在地タブでそのまま測位）。
  * - ログイン中だけ。現在地タブでは画面の大きなボタンがあるので出さない。
  */
-import { StyleSheet, useWindowDimensions } from "react-native";
+import { useWindowDimensions } from "@/hooks/use-window-dimensions";
+import { StyleSheet } from "react-native";
 import { usePathname } from "expo-router";
 import { CheckinCtaButton } from "@/components/molecules/checkin-cta-button";
 

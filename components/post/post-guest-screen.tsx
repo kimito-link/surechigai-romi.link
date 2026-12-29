@@ -6,6 +6,7 @@
  * ★偽の数字は出さない（2026-12-05）: 人数・県の順位は実データだけ。キャラ3人は「キャラの見本」と明記し、
  *   架空の @ハンドル・ポイント・順位・割合は持たせない（__tests__/guest-screen-no-fake-numbers.test.ts）。
  */
+import { useWindowDimensions } from "@/hooks/use-window-dimensions";
 import {
   View,
   Text,
@@ -13,7 +14,6 @@ import {
   StyleSheet,
   Platform,
   Pressable,
-  useWindowDimensions,
 } from "react-native";
 import { Image } from "expo-image";
 import Svg, { Circle, Line, Path, Rect } from "react-native-svg";

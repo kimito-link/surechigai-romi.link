@@ -9,6 +9,7 @@
  * - 未ログイン時: X ログイン誘導
  */
 
+import { useWindowDimensions } from "@/hooks/use-window-dimensions";
 import { trackFunnel } from "@/lib/funnel-track";
 import {
   View,
@@ -16,7 +17,6 @@ import {
   Pressable,
   StyleSheet,
   Platform,
-  useWindowDimensions,
   ActivityIndicator,
   Alert,
 } from "react-native";
@@ -548,38 +548,44 @@ export default function CheckinAuthenticatedScreen() {
         return { ...old, visited };
       });
 
-      await Promise.allSettled([
+      // ★完了画面は保存が確定した時点で出す（下の読み直しを待たない）。
+      //   2026-12-29 iOS 1.0.7 試用版の実機録画: ヘッダーは「最新: 長野県 岡谷市」に変わったのに、
+      //   ボタンは 5 秒以上「足あとを刻んでいます…」のままだった。5 つの読み直しが 1 本の batch で
+      //   返るまで（いちばん遅いものまで・通信の切れ目では終わりが無い）完了を出していなかったため。
+      //   楽観的更新は上で済んでいるので、読み直しは裏で走らせる。
+      void Promise.allSettled([
         utils.encounter.list.invalidate(),
         utils.zukan.myAreas.invalidate(),
         utils.zukan.myTrail.invalidate(),
+        utils.zukan.searchCreators.invalidate(),
         utils.settings.get.invalidate(),
         utils.dashboard.mySignal.invalidate(),
-      ]);
-
-      // ★kimito.link のハブへ利用サマリを送る（best-effort・2026-09-23）。
-      //
-      //   ここ以外に置けない理由:
-      //     checkIn のレスポンス（encounter.ts:274）は newEncounters＝**増分**しか返さず、
-      //     :371-381 の楽観的更新も encounterPartnerCount / visitedPrefectureCount を
-      //     触らない。つまり invalidate が終わるまで、この2つは**前回の古い値**のまま。
-      //     ＝ 確定値が手に入るのは、直上の allSettled を抜けたこの地点だけ。
-      //
-      //   ★await しない: ハブが遅くてもチェックインの完了演出を遅らせない
-      //     （lib/ogp/warm-og-image.ts:40-47 と同じ判断。未解決 Promise で
-      //      レスポンスが詰まった 2026-07-31 の実機障害が理由）。
-      //   ★結果を画面に出さない: 記録はおまけ。本業を巻き添えにしない。
-      //   ★allSettled は invalidate 失敗でもここへ来る。その場合 getData() は
-      //     古い値を返すが、送信側が前回値と同じなら送らないので実害は小さい。
-      //   ★state==="success" を条件にしない: すれ違い0人（zero）でも保存は済んでいる。
-      const hubSignal = utils.dashboard.mySignal.getData();
-      void sendHubSummary(
-        {
-          encounterPartnerCount: hubSignal?.encounterPartnerCount,
-          visitedPrefectureCount: hubSignal?.visitedPrefectureCount,
-          latestRecordedAt: hubSignal?.latestRecordedAt,
-        },
-        getAuthToken,
-      );
+      ]).then(() => {
+        // ★kimito.link のハブへ利用サマリを送る（best-effort・2026-09-23）。
+        //
+        //   ここ以外に置けない理由:
+        //     checkIn のレスポンス（encounter.ts:274）は newEncounters＝**増分**しか返さず、
+        //     :371-381 の楽観的更新も encounterPartnerCount / visitedPrefectureCount を
+        //     触らない。つまり invalidate が終わるまで、この2つは**前回の古い値**のまま。
+        //     ＝ 確定値が手に入るのは、直上の allSettled を抜けたこの地点だけ。
+        //
+        //   ★await しない: ハブが遅くてもチェックインの完了演出を遅らせない
+        //     （lib/ogp/warm-og-image.ts:40-47 と同じ判断。未解決 Promise で
+        //      レスポンスが詰まった 2026-07-31 の実機障害が理由）。
+        //   ★結果を画面に出さない: 記録はおまけ。本業を巻き添えにしない。
+        //   ★allSettled は invalidate 失敗でもここへ来る。その場合 getData() は
+        //     古い値を返すが、送信側が前回値と同じなら送らないので実害は小さい。
+        //   ★state==="success" を条件にしない: すれ違い0人（zero）でも保存は済んでいる。
+        const hubSignal = utils.dashboard.mySignal.getData();
+        void sendHubSummary(
+          {
+            encounterPartnerCount: hubSignal?.encounterPartnerCount,
+            visitedPrefectureCount: hubSignal?.visitedPrefectureCount,
+            latestRecordedAt: hubSignal?.latestRecordedAt,
+          },
+          getAuthToken,
+        );
+      });
 
       pulse.value = withTiming(1);
 
