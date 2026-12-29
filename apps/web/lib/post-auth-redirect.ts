@@ -16,9 +16,13 @@
  */
 const AUTH_PATH_PREFIXES = ["/sign-in", "/sign-up"];
 
+/** サーバー（オリジンが分からない所）で URL として読むときの仮のオリジン。外へは出さない。 */
+const PARSE_BASE_ORIGIN = "https://post-auth.invalid";
+
 export function resolvePostAuthPath(
   raw: string | string[] | null | undefined,
   defaultPath: string,
+  origin: string = PARSE_BASE_ORIGIN,
 ): string {
   const value = Array.isArray(raw) ? raw[0] : raw;
   if (typeof value !== "string") return defaultPath;
@@ -26,9 +30,22 @@ export function resolvePostAuthPath(
   if (!path.startsWith("/")) return defaultPath;
   // プロトコル相対（//host）と、ブラウザが / と同じに扱う \ を使った //host の言い換えを弾く。
   if (path.startsWith("//") || path.startsWith("/\\")) return defaultPath;
-  // 制御文字（改行・タブなど）を含むものは使わない。
+  // 制御文字（改行・タブなど）を含むものは使わない（URL の読み取りで消されて //host に化けるため）。
   if (/[\u0000-\u001f\u007f]/.test(path)) return defaultPath;
-  const pathname = path.split(/[?#]/, 1)[0].toLowerCase();
+
+  // ★URL として読み、オリジンが同じときだけ、パス・検索・ハッシュから組み立て直す。
+  //   上の文字の検査をすり抜ける書き方があっても、ほかのオリジンになったものはここで落ちる。
+  let url: URL;
+  try {
+    url = new URL(path, origin);
+  } catch {
+    return defaultPath;
+  }
+  if (url.origin !== new URL(origin).origin) return defaultPath;
+  const rebuilt = `${url.pathname}${url.search}${url.hash}`;
+  if (!rebuilt.startsWith("/") || rebuilt.startsWith("//")) return defaultPath;
+
+  const pathname = url.pathname.toLowerCase();
   if (
     AUTH_PATH_PREFIXES.some(
       (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
@@ -36,5 +53,20 @@ export function resolvePostAuthPath(
   ) {
     return defaultPath;
   }
-  return path;
+  return rebuilt;
+}
+
+/**
+ * ブラウザで移動するとき用: 戻り先を、いまのオリジンの絶対 URL にして返す。
+ * 同じオリジンでなければ（起きない作りだが）着地先を返す。
+ */
+export function resolvePostAuthUrl(
+  raw: string | null | undefined,
+  defaultPath: string,
+  currentOrigin: string,
+): string {
+  const path = resolvePostAuthPath(raw, defaultPath, currentOrigin);
+  const url = new URL(path, currentOrigin);
+  if (url.origin !== currentOrigin) return new URL(defaultPath, currentOrigin).href;
+  return `${currentOrigin}${url.pathname}${url.search}${url.hash}`;
 }

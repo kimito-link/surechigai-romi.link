@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { resolvePostAuthPath } from "../apps/web/lib/post-auth-redirect";
+import { resolvePostAuthPath, resolvePostAuthUrl } from "../apps/web/lib/post-auth-redirect";
 
 // Issue #289: Web でログインした後、来た画面（当日ページ /e/番号 など）へ戻す。
 describe("resolvePostAuthPath", () => {
@@ -25,9 +25,34 @@ describe("resolvePostAuthPath", () => {
       "javascript:alert(1)",
       "e/12",
       "/e/1\n2",
+      "/\t/evil.example",
+      "/\n/evil.example",
+      "\t//evil.example",
+      "%2F%2Fevil.example",
+      "%2fe%2f12",
+      "JavaScript:alert(1)",
+      "/\\/evil.example",
     ]) {
       expect(resolvePostAuthPath(bad, "/")).toBe("/");
     }
+  });
+
+  it("エンコード済みの値は、同じオリジンのパスのまま扱う（ほかのオリジンにはならない）", () => {
+    expect(resolvePostAuthPath("/%2F%2Fevil.example", "/")).toBe("/%2F%2Fevil.example");
+    expect(resolvePostAuthPath("/%5C%5Cevil.example", "/")).toBe("/%5C%5Cevil.example");
+    expect(resolvePostAuthPath("/e/%E5%BD%93%E6%97%A5", "/")).toBe("/e/%E5%BD%93%E6%97%A5");
+    // /sign-in のエンコード違いもループ扱い
+    expect(resolvePostAuthPath("/sign-in/../sign-in", "/")).toBe("/");
+  });
+
+  it("ブラウザ用は、いまのオリジンの絶対 URL にして返す", () => {
+    const o = "https://surechigai.kimito.link";
+    expect(resolvePostAuthUrl("/e/12?x=1#a", "/", o)).toBe(`${o}/e/12?x=1#a`);
+    for (const bad of ["//evil.example", "/\\evil.example", "javascript:alert(1)", "/\t/evil.example", "https://evil.example/"]) {
+      expect(new URL(resolvePostAuthUrl(bad, "/", o)).origin).toBe(o);
+      expect(resolvePostAuthUrl(bad, "/", o)).toBe(`${o}/`);
+    }
+    expect(resolvePostAuthUrl(null, "/", o)).toBe(`${o}/`);
   });
 
   it("ログイン画面へ戻すとループするので着地先に落とす", () => {
@@ -67,6 +92,6 @@ describe("/sign-in の <SignIn> が戻り先を force で受け取る", () => {
 
   it("ログイン済みの auto=x 戻しも redirect_url を見る", () => {
     const auto = readFileSync(join(__dirname, "../apps/web/components/AutoAdvanceToX.tsx"), "utf8");
-    expect(auto).toMatch(/resolvePostAuthPath\(\s*new URL\(window\.location\.href\)\.searchParams\.get\("redirect_url"\)/);
+    expect(auto).toMatch(/resolvePostAuthUrl\(\s*new URL\(window\.location\.href\)\.searchParams\.get\("redirect_url"\)/);
   });
 });
