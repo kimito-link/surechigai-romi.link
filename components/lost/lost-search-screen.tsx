@@ -9,6 +9,7 @@
  * ★tRPC フックは認証済み＆tRPC 準備済みのときだけマウントされる（app/lost.tsx）。
  * ★Anti-Slop（DESIGN.md）: 見出し・ボタンに絵文字を使わずアイコンで示す（絵文字は X の本文だけ）。
  */
+import { useWindowDimensions } from "@/hooks/use-window-dimensions";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -18,7 +19,6 @@ import {
   StyleSheet,
   Text,
   View,
-  useWindowDimensions,
 } from "react-native";
 import * as Haptics from "expo-haptics";
 import MaterialIcons from "@/lib/icons/material-icons";

@@ -1,5 +1,6 @@
+import { useWindowDimensions } from "@/hooks/use-window-dimensions";
 import React from 'react';
-import { View, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, StyleSheet } from "react-native";
 import Svg, { G, Path, Polygon, Line } from 'react-native-svg';
 import Animated, { useSharedValue, useAnimatedStyle, withRepeat, withTiming, Easing, cancelAnimation, useReducedMotion } from 'react-native-reanimated';
 import { color } from '@/theme/tokens';

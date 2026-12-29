@@ -1786,6 +1786,24 @@
       "scopePaths": [
         "__tests__/checkin-done-not-blocked.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-29T07:54:13.568Z",
+      "responsibility": "Web の SSR と hydration で同じ幅を返す useWindowDimensions。react-native の同名フックは書き出し時 0×0・ブラウザで本当の幅になり #418 を起こすため、useSyncExternalStore の getServerSnapshot で包む",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "hooks/use-window-dimensions.ts"
+      ]
+    },
+    {
+      "at": "2026-12-29T07:54:13.604Z",
+      "responsibility": "hydration で幅が食い違わないことの回帰テスト",
+      "decision": "REUSE",
+      "canonicalSource": "hooks/use-window-dimensions.ts",
+      "scopePaths": [
+        "__tests__/hydration-safe-window-dimensions.test.ts"
+      ]
     }
   ]
 }

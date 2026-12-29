@@ -1,4 +1,5 @@
-import { Platform, View, useWindowDimensions, type ViewProps } from "react-native";
+import { useWindowDimensions } from "@/hooks/use-window-dimensions";
+import { Platform, View, type ViewProps } from "react-native";
 import { useSegments } from "expo-router";
 import { SafeAreaView, type Edge } from "react-native-safe-area-context";
 

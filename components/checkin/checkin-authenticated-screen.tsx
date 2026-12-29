@@ -9,6 +9,7 @@
  * - 未ログイン時: X ログイン誘導
  */
 
+import { useWindowDimensions } from "@/hooks/use-window-dimensions";
 import { trackFunnel } from "@/lib/funnel-track";
 import {
   View,
@@ -16,7 +17,6 @@ import {
   Pressable,
   StyleSheet,
   Platform,
-  useWindowDimensions,
   ActivityIndicator,
   Alert,
 } from "react-native";

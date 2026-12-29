@@ -1,5 +1,6 @@
+import { useWindowDimensions } from "@/hooks/use-window-dimensions";
 import { useEffect, useState } from "react";
-import { View, Text, StyleSheet, Image, Pressable, useWindowDimensions } from "react-native";
+import { View, Text, StyleSheet, Image, Pressable } from "react-native";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,

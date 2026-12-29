@@ -1,10 +1,10 @@
+import { useWindowDimensions } from "@/hooks/use-window-dimensions";
 import { useCallback, useState } from "react";
 import {
   View,
   Text,
   StyleSheet,
   Pressable,
-  useWindowDimensions,
   type LayoutChangeEvent,
 } from "react-native";
 import { color, palette } from "@/theme/tokens";

@@ -1,6 +1,7 @@
 /**
  * ゲストホーム — LCP 向け同期ヘッダー（AppHeader / MaterialIcons / tRPC を読まない）。
  */
+import { useWindowDimensions } from "@/hooks/use-window-dimensions";
 import {
   View,
   Text,
@@ -8,7 +9,6 @@ import {
   Pressable,
   StyleSheet,
   Platform,
-  useWindowDimensions,
 } from "react-native";
 import { Link, type Href } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
