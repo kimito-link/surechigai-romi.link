@@ -57,7 +57,7 @@ export function resolvePostAuthPath(
 }
 
 /**
- * ブラウザで移動するとき用: 戻り先を、いまのオリジンの絶対 URL にして返す。
+ * ブラウザで移動するとき用: 戻り先を、いまのオリジンから始まる URL にして返す。
  * 同じオリジンでなければ（起きない作りだが）着地先を返す。
  */
 export function resolvePostAuthUrl(

@@ -45,7 +45,7 @@ describe("resolvePostAuthPath", () => {
     expect(resolvePostAuthPath("/sign-in/../sign-in", "/")).toBe("/");
   });
 
-  it("ブラウザ用は、いまのオリジンの絶対 URL にして返す", () => {
+  it("ブラウザ用は、いまのオリジンから始まる URL にして返す", () => {
     const o = "https://surechigai.kimito.link";
     expect(resolvePostAuthUrl("/e/12?x=1#a", "/", o)).toBe(`${o}/e/12?x=1#a`);
     for (const bad of ["//evil.example", "/\\evil.example", "javascript:alert(1)", "/\t/evil.example", "https://evil.example/"]) {
