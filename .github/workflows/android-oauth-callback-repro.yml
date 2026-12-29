@@ -1,0 +1,121 @@
+# アプリのログインの戻り（surechigai://oauth-native-callback）を、エミュレータで再現して記録する。
+# 戻りの画面・判定・手順を変えた PR と、手動のときだけ走る（記録が目的なので、結果で PR を止めない）。
+#
+# なぜ要るか（2026-12-29 Android 1.0.6 の実機）:
+#   X の認可画面を開いている間に Android がメモリ不足でアプリを終了させ、戻りが起動しなおしのアプリに届いて
+#   ログインの手続きが消えた。一瞬 404 が出て、未ログインのトップになった。
+#   直す前（base）と直した後（このブランチ）の APK を同じ手順で動かし、画面の文字・スクショ・logcat を残す。
+#   手順は scripts/android-oauth-callback-repro.sh。署名・提出はしない。Play には何も送らない。
+#
+# 確かめていないこと: 本物の X 認可のあとの続き（作り物の nonce を使う）、arm64 実機、iPhone。
+name: android-oauth-callback-repro
+
+on:
+  pull_request:
+    paths:
+      - "app/oauth-native-callback.tsx"
+      - "lib/auth/native-oauth-callback.ts"
+      - "lib/auth/native-oauth-pending-store.ts"
+      - "scripts/android-oauth-callback-repro.sh"
+      - ".github/workflows/android-oauth-callback-repro.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: android-oauth-callback-repro-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  repro:
+    name: oauth callback repro (${{ matrix.variant }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [before, after]
+    env:
+      APP_ID: com.kimito.link.surechigai
+      EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # before は PR の行き先（手動のときは main）、after は PR の先頭（手動のときは選んだ版）
+          ref: ${{ matrix.variant == 'before' && (github.event.pull_request.base.sha || 'main') || (github.event.pull_request.head.sha || github.sha) }}
+
+      # 再現の手順は、どちらの版でもこのブランチのものを使う（base には無い）
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: repro-tools
+          sparse-checkout: scripts/android-oauth-callback-repro.sh
+          sparse-checkout-cone-mode: false
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - uses: pnpm/action-setup@v6
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Write .env for Metro (EXPO_PUBLIC_*)
+        run: |
+          set -euo pipefail
+          if [ -n "${EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY:-}" ]; then
+            printf 'EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY=%s\n' "$EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY" > .env
+          else
+            echo "::warning::EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY が無い。C（ログインを始める）は再現できない。"
+          fi
+
+      - name: Generate native Android project (expo prebuild)
+        run: |
+          set -euo pipefail
+          rm -rf android
+          npx expo prebuild --platform android --no-install
+
+      - name: Build release APK (x86_64 only, debug-signed)
+        working-directory: android
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew --no-daemon assembleRelease -PreactNativeArchitectures=x86_64
+          ls -l app/build/outputs/apk/release/
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Reproduce on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: playstore
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash repro-tools/scripts/android-oauth-callback-repro.sh android/app/build/outputs/apk/release/app-release.apk "$APP_ID" "repro-${{ matrix.variant }}"
+
+      - name: Upload screenshots / UI text / logcat
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: oauth-callback-repro-${{ matrix.variant }}
+          path: repro-${{ matrix.variant }}/
+          if-no-files-found: ignore
