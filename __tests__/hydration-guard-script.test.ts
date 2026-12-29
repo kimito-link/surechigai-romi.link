@@ -40,3 +40,14 @@ describe("hydrationGuardScript", () => {
     expect(hydrationGuardScript(undefined)).toBeNull();
   });
 });
+
+describe("hydrationGuardScript の埋め込み", () => {
+  it("</script> や行区切りを含む pathname でもスクリプトから抜け出さない", () => {
+    const script = hydrationGuardScript("/a</script><script>alert(1)</script>\u2028x") as string;
+    expect(script).not.toContain("</script>");
+    expect(script).not.toContain("<");
+    expect(script).not.toContain("\u2028");
+    // 逃がしても値は同じに読める
+    expect(run("/a</script>\u2028x", "/a</script>\u2028x")).toBe(true);
+  });
+});
