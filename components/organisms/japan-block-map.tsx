@@ -220,12 +220,12 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 3,
     paddingVertical: 1,
-    minWidth: 18,
+    minWidth: 14,
     alignItems: "center",
   },
   badgeText: {
     color: "#fff",
-    fontSize: 12,
+    fontSize: 7,
     fontWeight: "bold",
   },
 });

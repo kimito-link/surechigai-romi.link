@@ -404,7 +404,7 @@ export function ZukanAuthenticatedScreen() {
                     <View key={i} style={styles.municipalityRow}>
                       <Text style={styles.municipalityPrefecture}>{e.prefecture}</Text>
                       <View style={[styles.encounterBadge, { backgroundColor: color.accentAlt + "33" }]}>
-                        <Text style={[styles.encounterBadgeText, { color: color.textPrimary }]}>
+                        <Text style={[styles.encounterBadgeText, { color: palette.kimitoBlue }]}>
                           {e.encounterCount} 件
                         </Text>
                       </View>

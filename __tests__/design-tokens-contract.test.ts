@@ -83,6 +83,6 @@ describe("design tokens contract", () => {
     expect(map).toMatch(/zoomButton:\s*\{[^}]*width:\s*44[^}]*height:\s*44/s);
 
     const badge = read("components/organisms/japan-block-map.tsx");
-    expect(badge).toMatch(/badgeText:\s*\{[^}]*fontSize:\s*12/s);
+    expect(badge).toMatch(/cellWithBadge:\s*\{\s*zIndex:\s*1/);
   });
 });

@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: palette.red600,
+    backgroundColor: "#FEE2E2",
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
@@ -147,11 +147,11 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: palette.white,
+    backgroundColor: palette.red600,
   },
   liveText: {
     fontSize: 12,
     fontWeight: "800",
-    color: palette.white,
+    color: color.textPrimary,
   },
 });
