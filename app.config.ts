@@ -43,6 +43,9 @@ const config: ExpoConfig = {
     supportsTablet: false,
     backgroundColor: "#E2EDF7",
     bundleIdentifier: env.iosBundleId,
+    // ★associatedDomains（applinks:）はまだ入れない。iOS の提出はリポの外の固定プロファイルで署名するため、
+    //   App ID に Associated Domains を足してプロファイルを作り直す前に入れると、次の版の書き出しが落ちる。
+    //   Web 側の public/.well-known/apple-app-site-association は先に置いてある（入れても害はない）。
     infoPlist: {
       // 「記録」だけでなく「他の利用者に市区町村粒度で共有される」ことまで書く。
       // 実態より狭い説明は Guideline 5.1.2(目的外利用)の指摘余地になるため。
@@ -77,6 +80,20 @@ const config: ExpoConfig = {
           {
             scheme: env.scheme,
             host: "*",
+          },
+        ],
+        category: ["BROWSABLE", "DEFAULT"],
+      },
+      // 共有 URL（/u/<slug>）を押したらアプリの同じ画面が開く。確認の相手は public/.well-known/assetlinks.json
+      // （Play のアプリ署名の SHA-256 が分かったら置く。置くまではブラウザで開くだけで害はない）。
+      {
+        action: "VIEW",
+        autoVerify: true,
+        data: [
+          {
+            scheme: "https",
+            host: appConfigJson.identity.productionDomain,
+            pathPrefix: "/u/",
           },
         ],
         category: ["BROWSABLE", "DEFAULT"],

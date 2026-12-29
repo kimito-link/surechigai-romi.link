@@ -5,6 +5,7 @@ import Head from "expo-router/head";
 import { usePathname } from "expo-router";
 import { Platform } from "react-native";
 import { APP_ORIGIN } from "@/lib/site-urls";
+import appConfig from "@/app.config.json";
 import { canonicalUrlFor, PAGE_TITLES } from "@/lib/seo-canonical";
 
 /** ブラウザタブ・iOS ホーム画面追加の正式名称 */
@@ -33,6 +34,13 @@ export function WebDocumentHead() {
       <title>{pageTitle}</title>
       {canonical ? <link rel="canonical" href={canonical} /> : null}
       {canonical ? <meta property="og:url" content={canonical} /> : null}
+      {/* アプリで同じ画面を開くための印（App Links）。Smart App Banner は app/+html.tsx の1つだけにする（2つ並べない） */}
+      {canonical ? <meta property="al:ios:url" content={canonical} /> : null}
+      {canonical ? <meta property="al:android:url" content={canonical} /> : null}
+      <meta property="al:ios:app_store_id" content={appConfig.stores.ascAppId} />
+      <meta property="al:ios:app_name" content={PWA_APP_NAME} />
+      <meta property="al:android:package" content={appConfig.stores.playPackageName} />
+      <meta property="al:android:app_name" content={PWA_APP_NAME} />
       <meta name="application-name" content={PWA_APP_NAME} />
       <meta name="apple-mobile-web-app-title" content={PWA_APP_NAME} />
       <meta name="apple-mobile-web-app-capable" content="yes" />

@@ -37,6 +37,19 @@
       ]
     },
     {
+      "source": "/.well-known/(apple-app-site-association|assetlinks.json)",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
       "source": "/lp/video/(.*)",
       "headers": [
         {
@@ -377,7 +390,7 @@
       "destination": "/zukan.html"
     },
     {
-      "source": "/((?!api/|lp(?:/|$)|fonts/|_expo/|assets/|favicon|icon-|pwa-icon-|apple-touch-icon|manifest\\.json|offline\\.html|sw\\.js|version\\.json|robots\\.txt|sitemap\\.xml).*)",
+      "source": "/((?!api/|lp(?:/|$)|fonts/|_expo/|assets/|favicon|icon-|pwa-icon-|apple-touch-icon|manifest\\.json|offline\\.html|sw\\.js|version\\.json|\\.well-known/|robots\\.txt|sitemap\\.xml).*)",
       "destination": "/index.html"
     }
   ]
