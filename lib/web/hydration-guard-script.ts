@@ -1,7 +1,7 @@
 /**
  * ★2026-12-29: 書き出したページと違う URL で開かれたとき（Vercel の「どのパスも index.html」の受け皿で
  *   /u/<slug>・/zukan/<県>・/e/<id> などを開いたとき）は、hydration をせずに描き直す。
- *   書き出しの HTML はトップ（または [slug] の型だけ）の中身なので、そのまま hydration すると必ず
+ *   書き出しの HTML はトップ（または [slug] の型だけ）の中身なので、そのまま hydration すると毎回
  *   React の #418（中身の食い違い）になり、作り直しになる。最初から描き直せば同じ結果でエラーが出ない。
  *   Expo は bodyNodes の最後で `globalThis.__EXPO_ROUTER_HYDRATE__=true` を書くので、先に読み取り専用にしておく。
  *   pathname が分からないときは何もしない（今までどおり hydration）。
