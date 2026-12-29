@@ -26,6 +26,11 @@ type CheckinSuccessPanelProps = {
   mapWidth: number;
   accuracyM: number | null;
   placeLabel: string | null;
+  /**
+   * 通りの名前（2026-12-29）。OSM に登録された道路名だけ。null/未指定なら出さない（作らない）。
+   * 地図の出典表示（© OpenStreetMap）は地図の右下に既にある。
+   */
+  streetName?: string | null;
   recordedAtLabel: string;
   newEncounterCount: number;
   userImageUrl?: string;
@@ -51,6 +56,7 @@ export function CheckinSuccessPanel({
   mapWidth,
   accuracyM,
   placeLabel,
+  streetName = null,
   recordedAtLabel,
   newEncounterCount,
   userImageUrl,
@@ -128,6 +134,14 @@ export function CheckinSuccessPanel({
         </MapErrorBoundary>
       </Animated.View>
 
+      {streetName ? (
+        <View style={styles.streetRow} testID="checkin-street-name">
+          <Text style={styles.streetTag}>通り</Text>
+          <Text style={styles.streetName} numberOfLines={1}>
+            {streetName}
+          </Text>
+        </View>
+      ) : null}
       {placeLabel ? (
         <Text style={styles.placeLabel} numberOfLines={2}>
           {placeLabel}
@@ -311,6 +325,29 @@ const styles = StyleSheet.create({
   mapInner: {
     borderRadius: borderRadius.md,
     width: "100%",
+  },
+  streetRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    maxWidth: "100%",
+  },
+  streetTag: {
+    color: color.textOnAccent,
+    backgroundColor: palette.kimitoBlue,
+    fontSize: 12,
+    fontWeight: "700",
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    overflow: "hidden",
+  },
+  streetName: {
+    color: color.textPrimary,
+    fontSize: 24,
+    fontWeight: "800",
+    flexShrink: 1,
   },
   placeLabel: {
     color: color.textPrimary,

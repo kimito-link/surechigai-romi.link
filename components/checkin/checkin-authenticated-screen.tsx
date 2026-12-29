@@ -158,6 +158,29 @@ export default function CheckinAuthenticatedScreen() {
   const utils = trpc.useUtils();
   const { showError, showToast } = useToast();
 
+  // 通りの名前（2026-12-29）。チェックインが保存できたら1回だけ聞く。
+  // チェックイン本体と分けているのは、地図の公開サーバーの間隔待ち（1回/秒）でチェックインを遅くしないため。
+  // 名前が無い・取れないときは null のまま（画面は町名だけ。名前は作らない）。
+  const { mutateAsync: fetchStreetName } = trpc.encounter.streetName.useMutation();
+  const [checkinStreetName, setCheckinStreetName] = useState<string | null>(null);
+  useEffect(() => {
+    setCheckinStreetName(null);
+    if (checkinLocationId == null || checkinLocationId <= 0) return;
+    let cancelled = false;
+    fetchStreetName({ locationId: checkinLocationId })
+      .then((res) => {
+        if (cancelled || !res.roadName) return;
+        setCheckinStreetName(res.roadName);
+        void utils.zukan.myTrail.invalidate();
+      })
+      .catch(() => {
+        // 通り名は付け足しの情報。取れなくてもチェックインの完了表示はそのまま
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [checkinLocationId, fetchStreetName, utils]);
+
   // ===========================================================================
   // 3. シェア導線（X / Threads / Instagram）
   //    押した時点で凍結カードを作り、/s/<id> が返ってから投稿画面を開く。
@@ -195,6 +218,7 @@ export default function CheckinAuthenticatedScreen() {
         target,
         kind,
         roadKind,
+        streetName: checkinStreetName,
       });
       if (shared) trackFunnel("map_share", "checkin");
       if (!shared) {
@@ -212,7 +236,7 @@ export default function CheckinAuthenticatedScreen() {
       shareInFlightRef.current = false;
       setIsSharing(false);
     }
-  }, [takeShareCard, showError, checkinMunicipality, checkinPrefecture, joinMode]);
+  }, [takeShareCard, showError, checkinMunicipality, checkinPrefecture, joinMode, checkinStreetName]);
 
   // 道の状況（渋滞・通行止めなど）。地図への記録と X の下書きを同時に始める。
   // ★X のポップアップはタップと同じ同期処理で開く必要があるので、記録の完了は待たない
@@ -255,7 +279,7 @@ export default function CheckinAuthenticatedScreen() {
       const res = await withShareTimeout(takeShareCard(), SHARE_CARD_TAKE_TIMEOUT_MS);
       const areaLabel =
         res.areaLabel ?? checkinMunicipality ?? checkinPrefecture ?? undefined;
-      const copied = await copyShareLinkForInstagram(res.url, areaLabel);
+      const copied = await copyShareLinkForInstagram(res.url, areaLabel, checkinStreetName);
       if (copied) {
         showToast(
           "リンクをコピーしました。Instagramに貼り付けてください",
@@ -270,7 +294,7 @@ export default function CheckinAuthenticatedScreen() {
     } finally {
       shareInFlightRef.current = false;
     }
-  }, [takeShareCard, showError, showToast, checkinMunicipality, checkinPrefecture]);
+  }, [takeShareCard, showError, showToast, checkinMunicipality, checkinPrefecture, checkinStreetName]);
 
   // アニメーション
   const scale = useSharedValue(1);
@@ -468,6 +492,7 @@ export default function CheckinAuthenticatedScreen() {
         municipality: result.municipality,
         prefecture: result.prefecture,
         address: result.address ?? null,
+        roadName: null,
         recordedAt: optimisticRecordedAt,
         visibility: "public" as const,
         // チェックイン直後はメモ未入力（あとから FootprintSheet で書ける）
@@ -1073,6 +1098,7 @@ export default function CheckinAuthenticatedScreen() {
       checkinAccuracyM={checkinAccuracyM}
       checkinLocationId={checkinLocationId}
       placeLine={placeLine}
+      streetName={checkinStreetName}
       newCount={newCount}
       errorMsg={errorMsg}
       windowWidth={windowWidth}
