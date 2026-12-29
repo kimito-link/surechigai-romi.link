@@ -1,0 +1,20 @@
+{
+  "reviewedSha": "20f183c2437aee07c916dcf99d52fe9a77eeafa4",
+  "base": "50379fe4bcbd74cb68265407b63c5d65dd31b460",
+  "at": "2026-12-29T00:35:00+00:00",
+  "fixedBy": "claude",
+  "what": "ログイン画面の見出しから方法の名前を外し、X から戻ったときの案内を2文にした",
+  "why": "見出しとボタンが食い違い、案内が4行で長かった",
+  "focus": "ログイン (文言だけの変更でボタンや動きが変わっていないか)",
+  "files": [
+    "__tests__/auth-providers.test.ts",
+    "components/organisms/__tests__/clerk-sign-in-recover.test.tsx",
+    "components/organisms/login-recover-panel.tsx",
+    "lib/auth-providers.ts"
+  ],
+  "reviewers": [
+    {"name": "neon", "status": "unavailable", "reason": "Antigravity の枠切れ (12/29 18:31 JST まで)"},
+    {"name": "codex", "status": "unavailable", "reason": "クレジット切れ"},
+    {"name": "grok", "status": "unavailable", "reason": "クラウドのセッションからは使えない（会社PCのみ）"}
+  ]
+}
