@@ -8,11 +8,11 @@ import {
   View,
   Text,
   Pressable,
-  StyleSheet,
   Linking,
   ScrollView,
   ActivityIndicator,
   Platform,
+  type ScrollViewInstance,
 } from "react-native";
 import { Suspense, lazy, type RefObject, type ReactNode } from "react";
 import { ScreenContainer } from "@/components/organisms/screen-container";
@@ -38,6 +38,7 @@ import { navigate } from "@/lib/navigation/app-routes";
 import { styles } from "@/components/post/post-screen-styles";
 import type { useMySignal } from "@/hooks/use-my-signal";
 import { LiveEventBanner } from "@/components/events/live-event-banner";
+import { ABSOLUTE_FILL } from "@/lib/absolute-fill";
 
 const JapanRadarMap = lazy(() =>
   import("@/components/organisms/japan-radar-map").then((m) => ({ default: m.JapanRadarMap })),
@@ -66,7 +67,7 @@ export type PostScreenViewProps = {
   isDesktop: boolean;
   isAuthenticated: boolean;
   postContext: { element: ReactNode; hasBar: boolean };
-  scrollRef: RefObject<ScrollView | null>;
+  scrollRef: RefObject<ScrollViewInstance | null>;
   tabInset: number;
   mapMobileHeight: number;
   liteMode: boolean;
@@ -255,7 +256,7 @@ export function PostScreenView(props: PostScreenViewProps) {
       {isDesktop ? (
       <View style={styles.desktopSplit}>
         <View style={styles.desktopMapColumn} testID="inbox-radar-map">
-          {renderRadarStage(StyleSheet.absoluteFillObject)}
+          {renderRadarStage(ABSOLUTE_FILL)}
           {renderSisterBanners()}
           {!isAuthenticated && (
             <Suspense fallback={null}>

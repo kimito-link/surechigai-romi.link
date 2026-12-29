@@ -4,9 +4,9 @@
  */
 import { LinearGradient } from "expo-linear-gradient";
 import Head from "expo-router/head";
-import { ReactNode } from "react";
-import { Platform, ScrollView, Text, useWindowDimensions, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ReactNode, useSyncExternalStore } from "react";
+import { Dimensions, Platform, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { NativeSubpageBar } from "@/components/molecules/native-subpage-bar";
 import { AuthPageIntro } from "@/components/auth/auth-page-intro";
 import { AuthRedirectNotice } from "@/components/auth/auth-redirect-notice";
@@ -88,14 +88,33 @@ function AuthClerkCard({ variant, children }: { variant: "sign-in" | "sign-up"; 
   );
 }
 
+
+function subscribeWindowWidth(onChange: () => void): () => void {
+  const sub = Dimensions.addEventListener("change", onChange);
+  return () => sub.remove();
+}
+
 export function AuthPageShell({ variant, children }: AuthPageShellProps) {
-  const { width } = useWindowDimensions();
+  const { width: nativeWidth } = useWindowDimensions();
+  // ★Web は書き出し（SSR）と最初の描画で幅 0 にそろえ、そのあと本当の幅で描き直す（#418 対策。
+  //   hooks/use-window-dimensions.ts と同じ考え方。この画面は新しいモジュールの import を足さない決まりなので、
+  //   すでに読んでいる react / react-native の中だけで書く）。
+  const webWidth = useSyncExternalStore(
+    subscribeWindowWidth,
+    () => Dimensions.get("window").width,
+    () => 0,
+  );
+  const width = Platform.OS === "web" ? webWidth : nativeWidth;
   const isWide = width >= 1024;
   // Apple の可否はここで解決して AuthPageIntro に props で渡す
   // （認証画面のモジュールに import を足すとチャンク分割がずれる地雷があるため）。
   const appleEnabled = isAppleLoginEnabled();
   const insets = useSafeAreaInsets();
   const nativeTopInset = Platform.OS === "web" ? 0 : insets.top;
+  // ネイティブは下のホームインジケータ／システムナビ（画面下端）の上で止める。
+  // ScrollView の content 末尾余白だけだと、スクロール途中でデモの「ログイン（Sign in）」が
+  // 下端に沈んだままになる。枠側に edges=["bottom"] を効かせる。
+  const bottomSafeEdges = Platform.OS === "web" ? ([] as const) : (["bottom"] as const);
 
   return (
     <View style={{ flex: 1 }}>
@@ -121,65 +140,68 @@ export function AuthPageShell({ variant, children }: AuthPageShellProps) {
         end={{ x: 1, y: 1 }}
         style={{ flex: 1 }}
       >
-        <ScrollView
-          contentContainerStyle={{
-            flexGrow: 1,
-            paddingHorizontal: 16,
-            paddingVertical: 32,
-            // iOS/Android アプリでは時計・ダイナミックアイランドの下から始める（2026-11-13）
-            // ネイティブは上の「戻る」帯が時計の下の余白を持つので、ここでは足さない
-            paddingTop: 32,
-            paddingBottom: 48,
-            maxWidth: 1152,
-            width: "100%",
-            alignSelf: "center",
-          }}
-        >
-          <View
-            style={{
-              flexDirection: isWide ? "row" : "column",
-              alignItems: isWide ? "flex-start" : "stretch",
-              justifyContent: "center",
-              gap: isWide ? 48 : 24,
+        <SafeAreaView edges={bottomSafeEdges} style={{ flex: 1 }}>
+          <ScrollView
+            contentContainerStyle={{
+              flexGrow: 1,
+              paddingHorizontal: 16,
+              paddingVertical: 32,
+              // iOS/Android アプリでは時計・ダイナミックアイランドの下から始める（2026-11-13）
+              // ネイティブは上の「戻る」帯が時計の下の余白を持つので、ここでは足さない
+              paddingTop: 32,
+              // 下端のシステム余白は SafeAreaView が持つ。ここは読みやすさの余白だけ。
+              paddingBottom: 48,
+              maxWidth: 1152,
+              width: "100%",
+              alignSelf: "center",
             }}
           >
-            {isWide ? (
-              <>
-                <View style={{ width: "100%", flex: 1, maxWidth: 576 }}>
-                  <AuthPageIntro variant={variant} appleEnabled={appleEnabled} />
-                </View>
-                <View
-                  style={{
-                    width: "100%",
-                    flex: 1,
-                    maxWidth: 448,
-                    alignSelf: "flex-start",
-                    gap: 16,
-                  }}
-                >
-                  <InAppBrowserNotice />
-                  <AutoXReturnNotice />
-                  <AuthClerkCard variant={variant}>{children}</AuthClerkCard>
-                  <AuthRedirectNotice mode={variant} />
-                  <AuthSupportNotice mode={variant} />
-                </View>
-              </>
-            ) : (
-              <>
-                <View style={{ width: "100%", maxWidth: 448, alignSelf: "center", gap: 16 }}>
-                  <InAppBrowserNotice />
-                  <AutoXReturnNotice />
-                  <AuthClerkCard variant={variant}>{children}</AuthClerkCard>
-                  <AuthRedirectNotice mode={variant} />
-                  <AuthSupportNotice mode={variant} />
-                </View>
-                <View style={{ width: "100%", maxWidth: 576, alignSelf: "center" }}>
-                  <AuthPageIntro variant={variant} appleEnabled={appleEnabled} />
-                </View>
-              </>
-            )}
-          </View>
-        </ScrollView>
+            <View
+              style={{
+                flexDirection: isWide ? "row" : "column",
+                alignItems: isWide ? "flex-start" : "stretch",
+                justifyContent: "center",
+                gap: isWide ? 48 : 24,
+              }}
+            >
+              {isWide ? (
+                <>
+                  <View style={{ width: "100%", flex: 1, maxWidth: 576 }}>
+                    <AuthPageIntro variant={variant} appleEnabled={appleEnabled} />
+                  </View>
+                  <View
+                    style={{
+                      width: "100%",
+                      flex: 1,
+                      maxWidth: 448,
+                      alignSelf: "flex-start",
+                      gap: 16,
+                    }}
+                  >
+                    <InAppBrowserNotice />
+                    <AutoXReturnNotice />
+                    <AuthClerkCard variant={variant}>{children}</AuthClerkCard>
+                    <AuthRedirectNotice mode={variant} />
+                    <AuthSupportNotice mode={variant} />
+                  </View>
+                </>
+              ) : (
+                <>
+                  <View style={{ width: "100%", maxWidth: 448, alignSelf: "center", gap: 16 }}>
+                    <InAppBrowserNotice />
+                    <AutoXReturnNotice />
+                    <AuthClerkCard variant={variant}>{children}</AuthClerkCard>
+                    <AuthRedirectNotice mode={variant} />
+                    <AuthSupportNotice mode={variant} />
+                  </View>
+                  <View style={{ width: "100%", maxWidth: 576, alignSelf: "center" }}>
+                    <AuthPageIntro variant={variant} appleEnabled={appleEnabled} />
+                  </View>
+                </>
+              )}
+            </View>
+          </ScrollView>
+        </SafeAreaView>
       </LinearGradient>
     </View>
   );

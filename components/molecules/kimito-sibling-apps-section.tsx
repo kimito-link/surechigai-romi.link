@@ -8,6 +8,7 @@
  */
 import { Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
+import { useUserAgent } from "@/hooks/use-user-agent";
 import { color } from "@/theme/tokens";
 import {
   KIMITO_SIBLING_APPS_TITLE,
@@ -19,13 +20,10 @@ function currentPlatform(): KimitoPlatform {
   return Platform.OS === "ios" || Platform.OS === "android" ? Platform.OS : "web";
 }
 
-function userAgent(): string {
-  if (typeof navigator === "undefined") return "";
-  return navigator.userAgent ?? "";
-}
-
 export function KimitoSiblingAppsSection() {
-  const items = resolveKimitoSiblingApps("surechigai", currentPlatform(), userAgent());
+  // ★描画中に navigator を直接読まない（Web の書き出しと食い違って #418。hooks/use-user-agent.ts）
+  const userAgent = useUserAgent();
+  const items = resolveKimitoSiblingApps("surechigai", currentPlatform(), userAgent);
   if (items.length === 0) return null;
   return (
     <View style={styles.box} accessibilityLabel={KIMITO_SIBLING_APPS_TITLE} testID="kimito-sibling-apps">

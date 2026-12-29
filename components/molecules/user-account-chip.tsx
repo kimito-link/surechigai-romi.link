@@ -21,6 +21,8 @@ export function UserAccountChip({ user, compact = false, onPress, style }: UserA
   // ★内部 ID（"clerk:user_…"）は出さない。Apple でログインした人は X の @ が無く、
   //   内部 ID がそのまま出て iPad で右にはみ出していた（2026-11-21 build 556 Guideline 4 の却下画面）。
   const accountId = user.username ? `@${user.username}` : user.twitterId ? user.twitterId : null;
+  // X の @ID が無い人は未連携扱い（Apple / kimito.link だけ等）。数は作らず文言で出す（#308/#310 と同じ）
+  const xLinked = Boolean(user.username || user.twitterId);
   const followersCount = validFollowers(user.followersCount);
   const baseStyle: ViewStyle = {
     flexDirection: "row",
@@ -102,14 +104,30 @@ export function UserAccountChip({ user, compact = false, onPress, style }: UserA
             </View>
           ) : null}
 
-          {/* 数があるときは kimito.link の公開ページと同じ札。無いときは今まで通り「—」。 */}
+          {/* 数があるときは kimito.link の公開ページと同じ札。無いときは「—」を出さず、
+              X 未連携 / フォロワー未取得（#308/#310 と同じ決まり）。 */}
+          {!xLinked ? (
+            <View style={styles.metaPill}>
+              <Text
+                style={[styles.metaValue, styles.followersValue, { fontSize: compact ? 11 : 12 }]}
+                numberOfLines={1}
+              >
+                X 未連携
+              </Text>
+            </View>
+          ) : null}
           {typeof followersCount === "number" ? (
             <FollowersChip count={followersCount} compact />
           ) : (
             <View style={styles.metaPill}>
               <MaterialIcons name="groups" size={compact ? 12 : 13} color={palette.kimitoBlue} />
-              <Text style={[styles.metaValue, styles.followersValue, { fontSize: compact ? 11 : 12 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-                フォロワー —
+              <Text
+                style={[styles.metaValue, styles.followersValue, { fontSize: compact ? 11 : 12 }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+              >
+                フォロワー未取得
               </Text>
             </View>
           )}

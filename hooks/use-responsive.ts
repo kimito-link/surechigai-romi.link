@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { Dimensions, Platform } from "react-native";
+import { useWindowDimensions } from "@/hooks/use-window-dimensions";
+import { Platform } from "react-native";
 import { breakpoints, contentMaxWidth } from "@/theme/tokens";
 import { getBodyMaxWidth } from "@/lib/layout/responsive-layout";
 
@@ -23,19 +23,8 @@ interface ResponsiveState {
  * 画面サイズに応じたブレークポイント情報を提供
  */
 export function useResponsive(): ResponsiveState {
-  const [dimensions, setDimensions] = useState(() => {
-    const { width, height } = Dimensions.get("window");
-    return { width, height };
-  });
-
-  useEffect(() => {
-    const subscription = Dimensions.addEventListener("change", ({ window }) => {
-      setDimensions({ width: window.width, height: window.height });
-    });
-
-    return () => subscription.remove();
-  }, []);
-
+  // ★Web の書き出し（SSR）と最初の描画で同じ幅にする（hooks/use-window-dimensions.ts）
+  const dimensions = useWindowDimensions();
   const { width, height } = dimensions;
 
   // ブレークポイントの判定

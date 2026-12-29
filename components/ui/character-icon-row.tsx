@@ -4,15 +4,16 @@
  * 汎用UIコンポーネント - 様々な画面で再利用可能
  */
 
-import { View, Pressable, ImageSourcePropType, Platform } from "react-native";
-import { Image } from "expo-image";
+import { View, Pressable, Platform } from "react-native";
+import { Image, type ImageProps } from "expo-image";
 import * as Haptics from "expo-haptics";
 
 export interface CharacterIconConfig {
   /** 一意の識別子 */
   id?: string;
   /** 画像ソース */
-  image: ImageSourcePropType;
+  /** expo-image の source（RN 0.88 の厳密な型で ImageSourcePropType とは別物になった。2026-12-21 Expo 58） */
+  image: ImageProps["source"];
   /** アイコンサイズ（幅・高さ） */
   size: number;
   /** ボーダー幅 */

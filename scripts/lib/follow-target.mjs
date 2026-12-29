@@ -14,7 +14,8 @@ const PIN = /^known-good\/(\d+\.\d+\.\d+-[0-9a-f]{7})$/;
 export const REVERT_FLOOR = '';
 /** DB のマイグレーションの数。follow-target のテストが drizzle/migrations と突き合わせる(増やしたら REVERT_FLOOR を見直す)。 */
 // 0010_road_reports(2026-12-20)は表の追加だけ。古い版は road_reports を読まないだけなので REVERT_FLOOR は空のまま。
-export const DB_MIGRATIONS = 11;
+// 0011_location_road_name(2026-12-29)は locations に NULL 可の列を足すだけ。古い版はこの列を読まないので REVERT_FLOOR は空のまま。
+export const DB_MIGRATIONS = 12;
 
 /**
  * 下限より前へ固定しようとしていないか。floor が空なら下限なし。

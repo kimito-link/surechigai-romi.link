@@ -9,6 +9,7 @@
  * - 未ログイン時: X ログイン誘導
  */
 
+import { useWindowDimensions } from "@/hooks/use-window-dimensions";
 import { trackFunnel } from "@/lib/funnel-track";
 import {
   View,
@@ -16,7 +17,6 @@ import {
   Pressable,
   StyleSheet,
   Platform,
-  useWindowDimensions,
   ActivityIndicator,
   Alert,
 } from "react-native";
@@ -27,7 +27,8 @@ import {
 } from "@/lib/footprint-map-consent";
 import { LIVE_PRESENCE_MANUAL_CHECKIN } from "@/lib/live-presence-manual";
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
-import { useFocusEffect } from "@react-navigation/native";
+import { useFocusEffect } from "expo-router/react-navigation";
+import { watchCheckinInTrail } from "@/lib/checkin-deleted-guard";
 import { router, useLocalSearchParams } from "expo-router";
 import {
   useSharedValue,
@@ -158,6 +159,29 @@ export default function CheckinAuthenticatedScreen() {
   const utils = trpc.useUtils();
   const { showError, showToast } = useToast();
 
+  // 通りの名前（2026-12-29）。チェックインが保存できたら1回だけ聞く。
+  // チェックイン本体と分けているのは、地図の公開サーバーの間隔待ち（1回/秒）でチェックインを遅くしないため。
+  // 名前が無い・取れないときは null のまま（画面は町名だけ。名前は作らない）。
+  const { mutateAsync: fetchStreetName } = trpc.encounter.streetName.useMutation();
+  const [checkinStreetName, setCheckinStreetName] = useState<string | null>(null);
+  useEffect(() => {
+    setCheckinStreetName(null);
+    if (checkinLocationId == null || checkinLocationId <= 0) return;
+    let cancelled = false;
+    fetchStreetName({ locationId: checkinLocationId })
+      .then((res) => {
+        if (cancelled || !res.roadName) return;
+        setCheckinStreetName(res.roadName);
+        void utils.zukan.myTrail.invalidate();
+      })
+      .catch(() => {
+        // 通り名は付け足しの情報。取れなくてもチェックインの完了表示はそのまま
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [checkinLocationId, fetchStreetName, utils]);
+
   // ===========================================================================
   // 3. シェア導線（X / Threads / Instagram）
   //    押した時点で凍結カードを作り、/s/<id> が返ってから投稿画面を開く。
@@ -195,6 +219,7 @@ export default function CheckinAuthenticatedScreen() {
         target,
         kind,
         roadKind,
+        streetName: checkinStreetName,
       });
       if (shared) trackFunnel("map_share", "checkin");
       if (!shared) {
@@ -212,7 +237,7 @@ export default function CheckinAuthenticatedScreen() {
       shareInFlightRef.current = false;
       setIsSharing(false);
     }
-  }, [takeShareCard, showError, checkinMunicipality, checkinPrefecture, joinMode]);
+  }, [takeShareCard, showError, checkinMunicipality, checkinPrefecture, joinMode, checkinStreetName]);
 
   // 道の状況（渋滞・通行止めなど）。地図への記録と X の下書きを同時に始める。
   // ★X のポップアップはタップと同じ同期処理で開く必要があるので、記録の完了は待たない
@@ -255,7 +280,7 @@ export default function CheckinAuthenticatedScreen() {
       const res = await withShareTimeout(takeShareCard(), SHARE_CARD_TAKE_TIMEOUT_MS);
       const areaLabel =
         res.areaLabel ?? checkinMunicipality ?? checkinPrefecture ?? undefined;
-      const copied = await copyShareLinkForInstagram(res.url, areaLabel);
+      const copied = await copyShareLinkForInstagram(res.url, areaLabel, checkinStreetName);
       if (copied) {
         showToast(
           "リンクをコピーしました。Instagramに貼り付けてください",
@@ -270,7 +295,7 @@ export default function CheckinAuthenticatedScreen() {
     } finally {
       shareInFlightRef.current = false;
     }
-  }, [takeShareCard, showError, showToast, checkinMunicipality, checkinPrefecture]);
+  }, [takeShareCard, showError, showToast, checkinMunicipality, checkinPrefecture, checkinStreetName]);
 
   // アニメーション
   const scale = useSharedValue(1);
@@ -336,6 +361,25 @@ export default function CheckinAuthenticatedScreen() {
     enabled: isAuthenticated,
   });
   const latestLocation = trailData?.locations?.[0];
+
+  // 完了画面の足あとが軌跡タブで消されたら、完了画面を閉じて記録の前に戻す（lib/checkin-deleted-guard.ts）
+  const checkinSeenInTrailRef = useRef(false);
+  useEffect(() => {
+    checkinSeenInTrailRef.current = false;
+  }, [checkinLocationId]);
+  useEffect(() => {
+    if (state !== "success" && state !== "zero") return;
+    const watch = watchCheckinInTrail(
+      checkinLocationId,
+      trailData?.locations?.map((loc) => loc.id),
+      checkinSeenInTrailRef.current,
+    );
+    checkinSeenInTrailRef.current = watch.seen;
+    if (!watch.deleted) return;
+    setState("idle");
+    setCheckinLocationId(null);
+    setCheckinLatLng(null);
+  }, [state, checkinLocationId, trailData]);
 
   const preciseAnchors = useMemo(
     () =>
@@ -468,6 +512,7 @@ export default function CheckinAuthenticatedScreen() {
         municipality: result.municipality,
         prefecture: result.prefecture,
         address: result.address ?? null,
+        roadName: null,
         recordedAt: optimisticRecordedAt,
         visibility: "public" as const,
         // チェックイン直後はメモ未入力（あとから FootprintSheet で書ける）
@@ -503,38 +548,44 @@ export default function CheckinAuthenticatedScreen() {
         return { ...old, visited };
       });
 
-      await Promise.allSettled([
+      // ★完了画面は保存が確定した時点で出す（下の読み直しを待たない）。
+      //   2026-12-29 iOS 1.0.7 試用版の実機録画: ヘッダーは「最新: 長野県 岡谷市」に変わったのに、
+      //   ボタンは 5 秒以上「足あとを刻んでいます…」のままだった。5 つの読み直しが 1 本の batch で
+      //   返るまで（いちばん遅いものまで・通信の切れ目では終わりが無い）完了を出していなかったため。
+      //   楽観的更新は上で済んでいるので、読み直しは裏で走らせる。
+      void Promise.allSettled([
         utils.encounter.list.invalidate(),
         utils.zukan.myAreas.invalidate(),
         utils.zukan.myTrail.invalidate(),
+        utils.zukan.searchCreators.invalidate(),
         utils.settings.get.invalidate(),
         utils.dashboard.mySignal.invalidate(),
-      ]);
-
-      // ★kimito.link のハブへ利用サマリを送る（best-effort・2026-09-23）。
-      //
-      //   ここ以外に置けない理由:
-      //     checkIn のレスポンス（encounter.ts:274）は newEncounters＝**増分**しか返さず、
-      //     :371-381 の楽観的更新も encounterPartnerCount / visitedPrefectureCount を
-      //     触らない。つまり invalidate が終わるまで、この2つは**前回の古い値**のまま。
-      //     ＝ 確定値が手に入るのは、直上の allSettled を抜けたこの地点だけ。
-      //
-      //   ★await しない: ハブが遅くてもチェックインの完了演出を遅らせない
-      //     （lib/ogp/warm-og-image.ts:40-47 と同じ判断。未解決 Promise で
-      //      レスポンスが詰まった 2026-07-31 の実機障害が理由）。
-      //   ★結果を画面に出さない: 記録はおまけ。本業を巻き添えにしない。
-      //   ★allSettled は invalidate 失敗でもここへ来る。その場合 getData() は
-      //     古い値を返すが、送信側が前回値と同じなら送らないので実害は小さい。
-      //   ★state==="success" を条件にしない: すれ違い0人（zero）でも保存は済んでいる。
-      const hubSignal = utils.dashboard.mySignal.getData();
-      void sendHubSummary(
-        {
-          encounterPartnerCount: hubSignal?.encounterPartnerCount,
-          visitedPrefectureCount: hubSignal?.visitedPrefectureCount,
-          latestRecordedAt: hubSignal?.latestRecordedAt,
-        },
-        getAuthToken,
-      );
+      ]).then(() => {
+        // ★kimito.link のハブへ利用サマリを送る（best-effort・2026-09-23）。
+        //
+        //   ここ以外に置けない理由:
+        //     checkIn のレスポンス（encounter.ts:274）は newEncounters＝**増分**しか返さず、
+        //     :371-381 の楽観的更新も encounterPartnerCount / visitedPrefectureCount を
+        //     触らない。つまり invalidate が終わるまで、この2つは**前回の古い値**のまま。
+        //     ＝ 確定値が手に入るのは、直上の allSettled を抜けたこの地点だけ。
+        //
+        //   ★await しない: ハブが遅くてもチェックインの完了演出を遅らせない
+        //     （lib/ogp/warm-og-image.ts:40-47 と同じ判断。未解決 Promise で
+        //      レスポンスが詰まった 2026-07-31 の実機障害が理由）。
+        //   ★結果を画面に出さない: 記録はおまけ。本業を巻き添えにしない。
+        //   ★allSettled は invalidate 失敗でもここへ来る。その場合 getData() は
+        //     古い値を返すが、送信側が前回値と同じなら送らないので実害は小さい。
+        //   ★state==="success" を条件にしない: すれ違い0人（zero）でも保存は済んでいる。
+        const hubSignal = utils.dashboard.mySignal.getData();
+        void sendHubSummary(
+          {
+            encounterPartnerCount: hubSignal?.encounterPartnerCount,
+            visitedPrefectureCount: hubSignal?.visitedPrefectureCount,
+            latestRecordedAt: hubSignal?.latestRecordedAt,
+          },
+          getAuthToken,
+        );
+      });
 
       pulse.value = withTiming(1);
 
@@ -1073,6 +1124,7 @@ export default function CheckinAuthenticatedScreen() {
       checkinAccuracyM={checkinAccuracyM}
       checkinLocationId={checkinLocationId}
       placeLine={placeLine}
+      streetName={checkinStreetName}
       newCount={newCount}
       errorMsg={errorMsg}
       windowWidth={windowWidth}

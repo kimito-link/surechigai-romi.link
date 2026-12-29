@@ -1,0 +1,41 @@
+{
+  "reviewedSha": "edbdd300671f5cf1e52603c15f23035e59e42019",
+  "base": "d2998fcb21da42231c033b5afa6e323d1ce005b6",
+  "at": "2026-12-26T05:10:00+00:00",
+  "fixedBy": "composer",
+  "what": "1.0.5 点検の直し。審査用 ID 欄を ASCII 入力向きにし、ログアウト完了の文言からログイン手段の名指しを外し、フォロワー数が無いときは「フォロワー未取得」、X 未連携のときは「X 未連携」と出す。ゲスト固定フッターの変更は、報告の「Sign in」とは別物だったので main に戻した",
+  "why": "PR #316 の指摘。禁止語のテスト名、実地の記録、別 AI のレビュー、項目4の対象取り違え",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、フォロワー表示が数を作っていないか、ログアウト文言がログイン手段を名指ししていないか",
+  "files": [
+    "__tests__/review-demo-login.test.ts",
+    "__tests__/trail-page-x-not-linked.test.ts",
+    "app/logout.tsx",
+    "components/auth/review-demo-login.tsx",
+    "components/molecules/user-account-chip.tsx",
+    "components/mypage/mypage-screen-view.tsx"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この作業環境に Antigravity / neon の呼び出し手段が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この作業環境に Codex の呼び出し手段が無い"
+    },
+    {
+      "name": "claude",
+      "status": "unavailable",
+      "reason": "追加利用の月次上限に達しており、Claude では起動できなかった"
+    },
+    {
+      "name": "grok",
+      "model": "grok-4.7",
+      "status": "ran",
+      "findings": []
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する"
+}

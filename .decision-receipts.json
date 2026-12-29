@@ -1606,6 +1606,242 @@
       ]
     },
     {
+      "at": "2026-12-26T09:43:52.208Z",
+      "responsibility": "さがす画面のX風候補: 端末内の最近の検索履歴",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "lib/x-account-search-history.ts"
+      ]
+    },
+    {
+      "at": "2026-12-26T09:43:52.250Z",
+      "responsibility": "さがす画面のX風候補: 履歴の単体テスト",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/x-account-search-history.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-26T09:43:52.281Z",
+      "responsibility": "さがす画面のX風候補: kimito登録者の無料suggest",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "server/kimito-x-suggest.ts"
+      ]
+    },
+    {
+      "at": "2026-12-26T09:43:52.311Z",
+      "responsibility": "さがす画面のX風候補: 候補マージの純関数",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "modules/encounter/core/account-suggest.ts"
+      ]
+    },
+    {
+      "at": "2026-12-26T09:43:52.343Z",
+      "responsibility": "さがす画面のX風候補: キャッシュ+kimitoの候補収集",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "modules/encounter/db/account-suggest.ts"
+      ]
+    },
+    {
+      "at": "2026-12-26T09:43:52.381Z",
+      "responsibility": "さがす画面のX風候補: 候補の単体テスト",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/account-suggest.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-21T01:24:00.441Z",
+      "responsibility": "React Native 0.88 で消えた StyleSheet.absoluteFillObject の代わり（親いっぱいに重ねる配置）。動員ちゃれんじ #147 の lib/absolute-fill.ts と同じ中身だが、リポ間で import できないためこのリポに置く",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "lib/absolute-fill.ts"
+      ]
+    },
+    {
+      "at": "2026-12-21T01:24:00.478Z",
+      "responsibility": "Expo SDK 58 の書き出し HTML が黙って崩れないこと（+html.tsx の headNodes/bodyNodes・ページ名と canonical を焼く）の回帰テスト",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/html-root-server-document.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-21T01:24:00.511Z",
+      "responsibility": "React Native 0.88 で消えた API（absoluteFillObject・InteractionManager）の再混入を止める回帰テスト",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/no-absolute-fill-object.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-21T01:24:00.545Z",
+      "responsibility": "画面遷移の部品（テーマ・フォーカス・タブ）を expo-router から読むことを固定する回帰テスト（@react-navigation/* の別 context で黙ってテーマが外れるのを止める）",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/navigation-from-expo-router.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-29T00:41:56.462Z",
+      "responsibility": "Web(Next)のログイン後の戻り先を redirect_url から決める(#289)。Expo 側 lib/auth-redirect-path.ts と同じ役目だが、apps/web は別 Vercel プロジェクトでルート外を import できないため分ける",
+      "decision": "KEEP_SEPARATE",
+      "canonicalSource": "lib/auth-redirect-path.ts",
+      "scopePaths": [
+        "apps/web/lib/post-auth-redirect.ts"
+      ]
+    },
+    {
+      "at": "2026-12-29T00:41:56.502Z",
+      "responsibility": "#289 戻り先の単体テストと sign-in の配線テスト",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/post-auth-redirect.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-29T01:49:08.952Z",
+      "responsibility": "アプリの OAuth 戻り(oauth-native-callback)の判定と、ログイン中の印(純関数)",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "lib/auth/native-oauth-callback.ts"
+      ]
+    },
+    {
+      "at": "2026-12-29T01:49:08.984Z",
+      "responsibility": "ログインを始めた印を AsyncStorage に置く・読む・消す",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "lib/auth/native-oauth-pending-store.ts"
+      ]
+    },
+    {
+      "at": "2026-12-29T01:49:09.018Z",
+      "responsibility": "アプリの OAuth 戻り先の画面(404 を出さず、起動しなおし後に続ける/案内)",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "app/oauth-native-callback.tsx"
+      ]
+    },
+    {
+      "at": "2026-12-29T01:49:09.052Z",
+      "responsibility": "OAuth 戻りの判定・配線テスト",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/native-oauth-callback.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-29T02:26:53.431Z",
+      "responsibility": "Android の起動しなおしで渡し損ねた OAuth 戻りを Expo Router の最初の画面に向ける",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "app/+native-intent.tsx"
+      ]
+    },
+    {
+      "at": "2026-12-29T02:30:48.057Z",
+      "responsibility": "street-name-from-nominatim",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "modules/encounter/core/street-name.ts",
+        "__tests__/street-name.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-29T02:00:58.220Z",
+      "responsibility": "mypage-live-presence-status-card",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "components/mypage/presence-status-card.tsx",
+        "__tests__/presence-card-findable.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-29T07:35:26.333Z",
+      "responsibility": "チェックイン完了を読み直し待ちにしない・iOS の CFBundleName の回帰テスト。ソース固定型は既存の __tests__ の慣習",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/checkin-done-not-blocked.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-29T07:54:13.568Z",
+      "responsibility": "Web の SSR と hydration で同じ幅を返す useWindowDimensions。react-native の同名フックは書き出し時 0×0・ブラウザで本当の幅になり #418 を起こすため、useSyncExternalStore の getServerSnapshot で包む",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "hooks/use-window-dimensions.ts"
+      ]
+    },
+    {
+      "at": "2026-12-29T07:54:13.604Z",
+      "responsibility": "hydration で幅が食い違わないことの回帰テスト",
+      "decision": "REUSE",
+      "canonicalSource": "hooks/use-window-dimensions.ts",
+      "scopePaths": [
+        "__tests__/hydration-safe-window-dimensions.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-29T08:39:47.909Z",
+      "responsibility": "Web の SSR と hydration で同じ User-Agent（サーバーは空）を返すフック。描画中に navigator を読むと #418 になるため",
+      "decision": "REUSE",
+      "canonicalSource": "hooks/use-window-dimensions.ts",
+      "scopePaths": [
+        "hooks/use-user-agent.ts"
+      ]
+    },
+    {
+      "at": "2026-12-29T09:06:14.709Z",
+      "responsibility": "SPA フォールバックの hydrate 止めの回帰テスト",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/hydration-guard-script.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-29T09:06:24.202Z",
+      "responsibility": "SPA フォールバックで hydrate を止める差し込みスクリプト",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "lib/web/hydration-guard-script.ts"
+      ]
+    },
+    {
+      "at": "2026-12-29T11:14:03.785Z",
+      "responsibility": "さがすの読み込み中表示と件数の印の重なりの回帰テスト",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/zukan-loading-and-badge.test.ts"
+      ]
+    },
+    {
       "at": "2026-12-26T22:07:18.451Z",
       "responsibility": "design-tokens-contract-test",
       "decision": "REUSE",

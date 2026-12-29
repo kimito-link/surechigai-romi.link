@@ -29,6 +29,15 @@ export type LoginOutcome =
   | "not-ready"
   | "error";
 
+/**
+ * アプリへの戻り（surechigai://oauth-native-callback）を受けた画面の結果（app/oauth-native-callback.tsx）。
+ * - "signed-in" … ログインできている（続けられた、またはもうできていた）
+ * - "wait"      … この起動のなかのログインの手続きが続きをする
+ * - "not-ready" … Clerk の読込待ち。少しして呼び直す
+ * - "retry"     … 安全に続けられない。もう一度ログインしてもらう
+ */
+export type NativeOAuthCallbackOutcome = "signed-in" | "wait" | "not-ready" | "retry";
+
 export type AuthState = {
   user: AuthUser | null;
   loading: boolean;
@@ -53,6 +62,10 @@ export type AuthState = {
    * 失敗時は画面に出す文言を message にした Error を投げる。guest ルートには無い。
    */
   loginWithReviewDemo?: (loginId: string, password: string) => Promise<void>;
+  /** アプリへの戻りを受けたとき、ログインを続ける（ネイティブのみ。guest ルートには無い）。 */
+  completeNativeOAuthCallback?: (
+    params: Record<string, string | string[] | undefined>,
+  ) => Promise<NativeOAuthCallbackOutcome>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);

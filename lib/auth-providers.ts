@@ -18,14 +18,10 @@ export function isAppleLoginEnabled(): boolean {
   return process.env.EXPO_PUBLIC_SIWA_ENABLED !== "false";
 }
 
+/**
+ * ログイン画面の見出し。方法の名前は並べない（2026-12-28 iPhone: 「X か Apple で」と書いた下に
+ * 「kimito.link で続ける」もあり、見出しとボタンが食い違っていた）。方法はすぐ下のボタンが示す。
+ */
 export function authProvidersHeadline(variant: "sign-in" | "sign-up"): string {
-  const apple = isAppleLoginEnabled();
-  if (variant === "sign-in") {
-    return apple
-      ? "X か Apple で安全ログイン・パスワード不要"
-      : "X だけで安全ログイン・パスワード不要";
-  }
-  return apple
-    ? "X か Apple で無料ではじめる・パスワード不要"
-    : "X だけで無料ではじめる・パスワード不要";
+  return variant === "sign-in" ? "安全ログイン・パスワード不要" : "無料ではじめる・パスワード不要";
 }

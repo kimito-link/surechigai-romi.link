@@ -35,18 +35,12 @@ describe("isAppleLoginEnabled", () => {
 });
 
 describe("authProvidersHeadline", () => {
-  it("Apple 有効時は X 単独と言い切らない", () => {
-    delete process.env[KEY];
-    for (const variant of ["sign-in", "sign-up"] as const) {
-      const headline = authProvidersHeadline(variant);
-      expect(headline).toContain("Apple");
-      expect(headline).not.toContain("X だけで");
+  it("方法の名前を並べない（下のボタンと食い違わないように）", () => {
+    for (const apple of [undefined, "false"]) {
+      if (apple === undefined) delete process.env[KEY];
+      else process.env[KEY] = apple;
+      expect(authProvidersHeadline("sign-in")).toBe("安全ログイン・パスワード不要");
+      expect(authProvidersHeadline("sign-up")).toBe("無料ではじめる・パスワード不要");
     }
-  });
-
-  it("Apple 無効時は X だけと案内する", () => {
-    process.env[KEY] = "false";
-    expect(authProvidersHeadline("sign-in")).toBe("X だけで安全ログイン・パスワード不要");
-    expect(authProvidersHeadline("sign-up")).toBe("X だけで無料ではじめる・パスワード不要");
   });
 });

@@ -13,6 +13,7 @@ import { AuthCallbackShell } from "@/components/auth/auth-callback-shell";
 import { AuthPageShell } from "@/components/auth/auth-page-shell";
 import { ClerkMountFallback } from "@/components/auth/clerk-mount-fallback";
 import { EulaConsentGate } from "@/components/auth/eula-consent-gate";
+import { NativeSignInFallbackWithNotice } from "@/components/auth/native-sign-in-fallback-with-notice";
 import { ReviewDemoLogin } from "@/components/auth/review-demo-login";
 import { ClerkSignIn } from "@/components/organisms/clerk-sign-in";
 import { useAuth } from "@/hooks/use-auth";
@@ -93,8 +94,11 @@ export default function SignInScreen() {
         <ReviewDemoLogin openRequest={demoOpenRequest} />
       </View>
     )
-  ) : (
+  ) : Platform.OS === "web" ? (
     <ClerkMountFallback mode="sign-in" />
+  ) : (
+    // 準備中に押してシートを閉じた・失敗したときも案内を出す（#329）
+    <NativeSignInFallbackWithNotice />
   );
 
   if (isCallback) {

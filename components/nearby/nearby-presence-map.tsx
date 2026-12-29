@@ -13,6 +13,7 @@ import MaterialIcons from "@/lib/icons/material-icons";
 import { MapTile } from "@/components/molecules/map-tile";
 import { color, palette } from "@/theme/tokens";
 import { clamp, fitCenterZoom } from "@/lib/map/tile-geo";
+import { NEARBY_RANGES } from "@/lib/nearby-presence";
 import { getVisibleTiles, metersPerPixelAtLat, projectPoint } from "@/components/organisms/precision-tile-map";
 
 type LatLng = { lat: number; lng: number };
@@ -47,6 +48,12 @@ function zoomForRadius(lat: number, meters: number, minSide: number): number {
   return clamp(Math.floor(z), 3, MAX_ZOOM);
 }
 
+/** 「ぜんぶ」で許すいちばん寄ったズーム = 選べる距離のうち最も広いもの（5km）の円が収まるズーム */
+export function allRangeMaxZoom(lat: number, minSide: number): number {
+  const widest = Math.max(...NEARBY_RANGES.map((r) => r.meters ?? 0));
+  return zoomForRadius(lat, widest, minSide);
+}
+
 export function NearbyPresenceMap({
   origin,
   rangeMeters,
@@ -77,6 +84,9 @@ export function NearbyPresenceMap({
       const fit = fitCenterZoom(pts, size.w, size.h);
       center = fit.center;
       zoom = pts.length === 1 ? 16 : clamp(fit.zoom, 3, MAX_ZOOM);
+      // ★「ぜんぶ」は、いちばん広い距離（5km）より寄せない。自分しかいない・みんな近いと、
+      //   人に合わせた結果が最大まで寄って「広げたのに拡大された」になっていた（2026-12-29 moto g64y）。
+      if (origin) zoom = Math.min(zoom, allRangeMaxZoom(origin.lat, minSide));
     }
     // 選んだ人が画面の外なら、その人を中心にする（ズームはそのまま）
     if (selected) {

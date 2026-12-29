@@ -1,0 +1,25 @@
+{
+  "reviewedSha": "dae4f79d220c38dea4e24a18235b271c42a9f523",
+  "base": "663deeb557116d023a597228d23a3797a5cdc268",
+  "at": "2026-12-27T11:19:53+00:00",
+  "fixedBy": "claude",
+  "what": "人の札に並ぶすれ違い回数の書き方をフォロワー数と同じ（1万以上 1.2万、切り捨て）にした",
+  "why": "12-27 りんく「ユーザーにはそろえたほうがいい」",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    "components/organisms/signal-account-grid.tsx"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

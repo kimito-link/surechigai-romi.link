@@ -1,0 +1,41 @@
+{
+  "reviewedSha": "9d691bdc7ffe35c5d99e840234031036571dddc7",
+  "base": "4f92f1ed97a0efa1145cf23bea55193811d1da4f",
+  "at": "2026-12-29T00:44:02+00:00",
+  "fixedBy": "claude",
+  "what": "ストアのリンクに出所の印を付け、共有 URL でアプリが開く準備（AASA・Android intent-filter・al: の印）を入れた",
+  "why": "Web からの導入を数え、共有された足あとのページをアプリで開けるようにするため（#277・#279）",
+  "focus": "vercel.json の書き換えと .well-known の配信・app.config.ts の intent-filter・iOS 署名を壊さないか",
+  "files": [
+    ".cross-review/20261223-6ad8f1fd.json",
+    "__tests__/store-links-web.test.ts",
+    "app.config.ts",
+    "app/u/[slug].tsx",
+    "components/brand/web-document-head.tsx",
+    "components/molecules/app-download-cta.tsx",
+    "components/post/post-guest-screen.tsx",
+    "lib/store-links.ts",
+    "public/.well-known/apple-app-site-association",
+    "public/lp/index.html",
+    "public/lp/simple/index.html",
+    "vercel.json"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

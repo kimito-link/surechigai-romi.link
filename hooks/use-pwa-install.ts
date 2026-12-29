@@ -2,6 +2,7 @@
  * PWA インストール検出 — beforeinstallprompt / standalone / プラットフォーム分岐
  */
 
+import { useUserAgent } from "@/hooks/use-user-agent";
 import { useCallback, useEffect, useState } from "react";
 import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -16,9 +17,8 @@ type BeforeInstallPromptEvent = Event & {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
 
-function detectPlatform(): PwaPlatform {
-  if (Platform.OS !== "web" || typeof navigator === "undefined") return "unknown";
-  const ua = navigator.userAgent;
+function detectPlatform(ua: string): PwaPlatform {
+  if (Platform.OS !== "web" || !ua) return "unknown";
   if (/iPad|iPhone|iPod/.test(ua)) return "ios";
   if (/Android/.test(ua)) return "android";
   return "desktop";
@@ -28,7 +28,8 @@ export function usePwaInstall() {
   const [isStandalone, setIsStandalone] = useState(false);
   const [isInstallable, setIsInstallable] = useState(false);
   const [isDismissed, setIsDismissed] = useState(true);
-  const [platform] = useState<PwaPlatform>(() => detectPlatform());
+  // ★描画中に navigator を直接読まない（Web の書き出しと食い違って #418。hooks/use-user-agent.ts）
+  const platform = detectPlatform(useUserAgent());
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [ready, setReady] = useState(false);
 

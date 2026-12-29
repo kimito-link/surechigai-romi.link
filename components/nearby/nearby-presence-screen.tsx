@@ -11,6 +11,7 @@
  *   他の人はリストからもブロックできる（5.1.2(i)「地図に出る相手をブロックできること」）。
  * ★useToast は使わない（ToastProvider の外でも描画されうる。photo-import と同じ理由）。
  */
+import { useWindowDimensions } from "@/hooks/use-window-dimensions";
 import { PersonIdentity } from "@/components/molecules/person-identity";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
@@ -21,7 +22,6 @@ import {
   StyleSheet,
   ActivityIndicator,
   Image,
-  useWindowDimensions,
 } from "react-native";
 import { ScreenContainer } from "@/components/organisms/screen-container";
 import { TabScreenHeader } from "@/components/organisms/tab-screen-header";
@@ -382,8 +382,8 @@ export function NearbyPresenceView({
           <>
             <Text style={styles.selfNoteText}>
               {LIVE_PRESENCE_MANUAL_CHECKIN
-                ? "あなたはいま地図に出ていません。マイページの「いまの場所を地図に出す」を押すと、5分間だけ表示されます。"
-                : "あなたはいま地図に出ていません。マイページの「居場所をリアルタイム公開」をONにすると表示されます。"}
+                ? "あなたはいま地図に出ていません。マイページいちばん上の「居場所をリアルタイム公開」で「いまの場所を地図に出す」を押すと、5分間だけ表示されます。"
+                : "あなたはいま地図に出ていません。マイページいちばん上の「居場所をリアルタイム公開」をONにすると表示されます。"}
             </Text>
             <Pressable onPress={() => navigate.toMypageTab()} accessibilityRole="link" hitSlop={6}>
               <Text style={styles.selfNoteLink}>マイページへ</Text>

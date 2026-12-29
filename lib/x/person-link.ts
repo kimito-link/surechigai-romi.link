@@ -5,12 +5,13 @@
 // ★このアプリは Expo（React Native）。Linking に https://x.com/<名前> を渡せば、X アプリが入っていれば X アプリが開く。
 //   Capacitor の殻ではないので、shell は常に 'web' で使う（Android の twitter:// への切り替えは要らない）。
 
+import * as core from "../kimito-person-core.js";
+
 export type XLinkShell = "web" | "capacitor-ios" | "capacitor-android";
 
-/** X のユーザー名として正しい形（英数字と _、1〜15文字）。先頭の @ は外して見る。 */
+/** X のユーザー名として正しい形（英数字と _、1〜15文字）。先頭の @ は外して見る。★正本は lib/kimito-person-core.ts */
 export function normalizeXUsername(raw: unknown): string | null {
-  const s = String(raw ?? "").trim().replace(/^@+/, "");
-  return /^[A-Za-z0-9_]{1,15}$/.test(s) ? s : null;
+  return core.normalizeXUsername(raw);
 }
 
 /** その人の X のプロフィールへのリンク先。名前が正しくなければ null（リンクにしない）。 */
@@ -21,14 +22,13 @@ export function xProfileHref(rawUsername: unknown, shell: XLinkShell = "web"): s
   return `https://x.com/${encodeURIComponent(u)}`;
 }
 
-/** フォロワー数の見せ方。数が分からないときは null（「0人」「—」と出さない）。 */
+/**
+ * フォロワー数の見せ方（1万以上は「フォロワー 1.2万人」）。数が分からないときは null（「0人」「—」と出さない）。
+ * ★見せ方の正本は lib/kimito-person-core.ts の formatFollowers（このアプリは未取得のとき欄ごと出し分けるので null を返す）。
+ */
 export function formatFollowers(n: number | null | undefined): string | null {
   if (typeof n !== "number" || !Number.isFinite(n) || n < 0) return null;
-  if (n >= 10000) {
-    const man = Math.floor(n / 1000) / 10;
-    return `フォロワー ${man.toLocaleString("ja-JP")}万人`;
-  }
-  return `フォロワー ${Math.floor(n).toLocaleString("ja-JP")}人`;
+  return core.formatFollowers(n);
 }
 
 // ---------------------------------------------------------------------------
@@ -36,19 +36,18 @@ export function formatFollowers(n: number | null | undefined): string | null {
 // X などへは、そのページから飛ぶ。いきなり X へは飛ばさない」）。
 // ---------------------------------------------------------------------------
 
-/** kimito.link の公開プロフィール（https://kimito.link/<名前>/）。名前が正しくなければ null。 */
+/** kimito.link の公開プロフィール（https://kimito.link/<小文字の名前>/）。名前が正しくなければ null。★正本は lib/kimito-person-core.ts */
 export function kimitoProfileHref(rawUsername: unknown): string | null {
-  const u = normalizeXUsername(rawUsername);
-  return u ? `https://kimito.link/${encodeURIComponent(u)}/` : null;
+  return core.kimitoProfileHref(rawUsername);
 }
 
 /**
  * kimito.link のその人のプロフィール（https://kimito.link/x-user/<名前>/）。
  * 公開ページがある人はそこへ回り、無い人は kimito.link の中のプロフィールが出る（ページの有無を聞かなくてよい）。
+ * ★正本は lib/kimito-person-core.ts
  */
 export function kimitoPersonHref(rawUsername: unknown): string | null {
-  const u = normalizeXUsername(rawUsername);
-  return u ? `https://kimito.link/x-user/${encodeURIComponent(u.toLowerCase())}/` : null;
+  return core.kimitoPersonHref(rawUsername);
 }
 
 const KIMITO_PUBLIC_RE = /^https:\/\/kimito\.link\/[A-Za-z0-9_]{1,15}\/$/;

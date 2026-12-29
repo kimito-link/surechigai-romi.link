@@ -7,6 +7,8 @@
  * 出来上がった /s/<id> で X を開ける。X が下書きで取りに来る画像は保存済みの静的 JPEG。
  *
  * - enabled が false→true になるたびに作り直す（チェックインのたびに新しい場所）
+ * - sourceKey（いちばん新しい足あとの id など）が変わったときも作り直す。足あとを消したあとに
+ *   消した場所のカードを見せ続けないため（2026-12-29 moto g64y、マイページのシェア前プレビュー）
  * - 作ってから STALE_MS を過ぎたものは使わず、押した時点で作り直す
  * - 先回りが失敗していたら、押した時点でもう一度作る
  * - 先回りはサーバーに prefetch を伝え、地図の描画を最後まで待ってもらう（文字カードにしない）
@@ -47,7 +49,7 @@ export type ShareCardPreview =
   | { status: "no-location" }
   | { status: "error" };
 
-export function usePrefetchedShareCard(enabled: boolean) {
+export function usePrefetchedShareCard(enabled: boolean, sourceKey?: string | number | null) {
   const mutation = trpc.ogp.createShareCard.useMutation();
   const mutateRef = useRef(mutation.mutateAsync);
   mutateRef.current = mutation.mutateAsync;
@@ -97,7 +99,7 @@ export function usePrefetchedShareCard(enabled: boolean) {
       return;
     }
     void start(true).catch(() => undefined);
-  }, [enabled, start]);
+  }, [enabled, sourceKey, start]);
 
   /** シェアを押したときに呼ぶ。先回りで作ったカードがあればそれを、無ければ今作る。 */
   const take = useCallback((): Promise<Result> => {

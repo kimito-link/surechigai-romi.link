@@ -1,0 +1,75 @@
+{
+  "reviewedSha": "d21a1f65285ec4b913c0cb910c79ac407ccf5327",
+  "base": "44b00335f3c13a3d320ec4d9b2e149e29991ea84",
+  "at": "2026-12-29T02:39:07+00:00",
+  "fixedBy": "claude",
+  "what": "チェックインした所の通りの名前を足あとに残して出す（Nominatim zoom=17 の道路名・locations.roadName 列・完了画面/足あと一覧/X 下書き本文）",
+  "why": "りんくさんの依頼（いまいる通りの名前を出す）",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".decision-receipts.json",
+    "__tests__/street-name.test.ts",
+    "components/checkin/checkin-authenticated-screen.tsx",
+    "components/checkin/checkin-screen-view.tsx",
+    "components/checkin/checkin-success-panel.tsx",
+    "components/molecules/trail-history-list.tsx",
+    "components/share/x-share-preview.tsx",
+    "drizzle/migrations/0011_location_road_name.sql",
+    "drizzle/migrations/meta/_journal.json",
+    "drizzle/schema/encounter.ts",
+    "lib/map/tile-geo.ts",
+    "lib/share.ts",
+    "modules/encounter/api/encounter.ts",
+    "modules/encounter/core/geocoding.ts",
+    "modules/encounter/core/street-name.ts",
+    "modules/encounter/db/queries.ts",
+    "scripts/lib/follow-target.mjs"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 1h05m)"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "Codex の枠切れ (あと 2h26m)"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "残高切れの記録あり (あと 0h)"
+    },
+    {
+      "name": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "status": "ran",
+      "via": "dispatch.py --text（cross_review.py の3役 neon/codex/grok が全て枠切れ・残高切れだったための補助。差分の写しだけを読ませた。リポは読んでいない）",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "modules/encounter/core/geocoding.ts",
+          "line": 37,
+          "reason": "throttle() は lastRequestTime を await の後で更新するので、同じインスタンスで同時に来た2件が同じ待ち時間で同時に Nominatim に出る（1回/秒を守れない）。",
+          "handled": "直した: throttle を Promise の待ち行列にし、同じインスタンスで同時に来た呼び出しも 1.1 秒おきに1本ずつ出すようにした（__tests__/street-name.test.ts に同時3件のテスト（前の作りでは赤になるのを確認）を追加）。別インスタンス間は共有されないが、通り名は完了画面で1回だけ・利用者操作きっかけなので量は小さい。"
+        },
+        {
+          "severity": "低",
+          "file": "components/checkin/checkin-authenticated-screen.tsx",
+          "line": 166,
+          "reason": "useEffect の後始末で通信自体を止めていない（AbortController 無し）。",
+          "handled": "見送り: cancelled フラグで画面の更新は止まっており不具合は無い。サーバー側の保存はむしろ最後まで走ってほしい処理（次に足あと一覧で通り名が出る）。"
+        },
+        {
+          "severity": "低",
+          "file": "modules/encounter/core/street-name.ts",
+          "line": 73,
+          "reason": "boundingbox の並びや形が想定と違うと誤判定する（要確認）。",
+          "handled": "見送り: Nominatim の仕様で boundingbox は [最小緯度, 最大緯度, 最小経度, 最大経度]。コードは長さ4と数値であることを確かめ、外れたら false＝通り名を出さない（作らない側に倒れる）。"
+        }
+      ]
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

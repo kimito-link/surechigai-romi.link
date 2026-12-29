@@ -5,7 +5,8 @@
  * which one depends on whether the card promotes a third-party sponsor or the app itself.
  */
 
-import { Image, Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { openNativeUrl } from "@/lib/navigation/open-native-url";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { borderRadius, color, contentMaxWidth, palette, spacing } from "@/theme/tokens";
 
@@ -31,10 +32,7 @@ async function openSponsorUrl(url: string): Promise<void> {
     window.open(url, "_blank", "noopener,noreferrer");
     return;
   }
-  const canOpen = await Linking.canOpenURL(url);
-  if (canOpen) {
-    await Linking.openURL(url);
-  }
+  await openNativeUrl(url).catch(() => false);
 }
 
 export function SponsorCard({ card, onPress, testID }: SponsorCardProps) {

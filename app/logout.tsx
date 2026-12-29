@@ -157,7 +157,8 @@ export default function LogoutScreen() {
 
             <Text style={styles.description}>
               {status === "success"
-                ? "X アカウントとの接続を安全に終了しました。\n作成したプロフィールやリンクは保存されています。"
+                ? // X / Apple / kimito.link など、どの入り方でも同じ文言（特定のログイン手段を名指ししない）
+                  "アカウントとの接続を安全に終了しました。\n作成したプロフィールやリンクは保存されています。"
                 : status === "error"
                   ? "通信が一時的に不安定です。もう一度お試しください。"
                   : "安全にセッションを終了しています。通常はすぐに完了します。"}

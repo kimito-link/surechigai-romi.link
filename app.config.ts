@@ -33,7 +33,7 @@ const config: ExpoConfig = {
      Automatic に上書きし、暗い端末でルートビューが再び黒になる。だから dark は足さない。 */
   userInterfaceStyle: "light",
   backgroundColor: "#E2EDF7",
-  newArchEnabled: true,
+  // newArchEnabled / android.edgeToEdgeEnabled は Expo SDK 55 以降は常に有効で、設定項目ごと無くなった（2026-12-21、SDK 58 へ更新）
   ios: {
     // iPhone 専用（2026-08-07）。CI は Capacitor 時代から
     // TARGETED_DEVICE_FAMILY = "1" を強制しており、その意図に合わせる。
@@ -43,7 +43,15 @@ const config: ExpoConfig = {
     supportsTablet: false,
     backgroundColor: "#E2EDF7",
     bundleIdentifier: env.iosBundleId,
+    // ★associatedDomains（applinks:）はまだ入れない。iOS の提出はリポの外の固定プロファイルで署名するため、
+    //   App ID に Associated Domains を足してプロファイルを作り直す前に入れると、次の版の書き出しが落ちる。
+    //   Web 側の public/.well-known/apple-app-site-association は先に置いてある（入れても害はない）。
     infoPlist: {
+      // ★サインインの確認（「“〇〇”がサインインのために“x.com”を使用しようとしています」）などに出る名前。
+      //   prebuild は CFBundleName を $(PRODUCT_NAME)＝"app" にするため、iOS 1.0.6/1.0.7 の実機で
+      //   「“app”が…」と出ていた（2026-12-29 の試用版の録画で確認。CFBundleDisplayName は正しかった）。
+      //   CFBundleName は 15 文字までなので短い名前にする。
+      CFBundleName: "すれ違ひ通信",
       // 「記録」だけでなく「他の利用者に市区町村粒度で共有される」ことまで書く。
       // 実態より狭い説明は Guideline 5.1.2(目的外利用)の指摘余地になるため。
       NSLocationWhenInUseUsageDescription:
@@ -61,7 +69,6 @@ const config: ExpoConfig = {
       monochromeImage: "./assets/images/android-icon-monochrome.png",
     },
     backgroundColor: "#E2EDF7",
-    edgeToEdgeEnabled: true,
     predictiveBackGestureEnabled: false,
     package: env.androidPackage,
     // FOREGROUND_SERVICE は要求しない。バックグラウンド位置取得(TaskManager /
@@ -77,6 +84,20 @@ const config: ExpoConfig = {
           {
             scheme: env.scheme,
             host: "*",
+          },
+        ],
+        category: ["BROWSABLE", "DEFAULT"],
+      },
+      // 共有 URL（/u/<slug>）を押したらアプリの同じ画面が開く。確認の相手は public/.well-known/assetlinks.json
+      // （Play のアプリ署名の SHA-256 が分かったら置く。置くまではブラウザで開くだけで害はない）。
+      {
+        action: "VIEW",
+        autoVerify: true,
+        data: [
+          {
+            scheme: "https",
+            host: appConfigJson.identity.productionDomain,
+            pathPrefix: "/u/",
           },
         ],
         category: ["BROWSABLE", "DEFAULT"],
@@ -200,6 +221,21 @@ const config: ExpoConfig = {
     // ネイティブで音声/動画を使う実装を入れる時に、pnpm add で戻すこと。
     "expo-font",
     "expo-web-browser",
+    [
+      /* ★2026-12-21（Expo SDK 58 へ更新）: expo-location の config plugin は plugins に書かなくても prebuild で効く。
+         58 の版は既定で Info.plist に NSMotionUsageDescription（動きの検知）と
+         NSLocationTemporaryUsageDescriptionDictionary（一時的に正確な位置）を足す（Expo 54 の Info.plist と見比べて実測）。
+         このアプリはどちらも使っていない（Pedometer・requestTemporaryFullAccuracyAsync の呼び出しは 0 件）。
+         使わない利用目的が Info.plist に増えると App Review で用途を問われるので、両方とも出さない。
+         motionUsagePermission: false は Podfile の expo.location.motionActivityEnabled=false になり、
+         動きの検知のコード自体もビルドから外れる（expo-location の ExpoLocation.podspec）。
+         位置の利用目的（NSLocationWhenInUseUsageDescription）は上の ios.infoPlist の文のまま変わらない。 */
+      "expo-location",
+      {
+        motionUsagePermission: false,
+        locationFullAccuracyPermission: false,
+      },
+    ],
   ],
   experiments: {
     typedRoutes: true,

@@ -111,18 +111,13 @@ export function GlobalMenu({ isVisible, onClose }: GlobalMenuProps) {
     <Link key={key} href={item.path as any} asChild>
       <Pressable
         onPress={handleLinkPress}
-        style={({ pressed }) => ({
-          flexDirection: "row",
-          alignItems: "center",
-          paddingVertical: 14,
-          paddingHorizontal: 12,
-          borderRadius: 12,
-          marginBottom: 4,
-          opacity: pressed ? 0.7 : 1,
-        })}
+        style={({ pressed }) => ({ borderRadius: 12, marginBottom: 4, opacity: pressed ? 0.7 : 1 })}
       >
-        <MaterialIcons name={item.icon as any} size={24} color={palette.kimitoBlue} style={{ marginRight: 16 }} />
-        <Text style={{ color: color.textPrimary, fontSize: 16 }}>{item.label}</Text>
+        {/* ★Link asChild はネイティブで Pressable の関数 style を落とす（2026-12-29 moto g64y で縦に崩れた）。横並び・余白は中の View に持たせる。 */}
+        <View style={{ flexDirection: "row", alignItems: "center", paddingVertical: 14, paddingHorizontal: 12 }}>
+          <MaterialIcons name={item.icon as any} size={24} color={palette.kimitoBlue} style={{ marginRight: 16 }} />
+          <Text style={{ color: color.textPrimary, fontSize: 16 }}>{item.label}</Text>
+        </View>
       </Pressable>
     </Link>
   );

@@ -59,16 +59,28 @@ vi.mock("react-native", () => {
     Text,
     Pressable,
     ActivityIndicator: () => createElement("span", { "data-testid": "spinner" }),
+    useWindowDimensions: () => ({ width: 390, height: 844 }),
   };
+});
+
+vi.mock("react-native-svg", () => {
+  const { createElement } = require("react");
+  const Svg = (p: AnyProps) => createElement("svg", null, p.children);
+  const Path = () => createElement("path");
+  return { __esModule: true, default: Svg, Path };
 });
 
 const login = vi.fn();
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ login }) }));
 
 const { ClerkSignIn } = await import("../clerk-sign-in");
+const { NativeSignInFallbackWithNotice } = await import(
+  "@/components/auth/native-sign-in-fallback-with-notice"
+);
+const { resetLoginAttemptForTest } = await import("@/lib/auth/login-attempt");
 
 const X_BODY =
-  "X のアプリに切り替わると、ログインが途中で止まることがあります。もう一度押すと、この画面の中で X の「アプリを承認」が出て進めます。続くときは、ほかの方法で入れます。";
+  "X のアプリに切り替わると止まることがあります。もう一度押すか、ほかの方法で入れます。";
 
 function clickLogin(name: string) {
   return act(async () => {
@@ -79,6 +91,7 @@ function clickLogin(name: string) {
 describe("ログインを閉じた・失敗したあとの案内", () => {
   beforeEach(() => {
     login.mockReset();
+    resetLoginAttemptForTest();
   });
 
   it("認可画面を閉じたら案内が出て、もう一度で同じ方法の login をもう一度呼ぶ", async () => {
@@ -193,5 +206,54 @@ describe("ログインを閉じた・失敗したあとの案内", () => {
     expect(screen.queryByText(X_BODY)).toBeNull();
     expect(login).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: "X（旧 Twitter）で続ける" })).toBeTruthy();
+  });
+});
+
+describe("準備中の画面（ClerkMountFallback）から押したとき（#329）", () => {
+  beforeEach(() => {
+    login.mockReset();
+    resetLoginAttemptForTest();
+  });
+
+  it("準備中の画面でシートを閉じても案内が出て、もう一度で同じ方法を呼ぶ", async () => {
+    login.mockResolvedValue("cancelled");
+    render(<NativeSignInFallbackWithNotice />);
+
+    await clickLogin("kimito.link で続ける");
+
+    expect(screen.getByText("ログインはまだ完了していません。")).toBeTruthy();
+    await clickLogin("もう一度（kimito.link で続ける）");
+    expect(login).toHaveBeenNthCalledWith(1, undefined, false, "kimito");
+    expect(login).toHaveBeenNthCalledWith(2, undefined, false, "kimito");
+  });
+
+  it("シートを開いている間に本物の画面へ差し替わっても、閉じた案内は本物の画面に出る", async () => {
+    let finish: (value: string) => void = () => {};
+    login.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const view = render(<NativeSignInFallbackWithNotice />);
+    await clickLogin("X（旧 Twitter）で続ける");
+
+    view.rerender(<ClerkSignIn redirectUrl="/" />);
+    expect(screen.queryByText("ログインはまだ完了していません。")).toBeNull();
+
+    await act(async () => {
+      finish("cancelled");
+    });
+    expect(screen.getByText("ログインはまだ完了していません。")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "もう一度（Xで続ける）" })).toBeTruthy();
+  });
+
+  it("準備中の画面で失敗したら失敗の案内（alert）が出る", async () => {
+    login.mockResolvedValue("error");
+    render(<NativeSignInFallbackWithNotice />);
+
+    await clickLogin("Apple で続ける");
+
+    expect(screen.getByRole("alert").textContent).toContain("ログインを完了できませんでした。");
   });
 });

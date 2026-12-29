@@ -1,10 +1,11 @@
 /**
  * オンボーディング — 起動時はブロックせず、チュートリアル後などにオーバーレイ表示
  */
-import { Platform, StyleSheet, View } from "react-native";
+import { Platform, View } from "react-native";
 import type { ReactNode } from "react";
 import { OnboardingScreen } from "@/features/onboarding/components/OnboardingScreen";
 import { useOnboarding } from "@/features/onboarding/hooks/useOnboarding";
+import { ABSOLUTE_FILL } from "@/lib/absolute-fill";
 
 const overlayStyle = Platform.select({
   web: {
@@ -16,7 +17,7 @@ const overlayStyle = Platform.select({
     zIndex: 9999,
   },
   default: {
-    ...StyleSheet.absoluteFillObject,
+    ...ABSOLUTE_FILL,
     zIndex: 9999,
   },
 });

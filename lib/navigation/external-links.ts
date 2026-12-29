@@ -8,7 +8,8 @@
  */
 
 import { xProfileHref } from "@/lib/x/person-link";
-import { Linking, Platform } from "react-native";
+import { Platform } from "react-native";
+import { openNativeUrl } from "@/lib/navigation/open-native-url";
 
 // 許可された外部ドメインのホワイトリスト
 const ALLOWED_EXTERNAL_DOMAINS = [
@@ -136,9 +137,7 @@ export async function openExternalUrl(url: string): Promise<boolean> {
     }
 
     // ネイティブ環境ではLinking.openURLを使用
-    const canOpen = await Linking.canOpenURL(url);
-    if (canOpen) {
-      await Linking.openURL(url);
+    if (await openNativeUrl(url)) {
       console.log(`[Navigation] Opened external URL (native): ${url}`);
       return true;
     }
@@ -193,12 +192,10 @@ export async function openUserProvidedUrl(url: string): Promise<boolean> {
       window.open(url, "_blank", "noopener,noreferrer");
       return true;
     }
-    const canOpen = await Linking.canOpenURL(url);
-    if (!canOpen) {
+    if (!(await openNativeUrl(url))) {
       console.warn(`[Navigation] Cannot open user URL: ${url}`);
       return false;
     }
-    await Linking.openURL(url);
     return true;
   } catch (error) {
     console.error(`[Navigation] Failed to open user URL: ${url}`, error);

@@ -71,7 +71,8 @@ describe("openMapsDirections", () => {
   it("opens Google Maps URL on native Android", async () => {
     const result = await openMapsDirections({ lat: 35.68, lng: 139.76 });
     expect(result).toBe(true);
-    expect(Linking.canOpenURL).toHaveBeenCalled();
+    // https は canOpenURL を通さない（Android 11+ は地図アプリが見えないと false になる。2026-12-29）
+    expect(Linking.canOpenURL).not.toHaveBeenCalled();
     expect(Linking.openURL).toHaveBeenCalledWith(
       expect.stringContaining("google.com/maps/dir/"),
     );
@@ -83,11 +84,17 @@ describe("openMapsDirections", () => {
     expect(Linking.openURL).not.toHaveBeenCalled();
   });
 
-  it("returns false when canOpenURL is false", async () => {
-    vi.mocked(Linking.canOpenURL).mockResolvedValueOnce(false);
+  it("returns false when openURL cannot open the URL", async () => {
+    vi.mocked(Linking.openURL).mockRejectedValueOnce(new Error("No Activity found"));
     const result = await openMapsDirections({ lat: 35.68, lng: 139.76 });
     expect(result).toBe(false);
-    expect(Linking.openURL).not.toHaveBeenCalled();
+  });
+
+  it("opens even when canOpenURL is false (Android package visibility)", async () => {
+    vi.mocked(Linking.canOpenURL).mockResolvedValueOnce(false);
+    const result = await openMapsDirections({ lat: 35.6812, lng: 139.7671 });
+    expect(result).toBe(true);
+    expect(Linking.openURL).toHaveBeenCalled();
   });
 
   it("uses window.open on web", async () => {

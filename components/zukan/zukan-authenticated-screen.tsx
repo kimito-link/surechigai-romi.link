@@ -1,6 +1,7 @@
 /**
  * 図鑑画面（認証済み）— 地図 chunk / tRPC は lazy 読み込み後のみ。
  */
+import { useWindowDimensions } from "@/hooks/use-window-dimensions";
 import {
   View,
   Text,
@@ -8,7 +9,7 @@ import {
   StyleSheet,
   RefreshControl,
   Pressable,
-  useWindowDimensions,
+  type ScrollViewInstance,
 } from "react-native";
 import { useCallback, useMemo, useRef } from "react";
 import MaterialIcons from "@/lib/icons/material-icons";
@@ -52,7 +53,7 @@ export function ZukanAuthenticatedScreen() {
    * ★onLayout はセクション**見出しの View** で測る。地図を包む View を測ると
    *   自己参照で縮んで戻らなくなる既知の罠がある（日本地図レスポンシブの前科）。
    */
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const sectionYRef = useRef<Partial<Record<ZukanSection, number>>>({});
 
   const scrollToSection = useCallback((section: ZukanSection) => {
@@ -205,6 +206,8 @@ export function ZukanAuthenticatedScreen() {
       <ScrollView
         ref={scrollRef}
         style={styles.scroll}
+        // 入力中でも、さがすの候補・最近見た人のタップを1回目から効かせる
+        keyboardShouldPersistTaps="handled"
         refreshControl={
           <RefreshControl
             refreshing={isFetching}

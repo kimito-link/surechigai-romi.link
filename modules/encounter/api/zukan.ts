@@ -29,11 +29,59 @@ import { getMyDataExportPage } from "../db/data-export-queries.js";
 import { jstYear } from "../core/year-review.js";
 import { searchPublicCreators } from "../db/creator-search.js";
 import {
+  suggestAccounts as suggestAccountCandidates,
+  resolveRecentPersonTrail,
+} from "../db/account-suggest.js";
+import {
   CREATOR_SEARCH_MAX_QUERY,
   CREATOR_SEARCH_RECENT_WINDOWS_DAYS,
   normalizeCreatorSearchQuery,
   recentWindowMs,
 } from "../core/creator-search.js";
+/**
+ * 接続元の判別。本番の tRPC の回数制限（api/trpc/[trpc].ts）と同じ順で、cf-connecting-ip・x-real-ip・x-forwarded-for の先頭を見る。
+ * IPv6 もそのまま使い、複数の人が "unknown" の1枠を共有しないようにする。
+ */
+function getClientIp(req: { headers?: Record<string, unknown>; socket?: { remoteAddress?: string } } | undefined): string {
+  const headers = req?.headers ?? {};
+  const first = (value: unknown): string | undefined => {
+    const raw = Array.isArray(value) ? value[0] : value;
+    return typeof raw === "string" ? raw.split(",")[0]?.trim() || undefined : undefined;
+  };
+  return (
+    first(headers["cf-connecting-ip"]) ||
+    first(headers["x-real-ip"]) ||
+    first(headers["x-forwarded-for"]) ||
+    req?.socket?.remoteAddress ||
+    "unknown"
+  );
+}
+
+/** Clerk を読む候補検索の IP 上限（1時間）。キャッシュ候補は上限の外 */
+const SUGGEST_KIMITO_PER_IP_PER_HOUR = 60;
+const suggestKimitoHits = new Map<string, { count: number; resetAt: number }>();
+
+function allowSuggestKimito(ip: string, now = Date.now()): boolean {
+  if (suggestKimitoHits.size >= 500) {
+    for (const [k, v] of suggestKimitoHits) {
+      if (now >= v.resetAt) suggestKimitoHits.delete(k);
+    }
+    // 期限切れを消しても上限を超えたままなら、期限が近いものから消して Map が増え続けないようにする
+    if (suggestKimitoHits.size >= 500) {
+      const oldest = [...suggestKimitoHits.entries()].sort((a, b) => a[1].resetAt - b[1].resetAt);
+      for (const [k] of oldest.slice(0, suggestKimitoHits.size - 499)) suggestKimitoHits.delete(k);
+    }
+  }
+  const key = ip || "unknown";
+  const hit = suggestKimitoHits.get(key);
+  if (!hit || now >= hit.resetAt) {
+    suggestKimitoHits.set(key, { count: 1, resetAt: now + 60 * 60 * 1000 });
+    return true;
+  }
+  if (hit.count >= SUGGEST_KIMITO_PER_IP_PER_HOUR) return false;
+  hit.count += 1;
+  return true;
+}
 
 export const zukanRouter = router({
   /**
@@ -306,5 +354,39 @@ export const zukanRouter = router({
         if (creators.length > 0) return { creators, recentWindowDays: days };
       }
       return { creators: [], recentWindowDays: null };
+    }),
+
+  /**
+   * 打っている途中のアカウント候補（写真・表示名・@ID）。
+   * 無料の出どころだけ（覚えている @ID・kimito.link 登録者）。有料の X Search は使わない。
+   * ★公開の県一覧・人数には出さない。さがす欄を使っている本人向け。
+   */
+  suggestAccounts: publicProcedure
+    .input(z.object({ query: z.string().max(CREATOR_SEARCH_MAX_QUERY * 2) }))
+    .query(async ({ ctx, input }) => {
+      const db = await getDb();
+      const ip = getClientIp(ctx.req);
+      const viewerUserId = ctx.user && ctx.user.id > 0 ? ctx.user.id : undefined;
+      const result = await suggestAccountCandidates(db, input.query, {
+        allowKimitoRemote: () => allowSuggestKimito(ip),
+        viewerUserId,
+      });
+      return { candidates: result.candidates, kimitoUnavailable: result.kimitoUnavailable };
+    }),
+
+  /**
+   * 「最近見た人」を押したとき、いまも公開の足あとページかを DB だけで確かめる（公開・未ログインでも可）。
+   */
+  recentPersonTrail: publicProcedure
+    .input(
+      z.object({
+        username: z.string().max(CREATOR_SEARCH_MAX_QUERY * 2),
+        shareSlug: z.string().max(32).nullable().optional(),
+      }),
+    )
+    .query(async ({ ctx, input }) => {
+      const db = await getDb();
+      const viewerUserId = ctx.user && ctx.user.id > 0 ? ctx.user.id : undefined;
+      return resolveRecentPersonTrail(db, input, viewerUserId);
     }),
 });

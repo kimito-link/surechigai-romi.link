@@ -8,7 +8,8 @@
  * 起動が終わったあとの待ち（タブの遅延読み込みなど）は、同じ絵を再表示しない。
  * 地色だけの面にする。文言つきの途中読み込み（軌跡など）もスピナー付きの全面スプラッシュにしない。
  */
-import { View, Text, StyleSheet, Platform, useWindowDimensions, Image } from "react-native";
+import { useWindowDimensions } from "@/hooks/use-window-dimensions";
+import { View, Text, StyleSheet, Platform, Image } from "react-native";
 import { BOOT } from "@/theme/tokens/boot";
 import { palette } from "@/theme/tokens/palette";
 import { isBootVeilReleased } from "@/lib/boot-veil";

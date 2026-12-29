@@ -13,6 +13,7 @@ import {
   AuthContextProvider,
   type AuthState,
   type LoginOutcome,
+  type NativeOAuthCallbackOutcome,
 } from "@/lib/auth-context";
 import {
   useCallback,
@@ -39,6 +40,20 @@ import {
 //   require するので、ClerkProvider と同じ context を使う。
 import { useSignIn } from "@clerk/expo/legacy";
 import { openKimitoAuthSession } from "@/lib/auth/open-kimito-auth-session";
+import {
+  signInMismatchReason,
+  decideNativeOAuthCallbackAction,
+  isNativeLoginInFlight,
+  markNativeLoginFinished,
+  markNativeLoginStarted,
+  parseNativeOAuthCallbackParams,
+} from "@/lib/auth/native-oauth-callback";
+import {
+  clearPendingNativeOAuth,
+  readPendingNativeOAuth,
+  attachSignInIdToPendingNativeOAuth,
+  savePendingNativeOAuth,
+} from "@/lib/auth/native-oauth-pending-store";
 import { hasClerkSessionHint } from "@/lib/clerk-public-routes";
 import { rememberNativeSession } from "@/lib/auth/native-session-hint";
 import { authReadyTimeoutMs } from "@/lib/auth/auth-ready-policy";
@@ -334,6 +349,24 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
           return "redirected";
         }
 
+        /* ★ログインを始めた印と、この起動でログインが待っている印（2026-12-29 Android 1.0.6 の実機）。
+           認可の画面を開いている間に Android がアプリを終了させると、戻りは届いても待っていた手続きが消える。
+           戻り先の画面（app/oauth-native-callback.tsx）は、印と Clerk の sign-in を照合してから続きをする。
+           印は、ログインできたとき・戻り先の画面が片づけたときに消す（それ以外は 15 分で使われなくなる）。 */
+        markNativeLoginStarted();
+        await savePendingNativeOAuth(
+          provider === "kimito" ? "kimito" : provider === "apple" ? "oauth_apple" : "oauth_x",
+        );
+        // 手続きが作った sign-in の id を印に足す（起動しなおしのあと、同じ手続きかの照合に使う）
+        const signInIdBefore = clerk.client?.signIn?.id ?? null;
+        const stopWatchingSignIn =
+          provider === "kimito"
+            ? () => {}
+            : clerk.addListener(({ client }) => {
+                const id = client?.signIn?.id;
+                if (id && id !== signInIdBefore) void attachSignInIdToPendingNativeOAuth(id);
+              });
+        try {
         if (provider === "kimito") {
           /* 外部ブラウザではなく認証セッション。閉じた・失敗したときは outcome を返す（2026-12-26）。
              通ったときだけ ticket を Clerk のセッションにする。URL は ticket を含むのでログに出さない。 */
@@ -361,6 +394,7 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
                 console.warn("[Auth] Backend sync failed:", syncErr);
               }
             }
+            await clearPendingNativeOAuth();
             return "signed-in";
           }
           return "error";
@@ -417,6 +451,7 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
               console.warn("[Auth] Backend sync failed:", syncErr);
             }
           }
+          await clearPendingNativeOAuth();
           return "signed-in";
         }
 
@@ -425,6 +460,10 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
           return "cancelled";
         }
         return "error";
+        } finally {
+          stopWatchingSignIn();
+          markNativeLoginFinished();
+        }
       } catch (err: unknown) {
         console.error("[Auth] OAuth login error:", err);
         if (Platform.OS === "web") {
@@ -437,6 +476,89 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
       }
     },
     [startOAuthFlow, startAppleOAuthFlow, getToken, signOut, clerk, signIn, setActiveFromSignIn, signInLoaded],
+  );
+
+  /**
+   * アプリへの戻り（surechigai://oauth-native-callback）を受けた画面が呼ぶ（2026-12-29 Android 1.0.6 の実機）。
+   * この起動のなかでログインが待っていれば "wait"（その手続きが続きをする）。
+   * 起動しなおしのあとは、ログインを始めた印と Clerk の sign-in を照合してから、Clerk 自身の照合
+   * （signIn.reload({ rotatingTokenNonce })）で続ける。照合できないときは続けず "retry"（案内を出す）。
+   * nonce・ticket はログに出さない。
+   */
+  const completeNativeOAuthCallback = useCallback(
+    async (params: Record<string, string | string[] | undefined>): Promise<NativeOAuthCallbackOutcome> => {
+      if (Platform.OS === "web") return "retry";
+      const pending = await readPendingNativeOAuth();
+      const action = decideNativeOAuthCallbackAction({
+        callback: parseNativeOAuthCallbackParams(params),
+        pending,
+        now: Date.now(),
+        loginInFlight: isNativeLoginInFlight(),
+        isAuthenticated: clerkIsLoaded && !!clerkUser,
+      });
+      if (action.kind === "wait") return "wait";
+      if (action.kind === "done") {
+        await clearPendingNativeOAuth();
+        return "signed-in";
+      }
+      if (action.kind === "retry") {
+        console.warn("[Auth] native callback: cannot continue login:", action.reason);
+        await clearPendingNativeOAuth();
+        return "retry";
+      }
+      // @clerk の import は増やさない（Clerk の版が2つになると起動直後に落ちた実績がある。clerk-single-package-instance.test.ts）。sign-up は clerk.client から取る。
+      const signUp = clerk.client?.signUp;
+      if (!signInLoaded || !signIn || !signUp || !setActiveFromSignIn) {
+        return "not-ready";
+      }
+      const mismatch = pending
+        ? signInMismatchReason(signIn, pending, action.strategy, Date.now())
+        : "no-mark";
+      if (mismatch) {
+        console.warn("[Auth] native callback: sign-in does not match the started login:", mismatch);
+        await clearPendingNativeOAuth();
+        return "retry";
+      }
+      markNativeLoginStarted();
+      try {
+        const reloaded = await signIn.reload({ rotatingTokenNonce: action.rotatingTokenNonce });
+        let sessionId = "";
+        if (reloaded.status === "complete") {
+          sessionId = reloaded.createdSessionId ?? "";
+        } else if (reloaded.firstFactorVerification?.status === "transferable") {
+          const created = await signUp.create({ transfer: true });
+          sessionId = created.createdSessionId ?? "";
+        }
+        if (!sessionId) {
+          console.warn("[Auth] native callback: no session after reload:", reloaded.status);
+          return "retry";
+        }
+        await setActiveFromSignIn({ session: sessionId });
+        const token = await getToken();
+        if (token) {
+          try {
+            await fetch(`${getApiBaseUrl()}/api/auth/sync`, {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${token}`,
+                "Content-Type": "application/json",
+              },
+            });
+          } catch (syncErr) {
+            console.warn("[Auth] Backend sync failed:", syncErr);
+          }
+        }
+        console.log("[Auth] native callback: login continued after app restart");
+        return "signed-in";
+      } catch (err) {
+        console.warn("[Auth] native callback: continue failed:", err instanceof Error ? err.message : "unknown");
+        return "retry";
+      } finally {
+        markNativeLoginFinished();
+        await clearPendingNativeOAuth();
+      }
+    },
+    [clerkIsLoaded, clerkUser, signIn, signInLoaded, setActiveFromSignIn, getToken, clerk],
   );
 
   const logout = useCallback(async () => {
@@ -567,8 +689,9 @@ export function ClerkAuthBridge({ children }: { children: ReactNode }) {
       logout,
       login,
       loginWithReviewDemo,
+      completeNativeOAuthCallback,
     }),
-    [user, clerkIsLoaded, demoChecked, isAuthenticated, authReadyTimeout, logout, login, loginWithReviewDemo],
+    [user, clerkIsLoaded, demoChecked, isAuthenticated, authReadyTimeout, logout, login, loginWithReviewDemo, completeNativeOAuthCallback],
   );
 
   return <AuthContextProvider value={value}>{children}</AuthContextProvider>;

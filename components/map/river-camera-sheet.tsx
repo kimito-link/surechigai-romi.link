@@ -9,8 +9,9 @@
  *
  * 見た目は足あとカード（footprint-sheet.tsx）に揃える。ネストカード禁止のため、シート自体が唯一のカード。
  */
+import { useWindowDimensions } from "@/hooks/use-window-dimensions";
 import { useState } from "react";
-import { View, Text, Pressable, StyleSheet, Modal, Image, useWindowDimensions } from "react-native";
+import { View, Text, Pressable, StyleSheet, Modal, Image } from "react-native";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { color, contentMaxWidth, borderRadius, spacing } from "@/theme/tokens";
 import { useLiveStream, formatLiveStreamLabel } from "@/hooks/use-live-stream";

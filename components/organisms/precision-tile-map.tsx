@@ -13,8 +13,9 @@
  *
  * 2〜3 は純粋関数なので export してテストから直接呼べる。
  */
+import { useWindowDimensions } from "@/hooks/use-window-dimensions";
 import React, { useMemo, useState } from "react";
-import { View, Text, StyleSheet, Image, useWindowDimensions, StyleProp, ViewStyle, Pressable } from "react-native";
+import { View, Text, StyleSheet, Image, StyleProp, ViewStyle, Pressable } from "react-native";
 import Svg, { Polyline } from "react-native-svg";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { color } from "@/theme/tokens";
@@ -46,6 +47,7 @@ import {
 import type { RoadReportMarker } from "@/modules/encounter/core/road-report";
 import { tileUrl, TILE_ATTRIBUTION } from "@/lib/map/tile-url";
 import { MapTile } from "@/components/molecules/map-tile";
+import { ABSOLUTE_FILL } from "@/lib/absolute-fill";
 
 export {
   TILE_SIZE,
@@ -587,14 +589,14 @@ const styles = StyleSheet.create({
     height: TILE_SIZE,
   },
   mapTint: {
-    ...StyleSheet.absoluteFillObject,
+    ...ABSOLUTE_FILL,
     backgroundColor: color.bg + "55",
   },
   mapTapLayer: {
     zIndex: 2,
   },
   svgOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...ABSOLUTE_FILL,
   },
   accuracyCircle: {
     position: "absolute",
@@ -677,7 +679,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    backgroundColor: color.surface + "dd",
+    // 中の印と文字は白なので、地は濃くする（白地だと白い四角に見えた。2026-12-29 実機）。zoomControl と同じ色（不透明度 72%）
+    backgroundColor: "#0F172AB8",
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 7,
@@ -712,9 +715,10 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 8,
     bottom: 6,
-    color: color.textWhite,
+    // 地図の出典は読めること。地図は明るい色なので、白い地に濃い文字で出す（白地に白で読めなかった。2026-12-29 実機）
+    color: color.textSecondary,
     fontSize: 10,
-    backgroundColor: color.bg + "99",
+    backgroundColor: "#FFFFFFD9",
     paddingHorizontal: 6,
     paddingVertical: 3,
     borderRadius: 4,
