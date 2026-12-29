@@ -1,9 +1,9 @@
 {
-  "reviewedSha": "287684f5dbf6b11b9227c98b6c8c8bd5a7493bee",
+  "reviewedSha": "59806a7aaf3588f38502b69ea75a87487883afd4",
   "base": "4f92f1ed97a0efa1145cf23bea55193811d1da4f",
-  "at": "2026-12-29T00:52:40+00:00",
+  "at": "2026-12-29T00:56:10+00:00",
   "fixedBy": "claude",
-  "what": "Web の /sign-in の <SignIn> に、同じオリジンのパスに絞った redirect_url を forceRedirectUrl / signUpForceRedirectUrl として渡す",
+  "what": "Web の /sign-in の <SignIn> に、同じオリジンのパスに絞った redirect_url を forceRedirectUrl / signUpForceRedirectUrl として渡す。ブラウザでの移動は URL として読み、同じオリジンのときだけパス・検索・ハッシュから組み立て直す",
   "why": "#289: Provider の signInForceRedirectUrl=\"/\" が redirect_url より強く、当日ページなどからログインしても / に着地していた",
   "focus": "ログイン (認証・ログイン後の戻り先・オープンリダイレクト)、共有 Clerk の Provider を変えていないか",
   "files": [
@@ -15,9 +15,21 @@
     "apps/web/lib/post-auth-redirect.ts"
   ],
   "reviewers": [
-    { "name": "neon", "status": "unavailable", "reason": "この環境に Antigravity (agy) が無い（会社PCでも枠切れ）" },
-    { "name": "grok", "status": "unavailable", "reason": "この環境に Grok Build が無い（会社PCでも残高切れ）" },
-    { "name": "codex", "status": "unavailable", "reason": "この環境（クラウド）に codex が無い" }
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い（会社PCでも枠切れ）"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い（会社PCでも残高切れ）"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境（クラウド）に codex が無い"
+    }
   ],
   "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
 }
