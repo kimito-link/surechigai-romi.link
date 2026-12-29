@@ -4,8 +4,8 @@
  */
 import { LinearGradient } from "expo-linear-gradient";
 import Head from "expo-router/head";
-import { ReactNode } from "react";
-import { Platform, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { ReactNode, useSyncExternalStore } from "react";
+import { Dimensions, Platform, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { NativeSubpageBar } from "@/components/molecules/native-subpage-bar";
 import { AuthPageIntro } from "@/components/auth/auth-page-intro";
@@ -88,8 +88,23 @@ function AuthClerkCard({ variant, children }: { variant: "sign-in" | "sign-up"; 
   );
 }
 
+
+function subscribeWindowWidth(onChange: () => void): () => void {
+  const sub = Dimensions.addEventListener("change", onChange);
+  return () => sub.remove();
+}
+
 export function AuthPageShell({ variant, children }: AuthPageShellProps) {
-  const { width } = useWindowDimensions();
+  const { width: nativeWidth } = useWindowDimensions();
+  // ★Web は書き出し（SSR）と最初の描画で幅 0 にそろえ、そのあと本当の幅で描き直す（#418 対策。
+  //   hooks/use-window-dimensions.ts と同じ考え方。この画面は新しいモジュールの import を足さない決まりなので、
+  //   すでに読んでいる react / react-native の中だけで書く）。
+  const webWidth = useSyncExternalStore(
+    subscribeWindowWidth,
+    () => Dimensions.get("window").width,
+    () => 0,
+  );
+  const width = Platform.OS === "web" ? webWidth : nativeWidth;
   const isWide = width >= 1024;
   // Apple の可否はここで解決して AuthPageIntro に props で渡す
   // （認証画面のモジュールに import を足すとチャンク分割がずれる地雷があるため）。

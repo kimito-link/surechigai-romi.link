@@ -11,6 +11,7 @@ import { join, relative, resolve } from "node:path";
 const root = resolve(__dirname, "..");
 // 認証画面の2ファイルは「import を足すとチャンク分割がずれる」注意書きがあるので触らない（/sign-in は SSR の対象外）
 const ALLOW = new Set(["components/auth/clerk-mount-fallback.tsx", "components/auth/auth-page-shell.tsx", "hooks/use-window-dimensions.ts"]);
+// auth-page-shell は import を足さずに同じ直し方をしている（下のテスト）
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -46,5 +47,23 @@ describe("幅は hydration で食い違わない読み方をする", () => {
     const src = readFileSync(join(root, "hooks/use-window-dimensions.ts"), "utf8");
     expect(src).toMatch(/SERVER_WINDOW[^=]*=\s*Object\.freeze\(\{\s*width:\s*0,\s*height:\s*0/);
     expect(src).toContain("useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)");
+  });
+});
+
+describe("ログイン画面（import を足さない決まりの画面）も幅をそろえる", () => {
+  it("auth-page-shell は Web で useSyncExternalStore（サーバー 0）の幅を使う", () => {
+    const src = readFileSync(join(root, "components/auth/auth-page-shell.tsx"), "utf8");
+    expect(src).toMatch(/useSyncExternalStore\(\s*subscribeWindowWidth,[\s\S]*?\(\)\s*=>\s*0,?\s*\)/);
+    expect(src).toMatch(/const width = Platform\.OS === "web" \? webWidth : nativeWidth;/);
+  });
+});
+
+describe("端末（User-Agent）で変わる表示も hydration のあとで切り替える", () => {
+  it("姉妹アプリの欄と PWA の案内は useUserAgent を使う（描画中に navigator を読まない）", () => {
+    for (const f of ["components/molecules/kimito-sibling-apps-section.tsx", "hooks/use-pwa-install.ts"]) {
+      const src = readFileSync(join(root, f), "utf8");
+      expect(src, f).toContain('from "@/hooks/use-user-agent"');
+      expect(src, f).not.toContain("navigator.userAgent");
+    }
   });
 });

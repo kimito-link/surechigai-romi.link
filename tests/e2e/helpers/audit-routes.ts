@@ -74,7 +74,8 @@ export const EXTRA_ROUTES: AuditRoute[] = [
   {
     path: "/zukan/東京都",
     label: "都道府県別（東京）",
-    expectText: /東京都|クリエイター|都道府県/,
+    // ヘッダーの題「東京都のクリエイター」に当たるとヘッダーの下と判定されるので、本文の見出しだけに当てる（2026-12-29）
+    expectText: /で参加しているクリエイター|都道府県別/,
     guestOk: true,
   },
   {

@@ -10,6 +10,7 @@ import { BOOT_SPLASH_DATA_URI } from "@/theme/tokens/boot-splash-data";
 import { ROOT_VIEWPORT_CONTENT } from "@/shared/web-viewport";
 import appConfig from "@/app.config.json";
 import type { PropsWithChildren } from "react";
+import { hydrationGuardScript } from "@/lib/web/hydration-guard-script";
 
 /**
  * This file is web-only and used to configure the root HTML for every web page during static rendering.
@@ -19,6 +20,7 @@ import type { PropsWithChildren } from "react";
 // 公開済み(iosPublished)のときだけ出す(未公開の ID で 404 に送らない)。
 // 決まり: kimito-link/web-ios-android docs/ai-rules/15_APP_LINK_FROM_WEB.md
 const SMART_BANNER_APP_ID = appConfig.stores.iosPublished ? appConfig.stores.ascAppId : null;
+
 
 // expo-router 58 の書き出しは、Root に今のページの pathname を渡す（@expo/router-server の renderStreamingContent）。
 export default function Root({ children, pathname }: PropsWithChildren<{ pathname?: string }>) {
@@ -37,6 +39,9 @@ export default function Root({ children, pathname }: PropsWithChildren<{ pathnam
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta name="color-scheme" content="light" />
         <meta name="viewport" content={ROOT_VIEWPORT_CONTENT} />
+        {hydrationGuardScript(pathname) ? (
+          <script dangerouslySetInnerHTML={{ __html: hydrationGuardScript(pathname) as string }} />
+        ) : null}
         {/* ページ名・canonical・og:url・manifest・アイコン（今のパスから。WebDocumentHead と同じ元）。 */}
         {/* ★2026-12-21（Expo SDK 58）: 画面の <Head> が書き出した HTML に入らなくなったので、ここで焼く。 */}
         {/* data-rh="true" 付きなので、ブラウザでは Helmet が置き換える（Expo 54 の書き出しと同じ形）。 */}

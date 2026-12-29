@@ -1804,6 +1804,33 @@
       "scopePaths": [
         "__tests__/hydration-safe-window-dimensions.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-29T08:39:47.909Z",
+      "responsibility": "Web の SSR と hydration で同じ User-Agent（サーバーは空）を返すフック。描画中に navigator を読むと #418 になるため",
+      "decision": "REUSE",
+      "canonicalSource": "hooks/use-window-dimensions.ts",
+      "scopePaths": [
+        "hooks/use-user-agent.ts"
+      ]
+    },
+    {
+      "at": "2026-12-29T09:06:14.709Z",
+      "responsibility": "SPA フォールバックの hydrate 止めの回帰テスト",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/hydration-guard-script.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-29T09:06:24.202Z",
+      "responsibility": "SPA フォールバックで hydrate を止める差し込みスクリプト",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "lib/web/hydration-guard-script.ts"
+      ]
     }
   ]
 }
