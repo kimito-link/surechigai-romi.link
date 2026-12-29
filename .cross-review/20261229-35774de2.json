@@ -1,0 +1,35 @@
+{
+  "reviewedSha": "35774de2098f8a281ade1ac6e0580dd98ed11d92",
+  "base": "44b00335f3c13a3d320ec4d9b2e149e29991ea84",
+  "at": "2026-12-29T02:21:02+00:00",
+  "fixedBy": "claude",
+  "what": "マイページ上部に居場所カード（居場所の ON/OFF と、いま地図に出ているかを presence.list の isSelf で表示）。ヘッダーの居場所バッジを OFF でも灰色で出し、押すとマイページへ。設定内の同じスイッチを撤去",
+  "why": "りんくさん 2026-12-29「マイページで居場所の ON/OFF がぱっと分かりづらい」。最下部の閉じた設定の中にあり、OFF のスイッチは白地でほぼ見えなかった",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".decision-receipts.json",
+    "__tests__/presence-card-findable.test.ts",
+    "components/mypage/mypage-screen-view.tsx",
+    "components/mypage/presence-status-card.tsx",
+    "components/nearby/nearby-presence-screen.tsx",
+    "components/organisms/live-presence-badge.tsx"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 1h23m)"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "Codex の枠切れ (あと 2h44m)"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "残高切れの記録あり (あと 0h)"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
