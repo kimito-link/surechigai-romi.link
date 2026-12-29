@@ -679,8 +679,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    // 中の印と文字は白なので、地は濃くする（白地だと白い四角に見えた。2026-12-29 実機）。zoomControl と同じ地
-    backgroundColor: "rgba(15, 23, 42, 0.72)",
+    // 中の印と文字は白なので、地は濃くする（白地だと白い四角に見えた。2026-12-29 実機）。zoomControl と同じ色（不透明度 72%）
+    backgroundColor: "#0F172AB8",
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 7,
@@ -718,7 +718,7 @@ const styles = StyleSheet.create({
     // 地図の出典は読めること。地図は明るい色なので、白い地に濃い文字で出す（白地に白で読めなかった。2026-12-29 実機）
     color: color.textSecondary,
     fontSize: 10,
-    backgroundColor: "rgba(255, 255, 255, 0.85)",
+    backgroundColor: "#FFFFFFD9",
     paddingHorizontal: 6,
     paddingVertical: 3,
     borderRadius: 4,
