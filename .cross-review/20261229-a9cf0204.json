@@ -1,0 +1,147 @@
+{
+  "reviewedSha": "a9cf0204006837d9f52cc436750eafe825f8c8ac",
+  "base": "68a3a48cd5328e0f8fd69ec848c997295afabef2",
+  "at": "2026-12-29T13:42:00+00:00",
+  "fixedBy": "grok",
+  "what": "main 合流後も補助文字 12、押せる高さ 44、小さい警告文の warningText を主要画面に当てる",
+  "why": "PR 322 を 1.0.8 に入れる前提で、12-26 以降に増えた画面の同じ小さな外れを直す",
+  "focus": "12 未満の補助文字、44 未満の押せるもの、小さい文字のコントラスト、タブ 11/10/9、ブランド色、地図の件数印",
+  "files": [
+    ".decision-receipts.json",
+    "__tests__/contrast-tokens.test.ts",
+    "__tests__/design-tokens-contract.test.ts",
+    "components/atoms/badge.tsx",
+    "components/atoms/text.tsx",
+    "components/checkin/checkin-authenticated-screen.tsx",
+    "components/checkin/checkin-food-share.tsx",
+    "components/checkin/checkin-nearby-ride.tsx",
+    "components/checkin/checkin-preview-card.tsx",
+    "components/checkin/checkin-road-share.tsx",
+    "components/checkin/checkin-screen-view.tsx",
+    "components/checkin/nearby-more-search.tsx",
+    "components/map/footprint-sheet.tsx",
+    "components/map/place-note-modal.tsx",
+    "components/map/river-camera-pins.tsx",
+    "components/map/river-camera-sheet.tsx",
+    "components/map/road-report-card.tsx",
+    "components/map/road-report-pins.tsx",
+    "components/molecules/category-chips.tsx",
+    "components/molecules/followers-chip.tsx",
+    "components/molecules/prefecture-creator-card.tsx",
+    "components/molecules/trail-history-list.tsx",
+    "components/mypage/data-export-row.tsx",
+    "components/mypage/delete-account-control.tsx",
+    "components/mypage/mypage-screen-styles.ts",
+    "components/mypage/mypage-screen-view.tsx",
+    "components/mypage/presence-status-card.tsx",
+    "components/mypage/trail-export-row.tsx",
+    "components/nearby/nearby-presence-map.tsx",
+    "components/nearby/nearby-presence-screen.tsx",
+    "components/organisms/app-header.tsx",
+    "components/organisms/live-presence-badge.tsx",
+    "components/organisms/offline-banner.tsx",
+    "components/organisms/precision-tile-map.tsx",
+    "components/organisms/zukan-guest-live.tsx",
+    "components/post/envelope-card.tsx",
+    "components/post/envelope-rail.tsx",
+    "components/post/oshi-search-entry.tsx",
+    "components/post/post-screen-styles.ts",
+    "components/post/post-tab-icon-authenticated.tsx",
+    "components/zukan/creator-search-panel.tsx",
+    "components/zukan/municipality-stamp-card.tsx",
+    "components/zukan/zukan-authenticated-screen.tsx",
+    "theme/tokens/layout.ts",
+    "theme/tokens/semantic.ts",
+    "theme/tokens/typography.ts"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境の起動できるモデル一覧に neon / Antigravity が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境の起動できるモデル一覧に Codex 系が無い"
+    },
+    {
+      "name": "composer",
+      "model": "composer-2.5",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "components/organisms/japan-block-map.tsx",
+          "line": 228,
+          "reason": "件数バッジを 7 から 12 にすると、390 幅のセル約 26px に対して印が大きすぎる",
+          "handled": "直した: 件数印は main の 7px と minWidth 14 に戻した。県名セルは見切れ防止の既存計算を残す"
+        },
+        {
+          "severity": "中",
+          "file": "components/organisms/live-presence-badge.tsx",
+          "line": 60,
+          "reason": "ヘッダーの居場所ピルを minHeight 44 にすると、コンパクトな見た目が変わる",
+          "handled": "見送り: 押せるものは 44 が今回の規則。ヘッダーのコンパクト高さ 68 の内側に収まる"
+        },
+        {
+          "severity": "中",
+          "file": "components/organisms/precision-tile-map.tsx",
+          "line": 701,
+          "reason": "ズームボタンを 28 から 44 にすると地図の占有が増える",
+          "handled": "見送り: 押せる高さ 44 の規則どおり。地図の操作自体は変えていない"
+        },
+        {
+          "severity": "中",
+          "file": "components/molecules/prefecture-creator-card.tsx",
+          "line": 140,
+          "reason": "LIVE 札を赤塗り白文字にすると、12px 化を超えた見た目の作り直しになる",
+          "handled": "直した: 薄い赤地は main のまま残し、文字だけ 12 と textPrimary にしてコントラストを上げた"
+        },
+        {
+          "severity": "中",
+          "file": "components/zukan/zukan-authenticated-screen.tsx",
+          "line": 407,
+          "reason": "件数の文字を textPrimary にすると、色での区別が弱くなる",
+          "handled": "直した: 薄い紫地のまま、文字を kimitoBlue にして 4.5:1 を満たす"
+        },
+        {
+          "severity": "中",
+          "file": "components/post/post-tab-icon-authenticated.tsx",
+          "line": 35,
+          "reason": "未読バッジ 12px で 99+ が欠ける余地",
+          "handled": "見送り: ログイン後の未読バッジは今回も出せず、欠けは見ていない"
+        },
+        {
+          "severity": "中",
+          "file": "components/post/envelope-rail.tsx",
+          "line": 163,
+          "reason": "NEW バッジを 12px にしたので詰まる余地",
+          "handled": "見送り: ログイン後の封筒は今回も出せず、詰まりは見ていない"
+        },
+        {
+          "severity": "低",
+          "file": "components/post/post-screen-styles.ts",
+          "line": 288,
+          "reason": "sisterBannerLabel を 12 にしたので帯ラベルが大きく見える",
+          "handled": "見送り: 補助文字の下限 12 に合わせた既存の直しで、並びは変えていない"
+        },
+        {
+          "severity": "低",
+          "file": "__tests__/design-tokens-contract.test.ts",
+          "line": 54,
+          "reason": "ソースの正規表現固定はリファクタに弱い",
+          "handled": "見送り: 触った画面の戻しを検知するための固定で、全画面の静的解析はこの PR の範囲外"
+        },
+        {
+          "severity": "低",
+          "file": "components/organisms/japan-block-map.tsx",
+          "line": 211,
+          "reason": "県名セルの文字が 9 のまま",
+          "handled": "見送り: 390 幅のセルは約 26px で、12 にすると県名が見切れる。既存のレイアウト計算を優先する"
+        }
+      ]
+    }
+  ],
+  "note": "composer-2.5 が 42c8d924 を読み、指摘をコードで確かめてから直した。neon と codex はこの環境では起動できない"
+}
