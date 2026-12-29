@@ -48,4 +48,20 @@ describe("canonicalUrlFor", () => {
       expect(PAGE_TITLES[p]).toMatch(/君斗りんくのすれ違ひ通信/);
     }
   });
+
+  it("規約とプライバシーのページ名が書き出し HTML に入る（画面の Head は SDK 58 で HTML に残らない）", () => {
+    expect(PAGE_TITLES["/terms"]).toBe("利用規約｜君斗りんくのすれ違ひ通信");
+    expect(PAGE_TITLES["/privacy"]).toBe("プライバシーポリシー｜君斗りんくのすれ違ひ通信");
+  });
+
+  it("末尾スラッシュも受け皿の index.html に落ちない", () => {
+    const vercel = JSON.parse(read("vercel.json")) as { rewrites: { source: string; destination: string }[] };
+    const catchAll = vercel.rewrites.findIndex((r) => r.destination === "/index.html");
+    for (const p of ["/terms/", "/privacy/", "/support/", "/deletion/"]) {
+      const bare = p.replace(/\/$/, "");
+      const i = vercel.rewrites.findIndex((r) => r.source === p && r.destination === `${bare}.html`);
+      expect(i, `${p} の rewrite`).toBeGreaterThanOrEqual(0);
+      expect(i, `${p} は受け皿より前`).toBeLessThan(catchAll);
+    }
+  });
 });
