@@ -1658,6 +1658,24 @@
       "scopePaths": [
         "__tests__/account-suggest.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-29T00:41:56.462Z",
+      "responsibility": "Web(Next)のログイン後の戻り先を redirect_url から決める(#289)。Expo 側 lib/auth-redirect-path.ts と同じ役目だが、apps/web は別 Vercel プロジェクトでルート外を import できないため分ける",
+      "decision": "KEEP_SEPARATE",
+      "canonicalSource": "lib/auth-redirect-path.ts",
+      "scopePaths": [
+        "apps/web/lib/post-auth-redirect.ts"
+      ]
+    },
+    {
+      "at": "2026-12-29T00:41:56.502Z",
+      "responsibility": "#289 戻り先の単体テストと sign-in の配線テスト",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/post-auth-redirect.test.ts"
+      ]
     }
   ]
 }

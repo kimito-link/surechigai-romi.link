@@ -24,6 +24,8 @@ import { AuthPageIntro } from "@/components/AuthPageIntro";
 import { AuthPageShell } from "@/components/AuthPageShell";
 import { ClerkMountFallback } from "@/components/ClerkMountFallback";
 import { isClerkSsoCallback } from "@/lib/auth-routes";
+import { authBrandConfig } from "@/lib/auth-brand.config";
+import { resolvePostAuthPath } from "@/lib/post-auth-redirect";
 
 export const metadata: Metadata = {
   title: "ログイン",
@@ -33,14 +35,29 @@ export const metadata: Metadata = {
 
 type SignInPageProps = {
   params: Promise<{ "sign-in"?: string[] }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
-export default async function SignInPage({ params }: SignInPageProps) {
+export default async function SignInPage({ params, searchParams }: SignInPageProps) {
   const segments = (await params)["sign-in"] ?? [];
+  // ★ログイン後の戻り先（Issue #289）。Provider の signInForceRedirectUrl="/" は redirect_url より
+  //   強いので、ここで同じオリジンのパスだけを props の force として渡す（props の force が優先）。
+  //   SSO コールバックの URL にも Clerk が redirect_url を引き継ぐので、両方の枝で同じ値を渡す。
+  //   新規の人は X から戻ると sign-up 扱いになるので signUpForceRedirectUrl も揃える。
+  const returnTo = resolvePostAuthPath(
+    (await searchParams).redirect_url,
+    authBrandConfig.afterAuthPath,
+  );
 
   // ★SSO コールバック中は装飾を出さない（戻り処理の邪魔をしない）。
   if (isClerkSsoCallback(segments)) {
-    return <SignIn fallback={<ClerkMountFallback mode="sign-in" />} />;
+    return (
+      <SignIn
+        forceRedirectUrl={returnTo}
+        signUpForceRedirectUrl={returnTo}
+        fallback={<ClerkMountFallback mode="sign-in" />}
+      />
+    );
   }
 
   return (
@@ -79,7 +96,11 @@ export default async function SignInPage({ params }: SignInPageProps) {
       {/* ★?auto=x のときだけ発火して X ボタンへ click を送る。 */}
       <AutoAdvanceToX />
       {/* ★fallback は本物と同寸のプレースホルダ（くるくるにしない。ちらつきゼロ契約）。 */}
-      <SignIn fallback={<ClerkMountFallback mode="sign-in" />} />
+      <SignIn
+        forceRedirectUrl={returnTo}
+        signUpForceRedirectUrl={returnTo}
+        fallback={<ClerkMountFallback mode="sign-in" />}
+      />
     </AuthPageShell>
   );
 }

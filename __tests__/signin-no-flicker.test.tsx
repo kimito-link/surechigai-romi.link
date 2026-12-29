@@ -221,7 +221,10 @@ describe("契約 4: Next.js 側（apps/web、本番 /sign-in/ の応答元）", 
   const fallbackSrc = read("apps/web/components/ClerkMountFallback.tsx");
 
   it("<SignIn/> は 2 か所とも同寸プレースホルダを fallback に持つ（SSO コールバック中も）", () => {
-    expect(page.match(/<SignIn\s+fallback=\{<ClerkMountFallback mode="sign-in" \/>\}\s*\/>/g)).toHaveLength(2);
+    // 戻り先の props（forceRedirectUrl={returnTo} など、#289）が前に並んでいてもよい。fallback は必須。
+    expect(
+      page.match(/<SignIn\s+(?:\w+=\{\w+\}\s+)*fallback=\{<ClerkMountFallback mode="sign-in" \/>\}\s*\/>/g),
+    ).toHaveLength(2);
     // JSX の行だけを見る（JSDoc の「Clerk 標準の <SignIn /> に丸投げする」は対象外）
     expect(page).not.toMatch(/^\s*(?:return\s+)?<SignIn\s*\/>/m);
     // 到着時の全画面（handoffOverlay スロット）は渡さない

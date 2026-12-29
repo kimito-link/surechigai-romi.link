@@ -27,6 +27,7 @@ import { useUser } from "@clerk/nextjs";
 // ★ブランド依存はこの1ファイルに集約してある。パスは自プロジェクトに合わせる。
 import { authBrandConfig } from "@/lib/auth-brand.config";
 import { shouldBounceSignedInToHome } from "@/lib/signed-in-bounce";
+import { resolvePostAuthPath } from "@/lib/post-auth-redirect";
 
 const AUTO_PARAM = "auto";
 const AUTO_VALUE = "x";
@@ -181,7 +182,13 @@ export function AutoAdvanceToX() {
         })
       ) {
         markBouncedNow();
-        window.location.replace(authBrandConfig.afterAuthPath);
+        // ★戻り先は redirect_url（同じオリジンのパスだけ）。無ければ着地先（Issue #289）。
+        window.location.replace(
+          resolvePostAuthPath(
+            new URL(window.location.href).searchParams.get("redirect_url"),
+            authBrandConfig.afterAuthPath,
+          ),
+        );
       }
       return;
     }
