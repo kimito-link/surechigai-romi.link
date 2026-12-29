@@ -141,7 +141,7 @@ describe("更新通知の判定", () => {
     expect(updateCheckUrl("http://localhost:8081")).toBe("https://surechigai.kimito.link/version.json");
   });
 
-  it("ネイティブは許可・Android チャネル・登録を起動時に呼ぶ", () => {
+  it("ネイティブは起動時に本体のお知らせ許可を求めない（使う機能が無い。#249）", () => {
     const push = code("lib/push-notifications.ts");
     const host = read("components/providers/update-notification-host.tsx");
     const native = code("lib/notifications/native-update-notice.ts");
@@ -150,7 +150,10 @@ describe("更新通知の判定", () => {
     expect(push).toContain("notificationTriggerFor");
     expect(push).not.toContain("channelId: UPDATE_CHANNEL_ID }");
     expect(push).toContain("resolveExpoProjectId");
-    expect(native).toContain("registerForPushNotifications");
+    // 使っていない本体の通知の許可を、起動しただけで聞かない（2026-12-29 #249）
+    expect(native).not.toContain("registerForPushNotifications");
+    expect(native).not.toContain("prepareLocalNotifications");
+    expect(native).not.toContain("requestPermissionsAsync");
     // ネイティブの「更新」はストアの版だけ。Web の配信差分では通知しない（2026-12-22）
     expect(native).toContain("checkNativeStoreUpdate");
     expect(native).not.toContain("scheduleLocalNotification");

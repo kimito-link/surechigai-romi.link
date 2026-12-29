@@ -1,0 +1,25 @@
+{
+  "reviewedSha": "92b5a9a9064e1539d9bf78fc5f4a873c516fbe8d",
+  "base": "4f92f1ed97a0efa1145cf23bea55193811d1da4f",
+  "at": "2026-12-29T00:39:48+00:00",
+  "fixedBy": "claude",
+  "what": "起動時に本体のお知らせ許可を求めるのをやめた（native-update-notice から registerForPushNotifications を外した）",
+  "why": "#249: アプリは本体の通知を使っておらず、使わない許可を起動直後に聞いていた",
+  "focus": "ログイン、支払い、アプリの画面に Web 版用の作りが残っていないか",
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "files": [
+    "__tests__/update-notice.test.ts",
+    "lib/notifications/native-update-notice.ts"
+  ]
+}
