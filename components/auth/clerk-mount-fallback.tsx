@@ -62,7 +62,18 @@ import {
 
 type ClerkMountFallbackProps = {
   mode: "sign-in" | "sign-up";
+  /**
+   * ネイティブだけ。渡されたらボタンは useAuth().login の代わりにこれを呼ぶ
+   * （閉じた・失敗した案内を出すため。components/auth/native-sign-in-fallback-with-notice.tsx、#329）。
+   */
+  onNativeLogin?: NativeLogin;
 };
+
+type NativeLogin = (
+  returnUrl: undefined,
+  forceSwitch: false,
+  provider: "x" | "apple" | "kimito",
+) => unknown;
 
 // Clerk の appearance（lib/clerk-appearance.ts: X_BLACK）と本番 DOM の実測色。ブランドトークンではなく
 // 「本物の Clerk カードの色」を写す（同色の契約）。
@@ -84,7 +95,7 @@ function XGlyph({ size = 20 }: { size?: number }) {
 }
 
 /** ネイティブの本物（clerk-sign-in.tsx）と同じ 3 ボタン・同じ gap。 */
-function NativeSignInFallback({ login }: { login: ReturnType<typeof useAuth>["login"] }) {
+function NativeSignInFallback({ login }: { login: NativeLogin }) {
   const box = NATIVE_SIGN_IN_BOX_MODEL;
   return (
     <View style={{ gap: box.buttonGap, width: "100%" }}>
@@ -293,12 +304,12 @@ function WebClerkCardFallback({
   );
 }
 
-export function ClerkMountFallback({ mode }: ClerkMountFallbackProps) {
+export function ClerkMountFallback({ mode, onNativeLogin }: ClerkMountFallbackProps) {
   const { login } = useAuth();
 
   // ★Platform.OS はモジュール先頭ではなく描画時に読む（契約テストが web / native を切り替えて描くため）。
   if (Platform.OS === "web") {
     return <WebClerkCardFallback mode={mode} login={login} />;
   }
-  return <NativeSignInFallback login={login} />;
+  return <NativeSignInFallback login={onNativeLogin ?? login} />;
 }

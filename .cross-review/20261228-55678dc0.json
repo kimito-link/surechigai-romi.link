@@ -1,0 +1,30 @@
+{
+  "reviewedSha": "55678dc0c179ea728208ed4de2dd481998981d37",
+  "base": "50379fe4bcbd74cb68265407b63c5d65dd31b460",
+  "at": "2026-12-28T22:54:10+00:00",
+  "fixedBy": "claude",
+  "what": "ログインの押している方法と閉じた・失敗した案内を画面の外に1つだけ持ち、準備中の画面からも案内を出す",
+  "why": "#329: 準備中の画面から押してシートを閉じると何も出ない行き止まりだった",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、アプリの画面に Web 版用の作り が残っていないか",
+  "files": [
+    "app/sign-in.tsx",
+    "components/auth/clerk-mount-fallback.tsx",
+    "components/auth/native-sign-in-fallback-with-notice.tsx",
+    "components/organisms/__tests__/clerk-sign-in-recover.test.tsx",
+    "components/organisms/clerk-sign-in.tsx",
+    "lib/auth/login-attempt.ts"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い（会社PCでも 12-29 頃まで枠切れ）"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い（会社PCでも残高切れ）"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
