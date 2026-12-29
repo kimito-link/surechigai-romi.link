@@ -1831,6 +1831,15 @@
       "scopePaths": [
         "lib/web/hydration-guard-script.ts"
       ]
+    },
+    {
+      "at": "2026-12-29T11:14:03.785Z",
+      "responsibility": "さがすの読み込み中表示と件数の印の重なりの回帰テスト",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/zukan-loading-and-badge.test.ts"
+      ]
     }
   ]
 }

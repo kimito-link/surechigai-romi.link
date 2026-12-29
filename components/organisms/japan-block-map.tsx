@@ -148,6 +148,8 @@ export function JapanBlockMap({
                     borderColor: borderColor,
                     opacity: pressed ? 0.85 : 1,
                   },
+                  // 件数の印は右上にはみ出して描くので、右どなりのマスより上に重ねる（2026-12-29 実機で端が欠けた）
+                  encounterCount > 0 ? styles.cellWithBadge : null,
                 ]}
               >
                 <Text
@@ -201,6 +203,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     padding: 1,
+  },
+  cellWithBadge: {
+    zIndex: 1,
   },
   cellText: {
     fontSize: 9,

@@ -414,7 +414,13 @@ export function CreatorSearchPanel({ viewerCategories, compact = false }: Props)
 
       {isError ? (
         <Text style={styles.emptyText}>読み込めませんでした。時間をおいて開き直してください</Text>
-      ) : creators.length === 0 && !isFetching ? (
+      ) : creators.length === 0 && isFetching ? (
+        // 読み込み中は見出しの下を空けたままにしない（2026-12-29 実機で空白に見えた）
+        <View style={styles.rowHint} testID="zukan-creator-search-loading">
+          <ActivityIndicator size="small" color={color.accentPrimary} />
+          <Text style={styles.hintText}>足あとを残した人を読み込んでいます…</Text>
+        </View>
+      ) : creators.length === 0 ? (
         <Text style={styles.emptyText}>
           {query !== ""
             ? `「${query}」に当たる人はいません。X の ID は @ なしでも探せます`
