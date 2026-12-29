@@ -379,6 +379,8 @@ export async function shareMyLocation(
     kind?: ShareKind;
     /** kind="road" のときの道の状況（渋滞・通行止めなど） */
     roadKind?: RoadReportKind;
+    /** いつもの「〇〇にいるよ」の本文に入れる通りの名前（取れたときだけ。2026-12-29） */
+    streetName?: string | null;
   },
 ): Promise<boolean> {
   const { text, hashtags } =
@@ -390,7 +392,7 @@ export async function shareMyLocation(
           ? buildLostShareText(areaLabel)
         : options?.kind === "join"
           ? buildJoinShareText()
-          : buildMyLocationShareText(areaLabel);
+          : buildMyLocationShareText(areaLabel, options?.streetName);
   const share = options?.target === "threads" ? shareToThreads : shareToTwitter;
   return share(text, shareUrl, hashtags, { popup: options?.popup });
 }
@@ -399,11 +401,19 @@ export async function shareMyLocation(
  * 共有の本文とハッシュタグ。X / Threads / Instagram 用コピーで共通に使う
  * （文言を変えるときに1箇所で済むようにする）。
  */
-export function buildMyLocationShareText(areaLabel?: string): {
+export function buildMyLocationShareText(areaLabel?: string, streetName?: string | null): {
   text: string;
   hashtags: string[];
 } {
-  const where = areaLabel ? `${areaLabel}にいるよ。` : "";
+  // 通りの名前が取れたときは「昭和通り（台東区）にいるよ。」。名前は OSM の道路名だけで、作らない（2026-12-29）。
+  // ★本文だけ。カードの白ラベル「〇〇にいるよ」は変えない（CLAUDE.md 0.7）。
+  const street = streetName?.trim() || null;
+  const place = street
+    ? areaLabel && areaLabel !== street
+      ? `${street}（${areaLabel}）`
+      : street
+    : areaLabel;
+  const where = place ? `${place}にいるよ。` : "";
   return {
     text: `${where}キミの現在地を刻む。`,
     hashtags: ["君斗りんくのすれ違ひ通信"],
@@ -466,8 +476,9 @@ export function buildFoodShareText(areaLabel?: string): {
 export async function copyShareLinkForInstagram(
   shareUrl: string,
   areaLabel?: string,
+  streetName?: string | null,
 ): Promise<boolean> {
-  const { text } = buildMyLocationShareText(areaLabel);
+  const { text } = buildMyLocationShareText(areaLabel, streetName);
   const body = `${text}\n${shareUrl}`;
 
   try {

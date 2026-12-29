@@ -52,6 +52,8 @@ export type CheckinScreenViewProps = {
   checkinAccuracyM: number | null;
   checkinLocationId: number | null;
   placeLine: string | null;
+  /** 通りの名前（取れたときだけ。encounter.streetName） */
+  streetName: string | null;
   newCount: number;
   errorMsg: string;
   windowWidth: number;
@@ -113,6 +115,7 @@ export function CheckinScreenView(props: CheckinScreenViewProps) {
     checkinAccuracyM,
     checkinLocationId,
     placeLine,
+    streetName,
     newCount,
     errorMsg,
     windowWidth,
@@ -226,6 +229,7 @@ export function CheckinScreenView(props: CheckinScreenViewProps) {
                 mapWidth={Math.min(windowWidth - 32, contentMaxWidth.standard)}
                 accuracyM={checkinAccuracyM}
                 placeLabel={placeLine}
+                streetName={streetName}
                 recordedAtLabel={formatDateTime(mapPoint.recordedAt)}
                 newEncounterCount={state === "success" ? newCount : 0}
                 userImageUrl={user?.profileImage ?? undefined}
@@ -247,6 +251,7 @@ export function CheckinScreenView(props: CheckinScreenViewProps) {
                     <XSharePreview
                       preview={sharePreview}
                       fallbackAreaLabel={shareAreaFallback}
+                      streetName={streetName}
                       userName={user.name || user.username || "あなた"}
                       userHandle={user.username}
                       userImageUrl={user.profileImage}

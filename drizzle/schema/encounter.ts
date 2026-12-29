@@ -61,6 +61,11 @@ export const locations = pgTable(
     municipality: text("municipality"),
     prefecture: varchar("prefecture", { length: 32 }),
     address: text("address"),
+    /**
+     * 記録地点の通りの名前（2026-12-29）。OSM に登録された道路名だけ。無い・怪しいときは NULL（作らない）。
+     * チェックイン完了後に encounter.streetName が1回だけ調べて入れる（modules/encounter/core/street-name.ts）。
+     */
+    roadName: text("roadName"),
     recordedAt: timestamp("recordedAt").defaultNow().notNull(),
     /** NULL = 有効。ソフト削除（本人のみ地図から消す）。マッチング・公開からも除外。 */
     deletedAt: timestamp("deletedAt"),
