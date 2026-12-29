@@ -14,6 +14,7 @@ on:
   pull_request:
     paths:
       - "app/oauth-native-callback.tsx"
+      - "app/+native-intent.tsx"
       - "lib/auth/native-oauth-callback.ts"
       - "lib/auth/native-oauth-pending-store.ts"
       - "scripts/android-oauth-callback-repro.sh"

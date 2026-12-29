@@ -30,6 +30,20 @@ export const PENDING_NATIVE_OAUTH_MAX_AGE_MS = 15 * 60 * 1000;
 /** 端末とサーバーの時計のずれを見込む幅。 */
 const CLOCK_SKEW_MS = 2 * 60 * 1000;
 
+/**
+ * アプリへの戻りの URL か（surechigai://oauth-native-callback…）。中身の照合はしない（戻り先の画面がする）。
+ * app/+native-intent.tsx が、起動しなおしのときに Android が渡し損ねた戻りを拾うのに使う。
+ */
+export function isNativeOAuthCallbackUrl(value: string | null | undefined): value is string {
+  if (!value) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "surechigai:" && url.hostname === NATIVE_OAUTH_CALLBACK_HOST && (url.pathname === "" || url.pathname === "/");
+  } catch {
+    return false;
+  }
+}
+
 export type NativeOAuthStrategy = "oauth_x" | "oauth_apple" | "kimito";
 
 export type PendingNativeOAuth = {

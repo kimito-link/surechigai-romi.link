@@ -1748,6 +1748,15 @@
       "scopePaths": [
         "__tests__/native-oauth-callback.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-29T02:26:53.431Z",
+      "responsibility": "Android の起動しなおしで渡し損ねた OAuth 戻りを Expo Router の最初の画面に向ける",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "app/+native-intent.tsx"
+      ]
     }
   ]
 }

@@ -7,6 +7,7 @@ import {
   canResumeSignIn,
   decideNativeOAuthCallbackAction,
   isNativeLoginInFlight,
+  isNativeOAuthCallbackUrl,
   markNativeLoginFinished,
   markNativeLoginStarted,
   parseNativeOAuthCallbackParams,
@@ -45,6 +46,33 @@ describe("戻り先の画面がある（404 を出さない）", () => {
     // 起動しなおしのあとは、照合してから Clerk 自身の照合（nonce）で続ける
     expect(src).toMatch(/canResumeSignIn\(signIn, pending, action\.strategy\)/);
     expect(src).toMatch(/signIn\.reload\(\{ rotatingTokenNonce: action\.rotatingTokenNonce \}\)/);
+  });
+});
+
+describe("起動しなおしで Android が渡し損ねた戻りを拾う（app/+native-intent.tsx）", () => {
+  it("+native-intent が、Android の最初の画面のときだけ expo-linking の最新 URL を見る", () => {
+    const src = readFileSync(join(ROOT, "app/+native-intent.tsx"), "utf8");
+    expect(src).toMatch(/export function redirectSystemPath/);
+    expect(src).toMatch(/if \(!initial \|\| Platform\.OS !== "android"\) return path;/);
+    expect(src).toContain("Linking.getLinkingURL()");
+    expect(src).toContain("isNativeOAuthCallbackUrl(latest)");
+  });
+
+  it("isNativeOAuthCallbackUrl は自分の戻りだけ", () => {
+    expect(isNativeOAuthCallbackUrl(`surechigai://oauth-native-callback?rotating_token_nonce=${NONCE}`)).toBe(true);
+    expect(isNativeOAuthCallbackUrl("surechigai://oauth-native-callback")).toBe(true);
+    for (const bad of [
+      null,
+      "",
+      "surechigai://sign-in",
+      "surechigai://evil/oauth-native-callback",
+      "surechigai://oauth-native-callback/extra",
+      "https://oauth-native-callback/",
+      "other://oauth-native-callback",
+      "not a url",
+    ]) {
+      expect(isNativeOAuthCallbackUrl(bad)).toBe(false);
+    }
   });
 });
 
