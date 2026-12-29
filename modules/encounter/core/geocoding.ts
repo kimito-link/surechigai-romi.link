@@ -34,15 +34,21 @@ function cacheKey(lat: number, lng: number): string {
   return `${lat.toFixed(4)},${lng.toFixed(4)}`;
 }
 
-async function throttle(): Promise<void> {
-  const now = Date.now();
-  const diff = now - lastRequestTime;
-  if (diff < THROTTLE_MS) {
-    await new Promise<void>((resolve) =>
-      setTimeout(resolve, THROTTLE_MS - diff),
-    );
-  }
-  lastRequestTime = Date.now();
+/** 待ち行列。同時に来た呼び出しを1本ずつ順に通す（同時の2件が同じ待ち時間で一緒に出ないように） */
+let throttleChain: Promise<void> = Promise.resolve();
+
+function throttle(): Promise<void> {
+  const turn = throttleChain.then(async () => {
+    const diff = Date.now() - lastRequestTime;
+    if (diff < THROTTLE_MS) {
+      await new Promise<void>((resolve) =>
+        setTimeout(resolve, THROTTLE_MS - diff),
+      );
+    }
+    lastRequestTime = Date.now();
+  });
+  throttleChain = turn.catch(() => {});
+  return turn;
 }
 
 export type GeocodeResult = {

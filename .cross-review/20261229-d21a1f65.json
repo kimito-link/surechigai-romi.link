@@ -52,7 +52,7 @@
           "file": "modules/encounter/core/geocoding.ts",
           "line": 37,
           "reason": "throttle() は lastRequestTime を await の後で更新するので、同じインスタンスで同時に来た2件が同じ待ち時間で同時に Nominatim に出る（1回/秒を守れない）。",
-          "handled": "見送り（コードで確認: 指摘どおり。ただし throttle は既存の reverseGeocode と共用で、本PR以前からの性質。さらに Vercel の別インスタンス間ではそもそも共有されない。本PRで呼び手が1つ増えるので、直すなら throttle を Promise の数珠つなぎにする。直しは司令塔側に報告済み）"
+          "handled": "直した: throttle を Promise の待ち行列にし、同じインスタンスで同時に来た呼び出しも 1.1 秒おきに1本ずつ出すようにした（__tests__/street-name.test.ts に同時3件のテスト（前の作りでは赤になるのを確認）を追加）。別インスタンス間は共有されないが、通り名は完了画面で1回だけ・利用者操作きっかけなので量は小さい。"
         },
         {
           "severity": "低",

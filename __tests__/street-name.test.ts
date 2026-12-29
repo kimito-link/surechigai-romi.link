@@ -132,3 +132,32 @@ describe("reverseGeocodeStreetName", () => {
     expect(await reverseGeocodeStreetName(ueno.lat, ueno.lng, 5)).toBeNull();
   });
 });
+
+describe("throttle（同時の呼び出しを1本ずつ通す）", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  it("同時に来た3件は 1.1 秒ずつあけて出る（前の作りは2件目と3件目が一緒に出ていた）", async () => {
+    vi.useFakeTimers();
+    const times: number[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        times.push(Date.now());
+        return { ok: true, status: 200, json: async () => showaDori } as Response;
+      }),
+    );
+    const { reverseGeocodeStreetName } = await import("../modules/encounter/core/geocoding.js");
+    const a = reverseGeocodeStreetName(35.71, 139.7768, 5);
+    const b = reverseGeocodeStreetName(35.7101, 139.7768, 5);
+    const c = reverseGeocodeStreetName(35.7102, 139.7768, 5);
+    await vi.advanceTimersByTimeAsync(5_000);
+    await Promise.all([a, b, c]);
+    expect(times).toHaveLength(3);
+    expect(times[1]! - times[0]!).toBeGreaterThanOrEqual(1_100);
+    expect(times[2]! - times[1]!).toBeGreaterThanOrEqual(1_100);
+  });
+});
