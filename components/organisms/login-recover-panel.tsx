@@ -15,8 +15,9 @@ const NOTICE_TITLE: Record<LoginNotice["kind"], string> = {
   failed: "ログインを完了できませんでした。",
 };
 
+// ★2文に（2026-12-28 iPhone で4行あり、ボタンが画面の下へ押されていた）。
 const X_NOTICE_BODY =
-  "X のアプリに切り替わると、ログインが途中で止まることがあります。もう一度押すと、この画面の中で X の「アプリを承認」が出て進めます。続くときは、ほかの方法で入れます。";
+  "X のアプリに切り替わると止まることがあります。もう一度押すか、ほかの方法で入れます。";
 const OTHER_NOTICE_BODY = "もう一度押すか、ほかの方法で入れます。";
 
 const CONTINUE_LABEL: Record<LoginMethod, string> = {

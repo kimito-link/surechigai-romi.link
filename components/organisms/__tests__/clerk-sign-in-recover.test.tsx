@@ -68,7 +68,7 @@ vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ login }) }));
 const { ClerkSignIn } = await import("../clerk-sign-in");
 
 const X_BODY =
-  "X のアプリに切り替わると、ログインが途中で止まることがあります。もう一度押すと、この画面の中で X の「アプリを承認」が出て進めます。続くときは、ほかの方法で入れます。";
+  "X のアプリに切り替わると止まることがあります。もう一度押すか、ほかの方法で入れます。";
 
 function clickLogin(name: string) {
   return act(async () => {
