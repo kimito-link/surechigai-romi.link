@@ -28,6 +28,7 @@ import {
 import { LIVE_PRESENCE_MANUAL_CHECKIN } from "@/lib/live-presence-manual";
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { useFocusEffect } from "expo-router/react-navigation";
+import { watchCheckinInTrail } from "@/lib/checkin-deleted-guard";
 import { router, useLocalSearchParams } from "expo-router";
 import {
   useSharedValue,
@@ -360,6 +361,25 @@ export default function CheckinAuthenticatedScreen() {
     enabled: isAuthenticated,
   });
   const latestLocation = trailData?.locations?.[0];
+
+  // 完了画面の足あとが軌跡タブで消されたら、完了画面を閉じて記録の前に戻す（lib/checkin-deleted-guard.ts）
+  const checkinSeenInTrailRef = useRef(false);
+  useEffect(() => {
+    checkinSeenInTrailRef.current = false;
+  }, [checkinLocationId]);
+  useEffect(() => {
+    if (state !== "success" && state !== "zero") return;
+    const watch = watchCheckinInTrail(
+      checkinLocationId,
+      trailData?.locations?.map((loc) => loc.id),
+      checkinSeenInTrailRef.current,
+    );
+    checkinSeenInTrailRef.current = watch.seen;
+    if (!watch.deleted) return;
+    setState("idle");
+    setCheckinLocationId(null);
+    setCheckinLatLng(null);
+  }, [state, checkinLocationId, trailData]);
 
   const preciseAnchors = useMemo(
     () =>

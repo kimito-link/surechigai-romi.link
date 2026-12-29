@@ -129,7 +129,13 @@ export function MypageAuthenticatedScreen() {
 
   // 現在地シェア。凍結カードはマイページを開いた時点で先に作っておき（下書きでカードを
   // すぐ出すため）、押したら出来上がった /s/<id> を投稿に載せる。
-  const { take: takeShareCard, preview: sharePreview } = usePrefetchedShareCard(true);
+  // いちばん新しい足あとが変わったら（消した・増えた）カードを作り直す（軌跡タブで消したあとに古い場所を見せない）
+  const latestTrailQuery = trpc.zukan.myTrail.useQuery({ limit: 1 });
+  const latestTrailId = latestTrailQuery.data?.locations?.[0]?.id ?? null;
+  const { take: takeShareCard, preview: sharePreview } = usePrefetchedShareCard(
+    latestTrailQuery.isFetched,
+    latestTrailId,
+  );
   const [isSharingCard, setIsSharingCard] = useState(false);
   // 公開ページ（/u/<slug>）を開くときだけ、従来のスラッグを発行する。
   const shareSlugMutation = trpc.ogp.getOrCreateShareSlug.useMutation();
