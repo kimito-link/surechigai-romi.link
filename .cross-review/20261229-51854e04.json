@@ -1,0 +1,62 @@
+{
+  "reviewedSha": "51854e04b728a9bb4270e1ff57ca53c7fd54c75b",
+  "base": "9f17774915c9606d1214daa6ee50168bca89b64e",
+  "at": "2026-12-29T09:35:37+00:00",
+  "fixedBy": "claude",
+  "what": "1.0.7 試用版の録画の3件（完了表示の待ち・iOS の『app』表示・さがすの古い場所）と Web の React #418（幅・UA・ログイン画面・SPA フォールバック）",
+  "why": "りんくさん『すべての不具合を確認して直してから』。1.0.7 の審査提出前に直す",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".decision-receipts.json",
+    "__tests__/checkin-done-not-blocked.test.ts",
+    "__tests__/hydration-guard-script.test.ts",
+    "__tests__/hydration-safe-window-dimensions.test.ts",
+    "app.config.ts",
+    "app/(tabs)/_layout.tsx",
+    "app/+html.tsx",
+    "components/atoms/brand-loading-screen.tsx",
+    "components/auth/auth-page-shell.tsx",
+    "components/checkin/checkin-authenticated-screen.tsx",
+    "components/lost/lost-search-screen.tsx",
+    "components/map/river-camera-sheet.tsx",
+    "components/molecules/header-checkin-button.tsx",
+    "components/molecules/kimito-sibling-apps-section.tsx",
+    "components/nearby/nearby-presence-screen.tsx",
+    "components/organisms/app-header.tsx",
+    "components/organisms/japan-block-map.tsx",
+    "components/organisms/japan-radar-map.tsx",
+    "components/organisms/precision-tile-map.tsx",
+    "components/organisms/radar-hud.tsx",
+    "components/organisms/screen-container.tsx",
+    "components/organisms/tab-header-spacer.tsx",
+    "components/organisms/web-side-nav.tsx",
+    "components/post/guest-home-shell-header.tsx",
+    "components/post/post-authenticated-screen.tsx",
+    "components/post/post-guest-screen.tsx",
+    "components/zukan/zukan-authenticated-screen.tsx",
+    "hooks/use-pwa-install.ts",
+    "hooks/use-responsive.ts",
+    "hooks/use-user-agent.ts",
+    "hooks/use-window-dimensions.ts",
+    "lib/web/hydration-guard-script.ts",
+    "tests/e2e/helpers/audit-routes.ts"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
