@@ -7,8 +7,9 @@
 
 import { useState } from "react";
 import { View, Text, Pressable, StyleSheet, ActivityIndicator, Modal } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MaterialIcons from "@/lib/icons/material-icons";
-import { color, contentMaxWidth, borderRadius, spacing } from "@/theme/tokens";
+import { color, contentMaxWidth, borderRadius, spacing, touchTarget } from "@/theme/tokens";
 import {
   formatPlace,
   formatDateTime,
@@ -74,6 +75,7 @@ export function FootprintSheet({
   const { stream } = useLiveStream(point?.prefecture, point?.municipality);
   const liveUrl = stream?.url ?? youtubeUrl;
   const liveLabel = formatLiveStreamLabel(stream);
+  const insets = useSafeAreaInsets();
 
   /* 国交省の一覧ページは映像まで数ステップかかる。直行できるなら上位互換なので隠す。
      直行が取れない県では唯一の手段なので必ず残す（2026-08-21 ユーザー判断）。 */
@@ -93,7 +95,7 @@ export function FootprintSheet({
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.overlay} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+        <Pressable style={[styles.sheet, { paddingBottom: spacing.xl + insets.bottom }]} onPress={(e) => e.stopPropagation()}>
           <View style={styles.handle} />
 
           <Text style={styles.place} numberOfLines={3}>
@@ -263,7 +265,7 @@ export function FootprintSheet({
             </View>
           ) : null}
 
-          <Pressable onPress={onClose} style={styles.closeButton} accessibilityLabel="閉じる">
+          <Pressable onPress={onClose} style={styles.closeButton} accessibilityRole="button" accessibilityLabel="閉じる">
             <Text style={styles.closeButtonText}>閉じる</Text>
           </Pressable>
         </Pressable>
@@ -446,12 +448,14 @@ const styles = StyleSheet.create({
   },
   closeButton: {
     alignItems: "center",
+    justifyContent: "center",
+    minHeight: touchTarget.minSize,
     paddingVertical: spacing.sm,
     marginTop: spacing.xs,
   },
   closeButtonText: {
-    color: color.textMuted,
-    fontSize: 14,
+    color: color.textPrimary,
+    fontSize: 16,
     fontWeight: "700",
   },
 });

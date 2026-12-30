@@ -12,8 +12,9 @@
 import { useWindowDimensions } from "@/hooks/use-window-dimensions";
 import { useState } from "react";
 import { View, Text, Pressable, StyleSheet, Modal, Image } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MaterialIcons from "@/lib/icons/material-icons";
-import { color, contentMaxWidth, borderRadius, spacing } from "@/theme/tokens";
+import { color, contentMaxWidth, borderRadius, spacing, touchTarget } from "@/theme/tokens";
 import { useLiveStream, formatLiveStreamLabel } from "@/hooks/use-live-stream";
 import { youtubeLiveSearchUrl } from "@/lib/live-camera/live-camera-links";
 import { openExternalUrl } from "@/lib/navigation/external-links";
@@ -38,6 +39,7 @@ export function RiverCameraSheet({ camera, onClose }: Props) {
   // 画像は 4:3 で幅いっぱいにすると、横長の画面ではシートが画面の上にはみ出して名前が見えなくなる（2026-12-03 実画面）。
   // 高さを画面の約4割までにし、幅もそれに合わせて縮める。
   const { height: windowHeight } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const imageMaxHeight = Math.round(windowHeight * 0.38);
 
   if (!camera) return null;
@@ -61,7 +63,7 @@ export function RiverCameraSheet({ camera, onClose }: Props) {
   return (
     <Modal visible transparent animationType="slide" onRequestClose={close}>
       <Pressable style={styles.overlay} onPress={close}>
-        <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()} testID="river-camera-sheet">
+        <Pressable style={[styles.sheet, { paddingBottom: spacing.xl + insets.bottom }]} onPress={(e) => e.stopPropagation()} testID="river-camera-sheet">
           <View style={styles.handle} />
 
           <Text style={styles.title} numberOfLines={2}>
@@ -128,7 +130,7 @@ export function RiverCameraSheet({ camera, onClose }: Props) {
           </View>
           {openFailed ? <Text style={styles.note}>開けませんでした。もう一度お試しください。</Text> : null}
 
-          <Pressable onPress={close} style={styles.closeButton} accessibilityLabel="閉じる">
+          <Pressable onPress={close} style={styles.closeButton} accessibilityRole="button" accessibilityLabel="閉じる">
             <Text style={styles.closeButtonText}>閉じる</Text>
           </Pressable>
         </Pressable>
@@ -233,12 +235,14 @@ const styles = StyleSheet.create({
   },
   closeButton: {
     alignItems: "center",
+    justifyContent: "center",
+    minHeight: touchTarget.minSize,
     paddingVertical: spacing.sm,
     marginTop: spacing.xs,
   },
   closeButtonText: {
-    color: color.textMuted,
-    fontSize: 14,
+    color: color.textPrimary,
+    fontSize: 16,
     fontWeight: "700",
   },
 });

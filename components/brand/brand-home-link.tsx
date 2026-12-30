@@ -5,7 +5,6 @@
 import type { ReactNode } from "react";
 import { Pressable, View, Text, StyleSheet, Platform } from "react-native";
 import { Image } from "expo-image";
-import Constants from "expo-constants";
 import * as Haptics from "expo-haptics";
 import {
   KIMITO_LINK_MARK,
@@ -17,8 +16,8 @@ import {
 import { navigate } from "@/lib/navigation";
 import { triggerHomeScroll } from "@/lib/home-scroll";
 import { palette } from "@/theme/tokens";
+import { appMarketingVersion } from "@/lib/app-marketing-version";
 
-const DISPLAY_VERSION = Constants.expoConfig?.version ?? "1.0.0";
 const MARK_HEIGHT = 34;
 
 export type BrandHomeLinkProps = {
@@ -57,6 +56,8 @@ export function BrandHomeLink({
   // ★2026-11-13 左上は kimito.link 本体・Voice と同じ「Kimito Link」ロゴ＋「すれ違ひ通信」。
   //   以前は丸いアプリアイコン＋「君斗りんくのすれ違ひ通信」で、姉妹サービスに見えなかった。
   const shownTitle = title === PRODUCT_NAME ? PRODUCT_SUBTITLE : title;
+  const displayVersion = appMarketingVersion();
+  const titleLines = shownTitle === PRODUCT_SUBTITLE ? 1 : 2;
 
   return (
     <Pressable
@@ -87,17 +88,17 @@ export function BrandHomeLink({
       <View style={styles.titleRow}>
         <Text
           style={[styles.title, { fontSize: titleSize }]}
-          numberOfLines={1}
-          accessibilityLabel={PRODUCT_NAME}
+          numberOfLines={titleLines}
+          accessibilityLabel={shownTitle}
         >
           {shownTitle}
         </Text>
         {!compact ? (
           <Text
             style={[styles.version, { fontSize: versionSize }]}
-            accessibilityLabel={`バージョン ${DISPLAY_VERSION}`}
+            accessibilityLabel={`バージョン ${displayVersion}`}
           >
-            v{DISPLAY_VERSION}
+            v{displayVersion}
           </Text>
         ) : null}
       </View>

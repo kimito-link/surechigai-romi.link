@@ -14,12 +14,12 @@ import { UserAccountChip } from "@/components/molecules/user-account-chip";
 import { LogoutConfirmModal } from "@/components/molecules/logout-confirm-modal";
 import { useTextScale } from "@/lib/text-scale";
 import * as Haptics from "expo-haptics";
-import Constants from "expo-constants";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { appMarketingVersion } from "@/lib/app-marketing-version";
 import { isNativeAppShell } from "@/lib/native-app-shell";
 import { yearReviewSeasonYear } from "@/modules/encounter/core/year-review-season";
 
-const APP_VERSION = Constants.expoConfig?.version ?? "1.0.0";
+const APP_VERSION = appMarketingVersion();
 
 interface GlobalMenuProps {
   isVisible: boolean;

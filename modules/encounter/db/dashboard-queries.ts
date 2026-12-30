@@ -15,6 +15,7 @@ import {
   getParticipationSummaries,
   listMyUpcomingParticipations,
 } from "../../event/db/participation-queries.js";
+import { isRecordedOnJstToday } from "../../../lib/jst-day.js";
 
 type DB = PostgresJsDatabase<typeof schema>;
 
@@ -107,8 +108,6 @@ export async function getVisitedAreaStats(
 
 export async function getMySignalSummary(db: DB, selfUserId: number): Promise<MySignalSummary> {
   const now = new Date();
-  const dayStart = new Date(now);
-  dayStart.setHours(0, 0, 0, 0);
 
   const [
     trailCount,
@@ -140,8 +139,7 @@ export async function getMySignalSummary(db: DB, selfUserId: number): Promise<My
 
   const latest = latestTrail[0];
   const latestRecordedAt = latest?.recordedAt ?? null;
-  const checkedInToday =
-    latestRecordedAt != null && new Date(latestRecordedAt).getTime() >= dayStart.getTime();
+  const checkedInToday = isRecordedOnJstToday(latestRecordedAt, now);
 
   const eventIds = myEvents.map((e) => e.id);
   const participationSummaries = await getParticipationSummaries(db, eventIds);

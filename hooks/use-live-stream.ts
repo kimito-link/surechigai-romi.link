@@ -13,7 +13,7 @@
 // ★ストア版（ネイティブ）では相対パス "/api/..." が届かないので getApiBaseUrl() を前に付ける
 import { getApiBaseUrl } from "@/lib/api/config";
 import { useEffect, useState } from "react";
-import type { PickedLiveStream } from "@/lib/live-camera/live-stream-pick";
+import { matchesPlace, type PickedLiveStream } from "@/lib/live-camera/live-stream-pick";
 
 /** 同じ場所を続けて開いたときに再取得しないための簡易キャッシュ */
 const cache = new Map<string, PickedLiveStream | null>();
@@ -34,9 +34,21 @@ export function useLiveStream(
     const key = `${prefecture ?? ""}/${municipality ?? ""}`;
     const cached = cache.get(key);
     if (cached !== undefined) {
-      setStream(cached);
-      return;
+      const place = (municipality ?? prefecture ?? "").trim();
+      if (!cached) {
+        setStream(null);
+        return;
+      }
+      if (place && matchesPlace(cached, place, prefecture)) {
+        setStream(cached);
+        return;
+      }
+      // 場所に合わない古い控えは捨てて、取り直す
+      cache.delete(key);
     }
+
+    // 場所が変わった直後に、前の場所の配信を残さない
+    setStream(null);
 
     // 画面から離れた後に setState しないためのフラグ
     let alive = true;
@@ -53,7 +65,9 @@ export function useLiveStream(
           | { ok: true; stream: PickedLiveStream }
           | { ok: false };
 
-        const next = data.ok ? data.stream : null;
+        const place = (municipality ?? prefecture ?? "").trim();
+        const next =
+          data.ok && place && matchesPlace(data.stream, place, prefecture) ? data.stream : null;
         cache.set(key, next);
         if (alive) setStream(next);
       } catch {

@@ -1,10 +1,10 @@
-import { useWindowDimensions } from "@/hooks/use-window-dimensions";
-import React from 'react';
+import React, { useState } from 'react';
 import { View, StyleSheet } from "react-native";
 import Svg, { G, Path, Polygon, Line } from 'react-native-svg';
 import Animated, { useSharedValue, useAnimatedStyle, withRepeat, withTiming, Easing, cancelAnimation, useReducedMotion } from 'react-native-reanimated';
 import { color } from '@/theme/tokens';
 import { ABSOLUTE_FILL } from "@/lib/absolute-fill";
+import { fitJapanRadarMapSize } from "@/lib/japan-radar-fit";
 
 export function JapanRadarMap({
   children,
@@ -18,10 +18,11 @@ export function JapanRadarMap({
    */
   active?: boolean;
 }) {
-  const { width, height } = useWindowDimensions();
-  const minDim = Math.min(width, height);
-  // Base map size is proportional to the screen's minor dimension so it's always large and visible
-  const mapSize = minDim * 2.2;
+  const [box, setBox] = useState({ width: 0, height: 0 });
+  // 枠の短辺に合わせ、日本全体が切れずに収まる大きさにする。測る前は画面幅を使わない
+  const mapSize = fitJapanRadarMapSize(box.width, box.height);
+  const mapLeft = Math.max(0, (box.width - mapSize) / 2);
+  const mapTop = Math.max(0, (box.height - mapSize) / 2);
   // Radar sweep animation
   const rotation = useSharedValue(0);
   const mapOpacity = useSharedValue(0);
@@ -64,10 +65,20 @@ export function JapanRadarMap({
   }));
 
   return (
-    <View style={styles.container}>
+    <View
+      style={styles.container}
+      onLayout={(e) => {
+        const next = e.nativeEvent.layout;
+        setBox((prev) =>
+          prev.width === next.width && prev.height === next.height
+            ? prev
+            : { width: next.width, height: next.height },
+        );
+      }}
+    >
       {/* Map SVG */}
         <Animated.View style={[styles.mapWrapper, { opacity: 0 }, animatedMapStyle]}>
-          <Svg viewBox="0 0 1000 1000" style={[styles.map, { width: mapSize, height: mapSize }]}>
+          <Svg viewBox="0 0 1000 1000" style={[styles.map, { width: mapSize, height: mapSize, left: mapLeft, top: mapTop }]}>
         
 
   
@@ -301,7 +312,7 @@ export function JapanRadarMap({
       </View>
 
       {/* Markers / Children */}
-      <View style={styles.childrenLayer}>
+      <View style={[styles.childrenLayer, { left: mapLeft, top: mapTop, width: mapSize, height: mapSize }]}>
         {children}
       </View>
     </View>
@@ -341,7 +352,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 2,
   },
   childrenLayer: {
-    ...ABSOLUTE_FILL,
+    position: 'absolute',
     pointerEvents: 'box-none',
   }
 });

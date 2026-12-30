@@ -6,6 +6,7 @@ import { useResponsive } from "@/hooks/use-responsive";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { Image } from "expo-image";
 import { goBackOrHome } from "@/components/molecules/native-subpage-bar";
+import { appMarketingVersion } from "@/lib/app-marketing-version";
 
 export default function SpecialThanksScreen() {
   const { isDesktop } = useResponsive();
@@ -16,7 +17,7 @@ export default function SpecialThanksScreen() {
 
         {/* ===== 和テイストのクレジットバナー ===== */}
         <View testID="special-thanks-credit-brand" style={styles.creditBanner}>
-          <Text style={styles.creditTitle}>君斗りんくの{"\n"}すれ違ひ通信 v1.0.0</Text>
+          <Text style={styles.creditTitle}>君斗りんくの{"\n"}すれ違ひ通信 v{appMarketingVersion()}</Text>
           <Text style={styles.creditReading}>SURECHIGAI TSUSHIN</Text>
 
           {/* 3キャラ */}
