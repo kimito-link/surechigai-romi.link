@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
     backgroundColor: color.accentPrimary,
     borderRadius: 6,
     paddingHorizontal: 16,
-    minHeight: 40,
+    minHeight: 44,
     justifyContent: "center",
   },
   submitText: {

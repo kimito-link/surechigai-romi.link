@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
     borderColor: color.accentIndigo,
   },
   text: {
-    fontSize: 11,
+    fontSize: 12,
     color: color.accentIndigo,
     fontWeight: "600",
   },

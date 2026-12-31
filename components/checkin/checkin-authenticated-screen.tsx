@@ -1033,7 +1033,7 @@ export default function CheckinAuthenticatedScreen() {
 
   const pausedBanner = isPausing ? (
     <View style={styles.pausedBanner}>
-      <MaterialIcons name="pause-circle-filled" size={18} color={color.warning} />
+      <MaterialIcons name="pause-circle-filled" size={18} color={color.warningText} />
       <Text style={styles.pausedText}>位置情報は一時停止中です</Text>
     </View>
   ) : null;
@@ -1047,7 +1047,7 @@ export default function CheckinAuthenticatedScreen() {
         <MaterialIcons
           name={isPausing ? "pause-circle-filled" : "tune"}
           size={18}
-          color={isPausing ? color.warning : color.textMuted}
+          color={isPausing ? color.warningText : color.textMuted}
         />
         <Text style={styles.settingsToggleText}>設定・くわしく</Text>
         <MaterialIcons
@@ -1293,15 +1293,15 @@ const styles = StyleSheet.create({
     fontVariant: ["tabular-nums"],
   },
   accuracyHint: {
-    color: color.warning,
-    fontSize: 11,
+    color: color.warningText,
+    fontSize: 12,
     lineHeight: 16,
     textAlign: "center",
     marginTop: 4,
   },
   privacyNote: {
     color: color.textMuted,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 17,
     textAlign: "center",
   },
@@ -1380,7 +1380,7 @@ const styles = StyleSheet.create({
     borderColor: color.warning + "44",
   },
   pausedText: {
-    color: color.warning,
+    color: color.warningText,
     fontSize: 13,
     fontWeight: "600",
   },
@@ -1509,7 +1509,7 @@ const styles = StyleSheet.create({
   },
   pauseHint: {
     color: color.textMuted,
-    fontSize: 11,
+    fontSize: 12,
   },
   // Info section
   infoSection: {

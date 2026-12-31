@@ -485,7 +485,7 @@ const styles = StyleSheet.create({
 
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
-    minHeight: 40,
+    minHeight: 44,
     paddingHorizontal: 16,
     borderRadius: 20,
     borderWidth: 1,
@@ -552,7 +552,7 @@ const styles = StyleSheet.create({
   rowDistance: { fontWeight: "800", color: palette.kimitoOrangeText },
   rowActions: { alignItems: "flex-end", gap: 6 },
   iconRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  iconButton: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
+  iconButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
 
   selfNote: { gap: 4, paddingTop: 8 },
   selfNoteText: { fontSize: 13, lineHeight: 19, color: color.textSecondary },

@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
   },
   chipText: {
     color: color.textWhite,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
 });

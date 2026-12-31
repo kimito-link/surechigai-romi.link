@@ -116,12 +116,12 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   tierText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   envelopeDate: {
     color: color.textMuted,
-    fontSize: 11,
+    fontSize: 12,
   },
   envelopeArea: {
     color: color.textPrimary,
@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   },
   envelopeTapHint: {
     color: color.accentIndigo,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "500",
   },
   newBadge: {
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
   },
   newBadgeText: {
     color: color.textWhite,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "800",
   },
 });

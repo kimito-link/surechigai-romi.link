@@ -488,8 +488,8 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
   accountIdCompact: {
-    fontSize: 11,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
   avatar: {
     width: 36,
@@ -510,9 +510,9 @@ const styles = StyleSheet.create({
   },
   accountStatus: {
     color: palette.kimitoBlue,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
-    lineHeight: 13,
+    lineHeight: 16,
   },
   accountName: {
     color: color.textPrimary,
@@ -526,9 +526,9 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   accountId: {
-    color: palette.kimitoNavInactive,
-    fontSize: 11,
-    lineHeight: 14,
+    color: color.textMuted,
+    fontSize: 12,
+    lineHeight: 16,
     flexShrink: 1,
   },
   loginButton: {

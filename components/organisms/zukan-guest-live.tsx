@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
   },
   legendText: {
     color: palette.kimitoInkMuted,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   chip: {

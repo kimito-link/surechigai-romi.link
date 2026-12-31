@@ -4,7 +4,7 @@ import { formatRelativeJa } from "@/lib/date-utils";
 import type { PrefectureCreatorListRow } from "@/modules/encounter/core/prefecture-creator-types";
 import { PersonIdentity } from "@/components/molecules/person-identity";
 import { CategoryChips } from "@/components/molecules/category-chips";
-import { palette } from "@/theme/tokens";
+import { color, palette } from "@/theme/tokens";
 
 export type PrefectureCreator = PrefectureCreatorListRow;
 
@@ -104,8 +104,8 @@ const styles = StyleSheet.create({
   },
   stayedMeta: {
     flex: 1,
-    fontSize: 11,
-    color: "#8A7960",
+    fontSize: 12,
+    color: color.textMuted,
     lineHeight: 16,
   },
   categoryRow: {
@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    minHeight: 32,
+    minHeight: 44,
     paddingTop: 6,
     borderTopWidth: 1,
     borderTopColor: "#0000000F",
@@ -147,11 +147,11 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: "#DC2626",
+    backgroundColor: palette.red600,
   },
   liveText: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "800",
-    color: "#DC2626",
+    color: color.textPrimary,
   },
 });

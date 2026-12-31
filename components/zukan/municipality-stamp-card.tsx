@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
   },
   firstVisit: {
     color: color.textMuted,
-    fontSize: 11,
+    fontSize: 12,
     fontVariant: ["tabular-nums"],
   },
   visitCount: {

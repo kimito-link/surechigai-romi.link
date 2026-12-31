@@ -84,7 +84,7 @@ export function DataExportRow() {
         <Text style={[styles.menuItemText, { color: color.textPrimary }]}>
           {busy ? "書き出し中…" : "足あとを書き出す（JSON・無料）"}
         </Text>
-        <Text style={{ color: color.textMuted, fontSize: 11, marginTop: 2 }}>
+        <Text style={{ color: color.textMuted, fontSize: 12, marginTop: 2 }}>
           全期間の正確な場所が入ります。共有するときは気をつけてください
         </Text>
       </View>

@@ -125,7 +125,7 @@ export const styles = StyleSheet.create({
   },
   visibilitySub: {
     color: color.textMuted,
-    fontSize: 11,
+    fontSize: 12,
     marginTop: 3,
     lineHeight: 16,
   },
@@ -209,7 +209,7 @@ export const styles = StyleSheet.create({
   },
   hitokotoNote: {
     color: color.textMuted,
-    fontSize: 11,
+    fontSize: 12,
   },
   // Block list
   blockListContent: {
@@ -294,7 +294,7 @@ export const styles = StyleSheet.create({
   },
   version: {
     color: color.textMuted,
-    fontSize: 11,
+    fontSize: 12,
     textAlign: "center",
   },
   // Modal
@@ -349,7 +349,7 @@ export const styles = StyleSheet.create({
     gap: 8,
   },
   presetChip: {
-    minHeight: 40,
+    minHeight: 44,
     justifyContent: "center",
     paddingHorizontal: 14,
     borderRadius: 999,

@@ -49,7 +49,7 @@ const colorStyles = {
   muted: color.textMuted,
   primary: color.hostAccentLegacy,
   success: color.success,
-  warning: color.warning,
+  warning: color.warningText,
   error: color.danger,
 };
 

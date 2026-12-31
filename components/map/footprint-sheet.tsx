@@ -348,7 +348,7 @@ const styles = StyleSheet.create({
     color: color.textMuted,
   },
   noteDate: {
-    fontSize: 11,
+    fontSize: 12,
     color: color.textMuted,
   },
   actionRow: {

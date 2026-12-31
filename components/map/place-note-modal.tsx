@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
     textAlignVertical: "top",
   },
   counter: {
-    fontSize: 11,
+    fontSize: 12,
     color: color.textMuted,
     textAlign: "right",
     marginTop: 4,

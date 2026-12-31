@@ -404,7 +404,7 @@ export function ZukanAuthenticatedScreen() {
                     <View key={i} style={styles.municipalityRow}>
                       <Text style={styles.municipalityPrefecture}>{e.prefecture}</Text>
                       <View style={[styles.encounterBadge, { backgroundColor: color.accentAlt + "33" }]}>
-                        <Text style={[styles.encounterBadgeText, { color: color.accentAlt }]}>
+                        <Text style={[styles.encounterBadgeText, { color: palette.kimitoBlue }]}>
                           {e.encounterCount} 件
                         </Text>
                       </View>
@@ -479,7 +479,7 @@ const styles = StyleSheet.create({
   },
   summaryLabel: {
     color: color.textMuted,
-    fontSize: 10,
+    fontSize: 12,
     textAlign: "center",
   },
   legendRow: {
@@ -502,7 +502,7 @@ const styles = StyleSheet.create({
   },
   legendText: {
     color: color.textMuted,
-    fontSize: 11,
+    fontSize: 12,
   },
   sectionTitle: {
     color: color.textSecondary,
@@ -527,7 +527,7 @@ const styles = StyleSheet.create({
   },
   trailMapCaption: {
     color: color.textMuted,
-    fontSize: 11,
+    fontSize: 12,
     marginTop: 8,
     textAlign: "center",
   },
