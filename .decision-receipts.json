@@ -1849,6 +1849,60 @@
       "scopePaths": [
         "__tests__/design-tokens-contract.test.ts"
       ]
+    },
+    {
+      "at": "2026-12-30T10:15:38.574Z",
+      "responsibility": "JSTの今日の始まりと、記録がその日に入るかの判定。忘れ物さがしの jstStartOfDay と同じ境目だが、ダッシュボード集計が忘れ物モジュールに依存しないよう分けた",
+      "decision": "KEEP_SEPARATE",
+      "canonicalSource": null,
+      "scopePaths": [
+        "lib/jst-day.ts"
+      ]
+    },
+    {
+      "at": "2026-12-30T10:15:38.621Z",
+      "responsibility": "画面に出すアプリの版。正本は app.config.json の stores.marketingVersion と Expo の version",
+      "decision": "REUSE",
+      "canonicalSource": "app.config.json",
+      "scopePaths": [
+        "lib/app-marketing-version.ts"
+      ]
+    },
+    {
+      "at": "2026-12-30T10:15:38.656Z",
+      "responsibility": "ポスト画面の日本地図を枠の短辺に収める大きさ",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "lib/japan-radar-fit.ts"
+      ]
+    },
+    {
+      "at": "2026-12-30T10:15:38.686Z",
+      "responsibility": "JSTの今日判定の回帰テスト",
+      "decision": "REUSE",
+      "canonicalSource": "lib/jst-day.ts",
+      "scopePaths": [
+        "__tests__/jst-day.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-30T10:15:38.718Z",
+      "responsibility": "日本地図を枠に収める大きさの回帰テスト",
+      "decision": "REUSE",
+      "canonicalSource": "lib/japan-radar-fit.ts",
+      "scopePaths": [
+        "__tests__/japan-radar-fit.test.ts"
+      ]
+    },
+    {
+      "at": "2026-12-30T10:15:38.750Z",
+      "responsibility": "1.0.7 Android表示の食い違いと切れの回帰テスト",
+      "decision": "LOCAL",
+      "canonicalSource": null,
+      "scopePaths": [
+        "__tests__/android-display-fixes-2026-12-30.test.ts"
+      ]
     }
   ]
 }

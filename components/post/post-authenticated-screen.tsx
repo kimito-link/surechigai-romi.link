@@ -16,7 +16,7 @@ import { useWindowDimensions } from "@/hooks/use-window-dimensions";
 import { View, Text, Pressable, Platform } from "react-native";
 import { scheduleAfterIdle } from "@/lib/schedule-after-idle";
 import MaterialIcons from "@/lib/icons/material-icons";
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback } from "react";
 import * as Haptics from "expo-haptics";
 import { useToast } from "@/components/atoms/toast";
 import { useScreenContextBar } from "@/hooks/use-screen-context-bar";
@@ -215,11 +215,8 @@ export function PostAuthenticatedScreen() {
   // 未開封 / 開封済みに分類
   const unopened = (encounters ?? []).filter((e) => !e.openedByMe);
 
-  const checkedInRecently = useMemo(() => {
-    const latest = trailPeek?.locations[0]?.recordedAt;
-    if (!latest) return false;
-    return Date.now() - new Date(latest).getTime() < 24 * 60 * 60 * 1000;
-  }, [trailPeek?.locations]);
+  // ポスト上部・マイページと同じく、dashboard.mySignal の JST の今日で揃える
+  const checkedInToday = mySignal?.checkedInToday === true;
 
   // モバイル実機の OOM 対策: 地図に撒くマーカー数と、同時に動く無限アニメの
   // 本数を上限で絞る。あふれた分は「他N件」の集約チップで示し、全件は下部の
@@ -256,14 +253,14 @@ export function PostAuthenticatedScreen() {
   const showFirstCheckinShare = isAuthenticated && shouldShowFirstCheckinShare(trailPeek);
   const firstCheckinCard = showFirstCheckinShare ? <FirstCheckinShareCard /> : null;
 
-  const emptyState = isAuthenticated && !showFirstCheckinShare && !isLoadingEncounters && unopened.length === 0 ? (
+  const emptyState = isAuthenticated && mySignal && !showFirstCheckinShare && !isLoadingEncounters && unopened.length === 0 ? (
     <View style={styles.emptyCard} testID="inbox-empty-card">
       <View style={styles.emptyCardTitleRow}>
         <MaterialIcons name="mail-outline" size={22} color={color.textPrimary} />
         <Text style={styles.emptyCardTitle}>まだ封筒は届いていません</Text>
       </View>
       <Text style={styles.emptyCardText}>
-        {checkedInRecently
+        {checkedInToday
           ? "今日は記録済みです。また移動したらチェックインを"
           : "まず現在地を記録すると、足あとが残り、すれ違いの判定が始まります"}
       </Text>

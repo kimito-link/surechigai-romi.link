@@ -231,7 +231,7 @@ export function EventCard({
             testID={`event-page-${event.id}`}
           >
             <MaterialIcons name="open-in-new" size={16} color={color.accentPrimary} />
-            <Text style={[styles.reportText, { color: color.accentPrimary }]}>当日ページ・共有</Text>
+            <Text style={[styles.reportText, { color: color.accentPrimary }]} numberOfLines={1}>当日ページ・共有</Text>
           </Pressable>
         ) : null}
         <Pressable
@@ -242,7 +242,7 @@ export function EventCard({
           testID={`event-report-${event.id}`}
         >
           <MaterialIcons name="flag" size={16} color={color.textMuted} />
-          <Text style={styles.reportText}>通報</Text>
+          <Text style={styles.reportText} numberOfLines={1}>通報</Text>
         </Pressable>
       </View>
     </View>
@@ -296,7 +296,7 @@ function JoinButton({
         testID={`event-join-${eventId}`}
       >
         <MaterialIcons name="my-location" size={18} color={color.textOnAccent} />
-        <Text style={styles.joinText}>
+        <Text style={styles.joinText} numberOfLines={isAuthenticated && !join.isPending ? 1 : 2}>
           {join.isPending ? "記録の準備中…" : isAuthenticated ? "いまここにいる" : "ログインして「いまここにいる」"}
         </Text>
       </Pressable>
@@ -354,8 +354,8 @@ const styles = StyleSheet.create({
     color: color.textMuted,
     fontFamily: Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" }),
   },
-  actions: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12, marginTop: 4 },
-  joinWrap: { flexShrink: 1, gap: 6 },
+  actions: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, marginTop: 4, flexWrap: "wrap" },
+  joinWrap: { flexShrink: 0, gap: 6 },
   upcomingNote: {
     flexDirection: "row",
     alignItems: "center",
@@ -374,8 +374,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+    flexShrink: 0,
   },
-  joinText: { fontSize: 15, fontWeight: "700", color: color.textOnAccent, flexShrink: 1 },
+  joinText: { fontSize: 15, fontWeight: "700", color: color.textOnAccent, flexShrink: 0 },
   errorText: { fontSize: 13, color: color.dangerDark },
   reportBtn: {
     minHeight: 44,

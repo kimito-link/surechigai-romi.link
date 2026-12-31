@@ -43,7 +43,7 @@ describe("placeCore（照合に使う地名の核）", () => {
     expect(placeCore("長野県")).toBe("長野");
     expect(placeCore("渋谷区")).toBe("渋谷");
     expect(placeCore("京都府")).toBe("京都");
-    expect(placeCore("北海道")).toBe("北海");
+    expect(placeCore("北海道")).toBe("北海道");
   });
 
   it("削ると短くなりすぎる場合は削らない（誤一致を防ぐ）", () => {
@@ -85,6 +85,26 @@ describe("matchesPlace（その場所の配信か）", () => {
 
   it("地名が空なら不採用", () => {
     expect(matchesPlace(candidate({ title: "何かのライブ" }), "")).toBe(false);
+  });
+
+  it("同じ核でも別の都道府県を名乗る配信は不採用", () => {
+    expect(
+      matchesPlace(
+        candidate({ title: "ライブ配信中: 北海道あおば市みどり町ライブカメラ" }),
+        "みどり区",
+        "東京都",
+      ),
+    ).toBe(false);
+  });
+
+  it("見ている県の地名なら採用", () => {
+    expect(
+      matchesPlace(
+        candidate({ title: "東京都みどり区ライブカメラ" }),
+        "みどり区",
+        "東京都",
+      ),
+    ).toBe(true);
   });
 });
 

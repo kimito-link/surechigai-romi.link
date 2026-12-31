@@ -1,0 +1,150 @@
+{
+  "reviewedSha": "80e9e4a62e431b37ab904897c89af3a7e0667bf2",
+  "base": "68a3a48cd5328e0f8fd69ec848c997295afabef2",
+  "at": "2026-12-30T10:36:00+00:00",
+  "fixedBy": "grok",
+  "what": "1.0.7 の Android 表示で見つかった今日判定の食い違い、遠方のライブ配信、版番号、地図とヘッダーとボタンの切れ",
+  "why": "1.0.8 に入れる前に、同じ画面の矛盾と切れを直す",
+  "focus": "ログイン、支払い、アプリの画面に Web 版用の作りが残っていないか、JST の今日、ライブ配信の場所合わせ、版番号、地図とヘッダーの切れ",
+  "files": [
+    ".decision-receipts.json",
+    "__tests__/android-display-fixes-2026-12-30.test.ts",
+    "__tests__/contrast-tokens.test.ts",
+    "__tests__/design-tokens-contract.test.ts",
+    "__tests__/japan-radar-fit.test.ts",
+    "__tests__/jst-day.test.ts",
+    "__tests__/live-stream-pick.test.ts",
+    "api/live-stream.ts",
+    "app/special-thanks.tsx",
+    "components/atoms/badge.tsx",
+    "components/atoms/text.tsx",
+    "components/brand/brand-home-link.tsx",
+    "components/checkin/checkin-authenticated-screen.tsx",
+    "components/checkin/checkin-food-share.tsx",
+    "components/checkin/checkin-nearby-ride.tsx",
+    "components/checkin/checkin-preview-card.tsx",
+    "components/checkin/checkin-road-share.tsx",
+    "components/checkin/checkin-screen-view.tsx",
+    "components/checkin/nearby-more-search.tsx",
+    "components/events/events-screen.tsx",
+    "components/map/footprint-sheet.tsx",
+    "components/map/place-note-modal.tsx",
+    "components/map/river-camera-pins.tsx",
+    "components/map/river-camera-sheet.tsx",
+    "components/map/road-report-card.tsx",
+    "components/map/road-report-pins.tsx",
+    "components/molecules/category-chips.tsx",
+    "components/molecules/followers-chip.tsx",
+    "components/molecules/prefecture-creator-card.tsx",
+    "components/molecules/trail-history-list.tsx",
+    "components/mypage/data-export-row.tsx",
+    "components/mypage/delete-account-control.tsx",
+    "components/mypage/mypage-screen-styles.ts",
+    "components/mypage/mypage-screen-view.tsx",
+    "components/mypage/presence-status-card.tsx",
+    "components/mypage/trail-export-row.tsx",
+    "components/nearby/nearby-presence-map.tsx",
+    "components/nearby/nearby-presence-screen.tsx",
+    "components/organisms/app-header.tsx",
+    "components/organisms/global-menu.tsx",
+    "components/organisms/japan-radar-map.tsx",
+    "components/organisms/live-presence-badge.tsx",
+    "components/organisms/offline-banner.tsx",
+    "components/organisms/precision-tile-map.tsx",
+    "components/organisms/radar-hud.tsx",
+    "components/organisms/zukan-guest-live.tsx",
+    "components/post/envelope-card.tsx",
+    "components/post/envelope-rail.tsx",
+    "components/post/oshi-search-entry.tsx",
+    "components/post/post-authenticated-screen.tsx",
+    "components/post/post-screen-styles.ts",
+    "components/post/post-tab-icon-authenticated.tsx",
+    "components/zukan/creator-search-panel.tsx",
+    "components/zukan/municipality-stamp-card.tsx",
+    "components/zukan/zukan-authenticated-screen.tsx",
+    "hooks/use-live-stream.ts",
+    "lib/app-marketing-version.ts",
+    "lib/japan-radar-fit.ts",
+    "lib/jst-day.ts",
+    "lib/live-camera/live-stream-pick.ts",
+    "modules/encounter/db/dashboard-queries.ts",
+    "theme/tokens/layout.ts",
+    "theme/tokens/semantic.ts",
+    "theme/tokens/typography.ts"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "追加利用の月次上限に達しており、この環境では neon を起動できなかった"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境の起動できるモデル一覧に Codex 系が無い"
+    },
+    {
+      "name": "composer",
+      "model": "composer-2.5",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "hooks/use-live-stream.ts",
+          "line": 35,
+          "reason": "控えが場所に合わないとき再取得せず、合わない配信を出し続けうる",
+          "handled": "直した: 場所に合わない控えは捨てて取り直す"
+        },
+        {
+          "severity": "中",
+          "file": "lib/live-camera/live-stream-pick.ts",
+          "line": 58,
+          "reason": "別の都道府県名がタイトルに含まれる正当な配信も落とすことがある",
+          "handled": "見送り: 遠方の同名地点を出さない方が先。合うものが無ければ出さない"
+        },
+        {
+          "severity": "中",
+          "file": "lib/live-camera/live-stream-pick.ts",
+          "line": 60,
+          "reason": "都道府県が空だと別県の除外が働かない",
+          "handled": "見送り: 呼び出し側は都道府県を渡している。空のときは従来どおり地名の核だけで見る"
+        },
+        {
+          "severity": "中",
+          "file": "components/brand/brand-home-link.tsx",
+          "line": 60,
+          "reason": "細いヘッダーで画面名を2行にすると、68 の高さを超えて本文と重なるかもしれない",
+          "handled": "見送り: 360・393・412 幅の Web で2行の画面名はヘッダー内に収まり、本文と重ならなかった"
+        },
+        {
+          "severity": "中",
+          "file": "components/post/post-authenticated-screen.tsx",
+          "line": 219,
+          "reason": "mySignal 未取得のあいだ、下部だけ未記録の文言になる",
+          "handled": "直した: mySignal が来るまで、今日の記録の有無を言う空きカードを出さない"
+        },
+        {
+          "severity": "軽",
+          "file": "components/organisms/japan-radar-map.tsx",
+          "line": 309,
+          "reason": "レーダーの回転は枠の中央のままで、収めた地図の中心とずれるかもしれない",
+          "handled": "見送り: 今回の切れは地図の大きさ。回転の見た目は変えていない"
+        },
+        {
+          "severity": "軽",
+          "file": "components/organisms/precision-tile-map.tsx",
+          "line": 209,
+          "reason": "親幅を測る前の1描画は画面幅から余白を引いた幅を使う",
+          "handled": "見送り: 測ったあとは親の枠に合わせる。会場のいまの Web では z16 が全部見えた"
+        },
+        {
+          "severity": "軽",
+          "file": "components/organisms/global-menu.tsx",
+          "line": 22,
+          "reason": "版番号を読み込み時に一度だけ取る",
+          "handled": "見送り: 以前の Constants 直読みと同じタイミング。正本は marketingVersion"
+        }
+      ]
+    }
+  ]
+}

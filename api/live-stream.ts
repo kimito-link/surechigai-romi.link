@@ -102,9 +102,10 @@ async function searchCandidates(
 async function findFor(
   place: string,
   apiKey: string,
+  prefecture: string,
 ): Promise<PickedLiveStream | null> {
   const candidates = await searchCandidates(place, apiKey);
-  return pickLiveStream(candidates, place);
+  return pickLiveStream(candidates, place, prefecture);
 }
 
 export default async function handler(req: Request): Promise<Response> {
@@ -124,15 +125,14 @@ export default async function handler(req: Request): Promise<Response> {
   }
 
   try {
-    /* まず市区町村で探す（近い映像ほど価値がある）。
-       小さな市では配信が無いことも多いので、その場合だけ都道府県で引き直す。
-       2回叩くと消費は倍だが、6時間キャッシュがあるので実質の上限は
-       「1日100地点」のまま。近い映像が出る価値の方が大きい。 */
-    let stream = municipality ? await findFor(municipality, apiKey) : null;
+    /* 市区町村があるときは、その市区町村で当たったものだけ返す。
+       県で引き直すと、同じ核の町名がある遠方の映像や、県内の遠い市の映像を
+       「いまの様子」として出してしまう。合うものが無ければ出さない。 */
+    let stream = municipality ? await findFor(municipality, apiKey, prefecture) : null;
     let matched = municipality;
 
-    if (!stream && prefecture && prefecture !== municipality) {
-      stream = await findFor(prefecture, apiKey);
+    if (!stream && !municipality && prefecture) {
+      stream = await findFor(prefecture, apiKey, prefecture);
       matched = prefecture;
     }
 

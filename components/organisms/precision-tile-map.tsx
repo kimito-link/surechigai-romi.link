@@ -206,7 +206,10 @@ const MAX_ZOOM = 19;
     onRoadReportChipPress,
   }: PrecisionTileMapProps) {
   const { width: windowWidth } = useWindowDimensions();
-  const mapWidth = propWidth ?? Math.max(320, Math.min(windowWidth - 32, 980));
+  const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
+  // 幅指定が無いときは画面幅ではなく親の枠に合わせる。カード内側で画面幅を使うと右端が切れる。
+  const fallbackWidth = Math.min(Math.max(windowWidth - 32, 1), 980);
+  const mapWidth = propWidth ?? measuredWidth ?? fallbackWidth;
   const mapHeight = propHeight ?? (windowWidth < 640 ? 430 : 560);
   const isCompactMap = windowWidth < 640;
   const [showDetails, setShowDetails] = useState(false);
@@ -232,18 +235,29 @@ const MAX_ZOOM = 19;
     }));
   }, [center, locations, topLeft, zoom]);
 
+  const measureParent = (width: number) => {
+    if (propWidth != null) return;
+    const next = Math.floor(width);
+    if (next > 0 && next !== measuredWidth) setMeasuredWidth(next);
+  };
+
   if (!center) {
     return (
       <View
-        style={[
-          styles.mapFrame,
-          styles.mapPlaceholder,
-          { width: mapWidth, height: mapHeight },
-          containerStyle,
-        ]}
+        style={propWidth == null ? styles.mapMeasure : undefined}
+        onLayout={(e) => measureParent(e.nativeEvent.layout.width)}
       >
-        <MaterialIcons name="map" size={32} color={color.textMuted} />
-        <Text style={styles.mapPlaceholderText}>位置を取得中…</Text>
+        <View
+          style={[
+            styles.mapFrame,
+            styles.mapPlaceholder,
+            { width: mapWidth, height: mapHeight },
+            containerStyle,
+          ]}
+        >
+          <MaterialIcons name="map" size={32} color={color.textMuted} />
+          <Text style={styles.mapPlaceholderText}>位置を取得中…</Text>
+        </View>
       </View>
     );
   }
@@ -296,6 +310,10 @@ const MAX_ZOOM = 19;
   const showAccuracyCircle = zoom >= 16;
 
   return (
+    <View
+      style={propWidth == null ? styles.mapMeasure : undefined}
+      onLayout={(e) => measureParent(e.nativeEvent.layout.width)}
+    >
     <View style={[styles.mapFrame, { width: mapWidth, height: mapHeight }, containerStyle]}>
       {tiles.map((tile) => (
         <MapTile
@@ -559,6 +577,7 @@ const MAX_ZOOM = 19;
 ${RIVER_MAP_ATTRIBUTION_SHORT}` : ""}
       </Text>
     </View>
+    </View>
   );
 }
 
@@ -566,6 +585,11 @@ ${RIVER_MAP_ATTRIBUTION_SHORT}` : ""}
 // 5. スタイル
 // ---------------------------------------------------------------------------
 const styles = StyleSheet.create({
+  mapMeasure: {
+    width: "100%",
+    maxWidth: "100%",
+    alignSelf: "stretch",
+  },
   mapFrame: {
     backgroundColor: color.surfaceDark,
     borderRadius: 8,
@@ -678,6 +702,7 @@ const styles = StyleSheet.create({
     top: 12,
     flexDirection: "row",
     alignItems: "center",
+    flexShrink: 0,
     gap: 5,
     // 中の印と文字は白なので、地は濃くする（白地だと白い四角に見えた。2026-12-29 実機）。zoomControl と同じ色（不透明度 72%）
     backgroundColor: "#0F172AB8",
@@ -710,6 +735,8 @@ const styles = StyleSheet.create({
     color: color.textWhite,
     fontSize: 12,
     fontWeight: "700",
+    flexShrink: 0,
+    minWidth: 28,
   },
   mapAttribution: {
     position: "absolute",

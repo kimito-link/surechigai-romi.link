@@ -16,6 +16,7 @@ import { loginCtaNote } from "@/lib/native-app-shell";
 import { color, palette } from "@/theme/tokens";
 import { useLoginGuide } from "@/hooks/use-login-guide";
 import { ABSOLUTE_FILL } from "@/lib/absolute-fill";
+import { appMarketingVersion } from "@/lib/app-marketing-version";
 
 // ヒーローの信号色は kimito.link 親ブランドのアクセント（オレンジ）に統一。
 //   ティール/グリーンは使わず、ヘッダーの「現在地」オレンジと揃える。
@@ -107,7 +108,7 @@ export function RadarHud({ onDismissIntro, showIntro = true, isAuthenticated }: 
             resizeMode="contain"
           />
           <Text selectable style={[styles.heroTitle, stylesBySize[heroSize].heroTitle]}>
-            君斗りんくの{"\n"}すれ違ひ通信 v1.0.0
+            君斗りんくの{"\n"}すれ違ひ通信 v{appMarketingVersion()}
           </Text>
           <Text selectable style={[styles.heroReading, stylesBySize[heroSize].heroReading]}>
             SURECHIGAI TSUSHIN

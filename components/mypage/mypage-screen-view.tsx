@@ -54,6 +54,7 @@ import { YearReviewTile } from "@/components/mypage/year-review-tile";
 import { yearReviewSeasonYear } from "@/modules/encounter/core/year-review-season";
 import { DataExportRow } from "@/components/mypage/data-export-row";
 import { TrailExportRow } from "@/components/mypage/trail-export-row";
+import { appMarketingVersion } from "@/lib/app-marketing-version";
 
 export type MypageScreenViewProps = {
   isDesktop: boolean;
@@ -608,7 +609,7 @@ export function MypageScreenView(props: MypageScreenViewProps) {
           </Pressable>
         </View>
 
-        <Text style={styles.version}>君斗りんくのすれ違ひ通信 v1.0.0</Text>
+        <Text style={styles.version}>君斗りんくのすれ違ひ通信 v{appMarketingVersion()}</Text>
             </View>
           ) : null}
         </View>
