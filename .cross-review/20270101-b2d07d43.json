@@ -1,0 +1,47 @@
+{
+  "reviewedSha": "b2d07d436e6dbc23d79fcfe124629f3a58204b93",
+  "base": "9c2e14d96cc92ca7ea0e51ff6ee7bdf3128b1c50",
+  "at": "2026-12-31T21:21:51+00:00",
+  "fixedBy": "claude",
+  "what": "1.0.8 の版上げ、リリースノートと審査メモの更新、android-play-release.yml に dispatch 入力 track(production/internal, 既定 production) を追加し internal ではストア掲載・スクショ・データセーフティを飛ばす、共有画像の実測を台帳に追記",
+  "why": "Android の試験版を Play の内部テストで実機確認できるようにする（本番審査へは出さない）",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".github/workflows/android-play-release.yml",
+    "app.config.json",
+    "package.json",
+    "release-notes/CURRENT-ja.txt",
+    "scripts/improvement-history.mjs",
+    "store-assets/appstore/review-notes-en.txt"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 108h11m)"
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-luna",
+      "seconds": 133,
+      "log": "20270101-061936-review-codex.log",
+      "fenced": false,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": ".github/workflows/android-play-release.yml",
+          "line": 458,
+          "reason": "`internal` でも `scripts/play-publish.mjs` を通常実行し、completed リリースを `changesNotSentForReview=false` で審査送信するため、「本番審査へは出さない」という目的を満たさない。",
+          "handled": "見送り: internal のときに PUT するのは /edits/{id}/tracks/internal だけで production トラックは変わらない（play-publish.mjs をコードで確認）。ストア掲載・データセーフティの手順は internal で飛ばす。changesNotSentForReview=false は Play API の既定値と同じで、内部テストを配る扱いは変わらない。実際の配信は未確認。"
+        }
+      ]
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "写しの外を読ませない囲いが書ききれないので頼まない"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

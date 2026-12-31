@@ -51,6 +51,14 @@ on:
         description: "★検査を飛ばす理由（skip_checks=true のとき必須）"
         type: string
         default: ""
+      track:
+        description: >-
+          出す先。production は Play 本番の審査に送る。internal は内部テストだけに配る（審査・ストア掲載は変えない。試験版の実機確認用）。
+        type: choice
+        options:
+          - production
+          - internal
+        default: production
   # Play 系 Secrets 登録後に復活させる（上のコメント3参照）。
   # paths には「このワークフローが実際に run: で叩くスクリプト」を必ず全部載せる
   # (iOS 側の path-filter 修正と同じ教訓。載っていないとそのスクリプトを直しても
@@ -154,7 +162,8 @@ jobs:
       # ★2026-08-16: 一般公開のため production に変更。
       # これまで internal 固定だったため、production には 589 が残ったまま
       # 590/591 が内部テストにしか届いていなかった。
-      PLAY_TRACK: production
+      # ★2026-12-31: 試験版を実機で確かめるため、dispatch の track で internal を選べるようにした（既定は production のまま）。
+      PLAY_TRACK: ${{ inputs.track || 'production' }}
       # ★アプリ本体が使う Clerk の公開鍵（2026-08-17・iOS 509 却下の真因と同じ穴）。
       #   これが無いと Metro は値を埋め込まず、起動直後に
       #   「セットアップエラー: Clerkの公開鍵が設定されていません」で止まる。
@@ -377,6 +386,8 @@ jobs:
       # unauthenticated public LP. Hard-fails (exit 1) if reviewer creds
       # are missing for login-required apps.
       - name: Capture Play screenshots from prod URL (authenticated as reviewer)
+        # internal（試験版）ではストア掲載・スクショ・データセーフティを触らない
+        if: ${{ inputs.track != 'internal' }}
         env:
           # "https://" + identity.productionDomain
           SCREENSHOT_URL: https://surechigai.kimito.link
@@ -414,6 +425,8 @@ jobs:
       # どちらも Play の必須項目で、無いと審査に出せない。
       # sharp は未導入なので、E2E で既に入っている Playwright で描画する。
       - name: Generate Play store graphics (icon-512 / feature-graphic)
+        # internal（試験版）ではストア掲載・スクショ・データセーフティを触らない
+        if: ${{ inputs.track != 'internal' }}
         run: |
           set -euo pipefail
           node scripts/generate-play-graphics.mjs
@@ -423,12 +436,16 @@ jobs:
       # Console via Android Publisher API. This is idempotent and runs before
       # the AAB publish step so Google reviewers see the correct metadata.
       - name: Pre-fill Play listing + developer contact + graphics
+        # internal（試験版）ではストア掲載・スクショ・データセーフティを触らない
+        if: ${{ inputs.track != 'internal' }}
         env:
           GOOGLE_PLAY_SA_JSON_PATH: .secrets/google-play-sa.json
           PLAY_PREFILL_ALLOW_PERMISSION_SKIP: "1"
         run: node scripts/play-fill-listing.mjs
 
       - name: Pre-fill Play Data Safety from CSV (if provided)
+        # internal（試験版）ではストア掲載・スクショ・データセーフティを触らない
+        if: ${{ inputs.track != 'internal' }}
         env:
           GOOGLE_PLAY_SA_JSON_PATH: .secrets/google-play-sa.json
           PLAY_DATA_SAFETY_CSV: ${{ secrets.GOOGLE_PLAY_DATA_SAFETY_CSV }}
