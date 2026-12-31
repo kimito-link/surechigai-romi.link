@@ -269,7 +269,7 @@ export function PostScreenView(props: PostScreenViewProps) {
             {firstCheckinCard}
             <LiveEventBanner />
             {nearbyEntry}
-            <HomeRoadEntry />
+            <HomeRoadEntry style={styles.roadEntryInset} />
             {mySignal ? (
               <HomeStatusLine
                 checkedInToday={mySignal.checkedInToday}
@@ -319,7 +319,7 @@ export function PostScreenView(props: PostScreenViewProps) {
         )}
         </View>
         {nearbyEntry}
-        {isAuthenticated ? <HomeRoadEntry /> : null}
+        {isAuthenticated ? <HomeRoadEntry style={styles.roadEntryInset} /> : null}
         {emptyState}
         {signalGrid}
         <View style={styles.mobileFooter}>{renderSisterBanners(true)}</View>

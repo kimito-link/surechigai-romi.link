@@ -151,7 +151,7 @@ export function AppHeader({
       accessibilityLabel={`マイページを開く ${user.name || user.username || "ゲスト"}${user.username ? ` @${user.username}` : ""}`}
       style={({ pressed }) => [
         styles.focusAccount,
-        isFocusedWide && styles.focusAccountWide,
+        isFocusedWide ? styles.focusAccountWide : styles.focusAccountNarrow,
         pressed && styles.accountPillPressed,
       ]}
     >
@@ -608,16 +608,21 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   focusAccount: {
-    flex: 1,
-    minWidth: 0,
     minHeight: touchTarget.minSize,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
   },
+  focusAccountNarrow: {
+    flex: 1,
+    minWidth: 0,
+  },
+  // ★flex: 0 は Web で flex-basis 0% になり幅 0 まで縮んで、アイコンが隣の「kimito.link マイページ」に重なる
   focusAccountWide: {
-    flex: 0,
+    flexGrow: 0,
     flexShrink: 1,
+    flexBasis: "auto",
+    minWidth: touchTarget.minSize,
     maxWidth: 220,
   },
   focusAvatar: {

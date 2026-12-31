@@ -129,8 +129,8 @@ describe("配線（ソースで固定）", () => {
   });
   it("入口: メニュー・ゲストのホーム・ログイン済みのホーム", () => {
     expect(read("components/organisms/global-menu.tsx")).toMatch(/path: "\/road\?from=menu"/);
-    expect(read("components/post/post-guest-screen.tsx")).toMatch(/<HomeRoadEntry \/>/);
-    expect(read("components/post/post-screen-view.tsx")).toMatch(/<HomeRoadEntry \/>/);
+    expect(read("components/post/post-guest-screen.tsx")).toMatch(/<HomeRoadEntry\b/);
+    expect(read("components/post/post-screen-view.tsx")).toMatch(/<HomeRoadEntry\b/);
     expect(read("components/road/home-road-entry.tsx")).toMatch(/\/road\?from=home/);
   });
 });

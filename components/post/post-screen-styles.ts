@@ -309,6 +309,13 @@ export const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: palette.kimitoBlue,
   },
+  // 道の状況の入口は、隣の「みんなの居場所」と同じ左右の余白にそろえる（幅 100% のままだと横にはみ出す）
+  roadEntryInset: {
+    width: "auto",
+    maxWidth: "100%",
+    alignSelf: "stretch",
+    marginHorizontal: 16,
+  },
   nearbyEntryTitle: {
     color: color.textOnAccent,
     fontSize: 15,
