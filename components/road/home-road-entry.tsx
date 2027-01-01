@@ -4,14 +4,14 @@
  * ★自己完結（tRPC を叩かない）。ゲストのホームは tRPC を遅らせて読むので、件数は出さず入口だけにする。
  * ★Anti-Slop（DESIGN.md）: 絵文字を使わずアイコン。枠線1本・角丸8px以下。
  */
-import { Pressable, Text, View, StyleSheet } from "react-native";
+import { Pressable, Text, View, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import { navigate } from "@/lib/navigation/app-routes";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { color, borderRadius, contentMaxWidth } from "@/theme/tokens";
 
 export const HOME_ROAD_HREF = "/road?from=home";
 
-export function HomeRoadEntry() {
+export function HomeRoadEntry({ style }: { style?: StyleProp<ViewStyle> }) {
   return (
       <Pressable
         accessibilityRole="link"
@@ -19,7 +19,7 @@ export function HomeRoadEntry() {
         accessibilityLabel="道の状況を地図で見る"
         testID="home-road-entry"
         // ★Link asChild だと Web で <a> になり横並び・枠が崩れたので、Pressable＋navigate.toRoad にする
-        style={styles.entry}
+        style={[styles.entry, style]}
       >
         <View style={styles.icon}>
           <MaterialIcons name="traffic" size={18} color={color.textOnAccent} />

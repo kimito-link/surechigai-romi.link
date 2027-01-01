@@ -1,0 +1,39 @@
+{
+  "reviewedSha": "da5d5088cd40e1ee498653b37b9947a17f77283b",
+  "base": "f8e262dc760dfa2a05134b2be2d1d9de6c0ca9bf",
+  "at": "2026-12-31T21:47:49+00:00",
+  "fixedBy": "claude",
+  "what": "ホームの道の状況カードの横はみ出しと、広い幅のヘッダーでアカウント欄が幅0になる不具合の修正、検査の追加",
+  "why": "Web と Android の表示の不具合を直す",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    "__tests__/home-road-and-header-fit.test.ts",
+    "__tests__/road-public.test.ts",
+    "components/organisms/app-header.tsx",
+    "components/post/post-screen-styles.ts",
+    "components/post/post-screen-view.tsx",
+    "components/road/home-road-entry.tsx"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 107h45m)"
+    },
+    {
+      "name": "codex",
+      "model": "gpt-5.6-luna",
+      "seconds": 121,
+      "log": "20270101-064546-review-codex.log",
+      "fenced": false,
+      "status": "ran",
+      "findings": []
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "写しの外を読ませない囲いが書ききれないので頼まない"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
