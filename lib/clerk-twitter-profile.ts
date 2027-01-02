@@ -4,6 +4,7 @@
 
 import { normalizeTwitterUsername } from "./twitter-username.js";
 import { readKimitoFollowers } from "./kimito-followers.js";
+import { normalizeTwitterAvatarUrl } from "./profile-image.js";
 
 export type ClerkTwitterProfile = {
   twitterUsername: string;
@@ -112,7 +113,7 @@ export function extractTwitterProfileFromClerkUser(clerkUser: any): ClerkTwitter
     twitterUsername: username,
     twitterId: twitterId ?? null,
     displayName: displayName ?? null,
-    profileImage: profileImage ?? null,
+    profileImage: normalizeTwitterAvatarUrl(profileImage),
     followersCount: readKimitoFollowers(clerkUser.publicMetadata)?.count ?? null,
   };
 }

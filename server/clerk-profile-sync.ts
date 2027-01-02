@@ -56,7 +56,7 @@ export async function syncClerkTwitterProfileToDb(
  */
 export async function fetchClerkTwitterProfiles(
   openIds: string[],
-  onNoProfile?: (openId: string, noX: boolean) => void,
+  onNoProfile?: (openId: string, noX: boolean, fallbackImageUrl?: string | null) => void,
 ): Promise<Map<string, ClerkTwitterProfile>> {
   const secretKey = process.env.CLERK_SECRET_KEY?.trim();
   const result = new Map<string, ClerkTwitterProfile>();
@@ -89,7 +89,7 @@ export async function fetchClerkTwitterProfiles(
       for (const clerkUser of page.data) {
         const profile = extractTwitterProfileFromClerkUser(clerkUser);
         if (profile) result.set(`clerk:${clerkUser.id}`, profile);
-        else onNoProfile?.(`clerk:${clerkUser.id}`, hasNoXExternalAccount(clerkUser));
+        else onNoProfile?.(`clerk:${clerkUser.id}`, hasNoXExternalAccount(clerkUser), clerkUser.imageUrl ?? null);
         answered.add(clerkUser.id);
       }
     }
@@ -104,7 +104,7 @@ export async function fetchClerkTwitterProfiles(
         const clerkUser = await clerk.users.getUser(clerkUserId);
         const profile = extractTwitterProfileFromClerkUser(clerkUser);
         if (profile) result.set(`clerk:${clerkUserId}`, profile);
-        else onNoProfile?.(`clerk:${clerkUserId}`, hasNoXExternalAccount(clerkUser));
+        else onNoProfile?.(`clerk:${clerkUserId}`, hasNoXExternalAccount(clerkUser), clerkUser.imageUrl ?? null);
       } catch (err) {
         console.warn("[ClerkProfileSync] getUser failed:", clerkUserId, err);
       }

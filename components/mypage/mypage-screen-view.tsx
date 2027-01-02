@@ -15,6 +15,7 @@ import {
   Switch,
 } from "react-native";
 import { Image } from "expo-image";
+import { normalizeTwitterAvatarUrl } from "@/lib/profile-image";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { ScreenContainer } from "@/components/organisms/screen-container";
 import { TabScreenHeader } from "@/components/organisms/tab-screen-header";
@@ -183,7 +184,7 @@ export function MypageScreenView(props: MypageScreenViewProps) {
           <View style={styles.profileRow}>
             {user.profileImage ? (
               <Image
-                source={{ uri: user.profileImage }}
+                source={{ uri: normalizeTwitterAvatarUrl(user.profileImage) ?? user.profileImage }}
                 style={styles.avatar}
                 contentFit="cover"
               />

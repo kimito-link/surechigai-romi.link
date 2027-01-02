@@ -1014,14 +1014,17 @@ export async function getMyEncounters(
   const clerkNoX = new Set<string>();
   // Clerk で見つかったが X のプロフィールが取れなかった人（X なし・X 連携が壊れている）。表示名一致の @ID を当てない
   const clerkNoProfile = new Set<string>();
+  // X 未連携ユーザーでも Google 等の信頼済み OAuth アイコンがあれば一覧に表示する（2027-01-02）
+  const clerkFallbackImages = new Map<string, string>();
   if (unresolvedClerkOpenIds.length > 0) {
     try {
       const { fetchClerkTwitterProfiles } = await import(
         "../../../server/clerk-profile-sync.js"
       );
-      clerkProfiles = await fetchClerkTwitterProfiles(unresolvedClerkOpenIds, (openId, noX) => {
+      clerkProfiles = await fetchClerkTwitterProfiles(unresolvedClerkOpenIds, (openId, noX, fallbackImageUrl) => {
         clerkNoProfile.add(openId);
         if (noX) clerkNoX.add(openId);
+        if (fallbackImageUrl) clerkFallbackImages.set(openId, fallbackImageUrl);
       });
     } catch (err) {
       console.warn("[getMyEncounters] Clerk profile fallback failed:", err);
@@ -1119,11 +1122,11 @@ export async function getMyEncounters(
       partnerKimitoUrl: null,
       partnerDisplayName: cachedTwitter?.displayName ?? partner.name,
       // ハンドルが取れれば X CDN 実画像 → unavatar の順で解決する（X API は呼ばない）。
-      // kimito OGP / Clerk プロキシは resolveListProfileImage 側で弾かれる。
-      // ハンドルが無いときは null（他人のハンドルを推測した unavatar URL を作らない）。
+      // ハンドルが無い（X 未連携）場合も、Google 等の信頼済み OAuth アイコンがあれば高解像度で返す。
+      // kimito OGP / アップロード画像は pickListAvatarImage 側で弾かれる。
       partnerProfileImage: resolvedHandle
         ? resolveListProfileImage(resolvedHandle, cachedTwitter?.profileImage)
-        : null,
+        : pickListAvatarImage(clerkFallbackImages.get(partner.openId)),
       partnerXLinked: resolvedHandle ? true : noX ? false : null,
       // followersCount は他人については表示しない方針だが、キャッシュにあれば返す。
       // 0 は「未取得」と区別できないので null にする（syncClerkTwitterProfileToDb は 0 で INSERT する）。

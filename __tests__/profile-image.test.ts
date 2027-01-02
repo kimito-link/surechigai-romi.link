@@ -65,15 +65,52 @@ describe("profile-image", () => {
     ).toBe("https://pbs.twimg.com/profile_images/1/abc_400x400.jpg");
   });
 
-  it("Clerk プロキシの中身が X ログインのアイコン（images.clerk.dev/oauth_x）ならそのまま使う", () => {
+  it("Clerk プロキシの中身が X ログインのアイコン（images.clerk.dev/oauth_x）なら 400px 指定付きで使う", () => {
     const enc = (o: object) =>
       Buffer.from(JSON.stringify(o)).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     const ok = `https://img.clerk.com/${enc({ type: "proxy", src: "https://images.clerk.dev/oauth_x/img_abc" })}`;
     expect(decodeClerkProxySrc(ok)).toBe("https://images.clerk.dev/oauth_x/img_abc");
-    expect(resolveListProfileImage("streamerfunch", ok)).toBe(ok);
+    expect(resolveListProfileImage("streamerfunch", ok)).toBe(
+      `${ok}?width=400&height=400&fit=crop&quality=90`,
+    );
     const uploaded = `https://img.clerk.com/${enc({ type: "proxy", src: "https://images.clerk.dev/uploaded/img_abc" })}`;
     expect(resolveListProfileImage("streamerfunch", uploaded)).toBe(
       "https://unavatar.io/x/streamerfunch?fallback=false",
+    );
+  });
+
+  it("ピンボケ防止: _mini / _200x200・Clerk 内包 _normal・Google =s96-c を 400px に引き上げる", () => {
+    const enc = (o: object) =>
+      Buffer.from(JSON.stringify(o)).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+    expect(
+      resolveListProfileImage("streamerfunch", "https://pbs.twimg.com/profile_images/1/abc_mini.jpg"),
+    ).toBe("https://pbs.twimg.com/profile_images/1/abc_400x400.jpg");
+
+    expect(
+      resolveListProfileImage("streamerfunch", "https://pbs.twimg.com/profile_images/1/abc_200x200.jpg"),
+    ).toBe("https://pbs.twimg.com/profile_images/1/abc_400x400.jpg");
+
+    // Clerk プロキシに包まれた _normal(48px) は X CDN の _400x400 に直接展開する
+    const wrappedX = `https://img.clerk.com/${enc({
+      type: "proxy",
+      src: "https://pbs.twimg.com/profile_images/1/abc_normal.jpg",
+    })}`;
+    expect(resolveListProfileImage("streamerfunch", wrappedX)).toBe(
+      "https://pbs.twimg.com/profile_images/1/abc_400x400.jpg",
+    );
+
+    // X 未連携の Google OAuth アバターも 400px で採用する
+    expect(
+      resolveListProfileImage(null, "https://lh3.googleusercontent.com/a/ACg8ocK123=s96-c"),
+    ).toBe("https://lh3.googleusercontent.com/a/ACg8ocK123=s400-c");
+
+    const googleProxy = `https://img.clerk.com/${enc({
+      type: "proxy",
+      src: "https://images.clerk.dev/oauth_google/img_xyz",
+    })}`;
+    expect(resolveListProfileImage(null, googleProxy)).toBe(
+      `${googleProxy}?width=400&height=400&fit=crop&quality=90`,
     );
   });
 

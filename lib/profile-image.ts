@@ -21,12 +21,59 @@ export function isKimitoGeneratedProfileImage(
   }
 }
 
-/** X の _normal / _bigger を高解像度に揃える */
+/** X / Google / Clerk プロキシのアバターを高解像度（400px）に揃えてピンボケを防ぐ */
 export function normalizeTwitterAvatarUrl(
   url: string | null | undefined,
 ): string | null {
-  if (!url?.trim()) return null;
-  return url.replace("_normal", "_400x400").replace("_bigger", "_400x400");
+  const trimmed = url?.trim();
+  if (!trimmed) return null;
+
+  try {
+    const parsed = new URL(trimmed);
+    // 1) X CDN: _mini(24px) / _normal(48px) / _bigger(73px) / _200x200 を _400x400 に引き上げる
+    if (parsed.hostname === "pbs.twimg.com" || parsed.hostname === "abs.twimg.com") {
+      parsed.pathname = parsed.pathname.replace(
+        /_(mini|normal|bigger|200x200)(\.[a-z0-9]+)?$/i,
+        "_400x400$2",
+      );
+      return parsed.toString();
+    }
+
+    // 2) Google OAuth アバター: =s96-c 等を =s400-c に引き上げる
+    if (/^lh\d+\.googleusercontent\.com$/i.test(parsed.hostname)) {
+      parsed.pathname = parsed.pathname.replace(/=s\d+(-c)?$/i, "=s400-c");
+      return parsed.toString();
+    }
+
+    // 3) Clerk 画像プロキシ: 中身が X CDN なら直接 _400x400 に展開し、OAuth 画像なら 400x400 を指定する
+    if (parsed.hostname === "img.clerk.com") {
+      const src = decodeClerkProxySrc(trimmed);
+      if (src) {
+        const inner = new URL(src);
+        if (inner.hostname === "pbs.twimg.com" || inner.hostname === "abs.twimg.com") {
+          return normalizeTwitterAvatarUrl(src);
+        }
+        if (
+          inner.hostname === "images.clerk.dev" &&
+          (inner.pathname.startsWith("/oauth_x/") || inner.pathname.startsWith("/oauth_google/"))
+        ) {
+          if (!parsed.searchParams.has("width")) {
+            parsed.searchParams.set("width", "400");
+            parsed.searchParams.set("height", "400");
+            parsed.searchParams.set("fit", "crop");
+            parsed.searchParams.set("quality", "90");
+          }
+          return parsed.toString();
+        }
+      }
+      return trimmed;
+    }
+  } catch {
+    // URL パース失敗時は従来の文字列置換にフォールバック
+  }
+
+  return trimmed
+    .replace(/_(mini|normal|bigger|200x200)(\.[a-z0-9]+)?$/i, "_400x400$2");
 }
 
 function decodeBase64Url(s: string): string | null {
@@ -67,10 +114,12 @@ export function decodeClerkProxySrc(url: string | null | undefined): string | nu
 }
 
 /**
- * 一覧で直接使ってよい X のアバター。
- * - X CDN（pbs.twimg.com）
- * - Clerk プロキシで、元が X ログインのときに Clerk が保存した X のアイコン（images.clerk.dev/oauth_x/）か X CDN のもの。
+ * 一覧で直接使ってよい信頼済み OAuth アバター。
+ * - X CDN（pbs.twimg.com / abs.twimg.com）
+ * - Google OAuth アバター（lh*.googleusercontent.com）
+ * - Clerk プロキシで、元が OAuth ログイン（oauth_x / oauth_google）か X CDN のもの。
  *   ★2026-12-24: これを弾いていたため @streamerfunch が unavatar の既定の絵（崩れた顔）になっていた。
+ *   ★2027-01-02: X 未連携（Google 等）のユーザーも実アイコンを表示できるように oauth_google を許可。
  *   Clerk プロキシの中身が kimito OGP・アップロード画像のときは今までどおり使わない。
  */
 export function isTrustedTwitterAvatarUrl(
@@ -80,11 +129,16 @@ export function isTrustedTwitterAvatarUrl(
   try {
     const host = new URL(url).hostname;
     if (host === "pbs.twimg.com" || host === "abs.twimg.com") return true;
+    if (/^lh\d+\.googleusercontent\.com$/i.test(host)) return true;
     const src = decodeClerkProxySrc(url);
     if (!src) return false;
     const inner = new URL(src);
     if (inner.hostname === "pbs.twimg.com" || inner.hostname === "abs.twimg.com") return true;
-    return inner.hostname === "images.clerk.dev" && inner.pathname.startsWith("/oauth_x/");
+    if (/^lh\d+\.googleusercontent\.com$/i.test(inner.hostname)) return true;
+    return (
+      inner.hostname === "images.clerk.dev" &&
+      (inner.pathname.startsWith("/oauth_x/") || inner.pathname.startsWith("/oauth_google/"))
+    );
   } catch {
     return false;
   }
