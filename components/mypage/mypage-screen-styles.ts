@@ -41,6 +41,37 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
   },
+  xUnlinkedNotice: {
+    marginTop: 12,
+    padding: 12,
+    borderRadius: 8,
+    backgroundColor: color.surfaceEmphasis,
+    borderWidth: 1,
+    borderColor: color.border,
+    gap: 10,
+  },
+  xUnlinkedNoticeText: {
+    color: color.textPrimary,
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  xUnlinkedNoticeButton: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    minHeight: 44,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 8,
+    backgroundColor: palette.kimitoBlue,
+  },
+  xUnlinkedNoticeButtonText: {
+    color: color.textOnAccent,
+    fontSize: 13,
+    fontWeight: "700",
+  },
   profileActionsRow: {
     flexDirection: "row",
     // 3つ並ぶと iPhone の幅では文字が隣に重なる（2026-12-10 build 574 実機）。収まらなければ折り返す。

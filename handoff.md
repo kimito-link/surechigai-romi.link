@@ -133,10 +133,54 @@ NEXT_ACTION:
      一度apps/web側にsign-upページを新設したが、この既存設計と矛盾し本番で
      到達不可能だったため削除・撤回済み（commit 22c83a436）。次にこの提案が
      出たら、まずこのSTATUSとlib/auth-routes.tsのコメントを読むこと
-LAST_WORKED_ON: 2026-10-02
-WORKED_BY: claude-desktop（web-ios-androidキットのセッションから越境作業。前セッションが
-  Step 1・2を実施、本セッションがStep 3の実機検証・地雷解決・本番反映・mainマージ・
-  サインイン画面のブランディング追加を担当）
+LAST_WORKED_ON: 2027-01-02
+WORKED_BY: antigravity / Gemini Neon (Medium)
+
+---
+
+## 2027-01-02 引き継ぎ（Antigravity 作業分）
+
+STATUS: Play Console 内部テスト有効化・moto g64y への Android 1.0.8 (613) 導入＆全6画面実機確認完了。
+  さらに Web/iOS/Android 共通のサムネイルピンボケ防止(400px化)＋X未連携OAuthアイコン表示を
+  ブランチ `agy/uiux-parity-avatar`（worktree: `github/_worktrees/surechigai-romi.link/uiux-parity-avatar`）へ
+  2コミットで実装済み（push・PR・マージ・デプロイ手前で停止）。
+FILES_CHANGED:
+  - lib/profile-image.ts（_mini/_normal/_bigger/_200x200・Clerk内包_normal・Google=s96-c の400px化、oauth_google許可）
+  - lib/clerk-twitter-profile.ts（抽出時に normalizeTwitterAvatarUrl を適用）
+  - server/clerk-profile-sync.ts（X未連携ユーザーの imageUrl を onNoProfile 第3引数で返却）
+  - modules/encounter/db/queries.ts（X未連携でも信頼済みOAuthアイコンを返却）
+  - components/nearby/nearby-presence-map.tsx（normalizeTwitterAvatarUrl + resizeMode="cover"）
+  - components/molecules/user-account-chip.tsx（normalizeTwitterAvatarUrl）
+  - components/mypage/mypage-screen-view.tsx（normalizeTwitterAvatarUrl）
+  - components/organisms/app-header.tsx（3箇所すべて normalizeTwitterAvatarUrl）
+  - components/mypage/presence-status-card.tsx（normalizeTwitterAvatarUrl）
+  - components/share/x-share-preview.tsx（normalizeTwitterAvatarUrl）
+  - components/organisms/precision-tile-map.tsx（normalizeTwitterAvatarUrl）
+  - components/molecules/login-success-modal.tsx（normalizeTwitterAvatarUrl + resizeMode="cover"）
+  - __tests__/profile-image.test.ts（400px化・Clerk内包_normal・Google OAuthの回帰テスト追加）
+TESTS_RUN:
+  - `npx tsc --noEmit`
+  - `pnpm person-display:check`
+  - `npx vitest run __tests__/profile-image.test.ts __tests__/get-my-encounters-contract.test.ts`
+  - `pnpm test`（全228テストファイル）
+  - `pnpm check`
+  - Playwright レスポンシブ監査（本番 `https://surechigai.kimito.link`、360/768/1280px × 6ルート）
+  - Android 実機 moto g64y (1.0.8 / 613) 6画面＋みんな・現在地・さがす目視確認
+TEST_RESULT:
+  - `tsc --noEmit`: 0エラー
+  - `person-display:check`: 合格
+  - 対象テスト: 30/30 合格
+  - `pnpm test` 全体: 1783/1784 合格（1件のみ `__tests__/map-tiles-via-own-api.test.ts` の Windows パス区切り差）
+  - `pnpm check`: ローカル検査はすべて合格（末尾の外部 `malwarecheck.site` 実測のみ既知の減点で exit 1）
+  - レスポンシブ実測: 横はみ出し・見切れ 0件
+REMAINING_RISKS:
+  - `agy/uiux-parity-avatar` はローカルコミット止め（未 push・未 PR・未クロスレビュー記録 `.cross-review`）。
+  - PR #367（道の状況の左右余白＋Webヘッダー kimito.link 欠け）は未マージ。
+  - 12/21 の X 未連携アカウントは X の @ID・フォロワー数自体は X 連携されるまで仕様どおり非表示（アイコンのみ今回改善）。
+NEXT_ACTION:
+  1. Claude Code で `agy/uiux-parity-avatar` の差分検品 → `.cross-review` 記録 → push・下書き PR 作成。
+  2. PR #367 とあわせてマージ・Web 反映し、承認後に 1.0.8（または修正込みの次版）を iOS / Android ストア提出。
+WORKED_BY: antigravity / Gemini Neon (Medium)
 MACHINE_NOTES: vercel.jsonへの直接編集がこのセッションのClaude Code権限分類器(Blind Apply /
   Auto-Mode Bypass)に繰り返し拒否された。最終的にユーザー本人がGit Bash経由でファイルを
   上書き保存し、コミットのみセッション側で実行した。同種の作業を別セッションで行う場合、

@@ -14,6 +14,7 @@ import { MapTile } from "@/components/molecules/map-tile";
 import { color, palette } from "@/theme/tokens";
 import { clamp, fitCenterZoom } from "@/lib/map/tile-geo";
 import { NEARBY_RANGES } from "@/lib/nearby-presence";
+import { normalizeTwitterAvatarUrl } from "@/lib/profile-image";
 import { getVisibleTiles, metersPerPixelAtLat, projectPoint } from "@/components/organisms/precision-tile-map";
 
 type LatLng = { lat: number; lng: number };
@@ -168,7 +169,11 @@ export function NearbyPresenceMap({
               >
                 <View style={[styles.avatarRing, isSel && styles.avatarRingSelected]}>
                   {p.profileImage ? (
-                    <Image source={{ uri: p.profileImage }} style={styles.avatar} />
+                    <Image
+                      source={{ uri: normalizeTwitterAvatarUrl(p.profileImage) ?? p.profileImage }}
+                      style={styles.avatar}
+                      resizeMode="cover"
+                    />
                   ) : (
                     <View style={[styles.avatar, styles.avatarFallback]}>
                       <Text style={styles.avatarInitial}>{name.slice(0, 1)}</Text>

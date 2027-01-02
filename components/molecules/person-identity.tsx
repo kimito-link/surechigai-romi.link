@@ -42,6 +42,8 @@ export type PersonIdentityProps = {
   nameAccessory?: React.ReactNode;
   /** 押したときに、行き先へ進む前に呼ぶ（さがす画面で「最近見た人」に覚えるなど） */
   onOpen?: () => void;
+  /** true: アイコンが無い相手に小さく「アイコン未設定」を出す（すれ違い一覧用） */
+  showMissingAvatarLabel?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -60,6 +62,7 @@ export function PersonIdentity({
   avatarFrameStyle,
   nameAccessory,
   onOpen,
+  showMissingAvatarLabel = false,
   style,
 }: PersonIdentityProps) {
   const handle = unavailable ? null : normalizeTwitterUsername(rawHandle);
@@ -67,6 +70,7 @@ export function PersonIdentity({
   const followers =
     typeof followersCount === "number" && followersCount > 0 ? followersCount : null;
   const centered = layout === "center";
+  const hasAvatar = Boolean(handle || profileImage);
 
   const avatar = (
     <CreatorAvatar
@@ -110,6 +114,11 @@ export function PersonIdentity({
                 フォロワー未取得
               </Text>
             )}
+            {showMissingAvatarLabel && !hasAvatar ? (
+              <Text style={styles.missing} numberOfLines={1}>
+                アイコン未設定
+              </Text>
+            ) : null}
           </View>
         )}
       </View>

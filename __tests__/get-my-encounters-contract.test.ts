@@ -25,16 +25,26 @@ import { getMyEncounters } from "../modules/encounter/db/queries.js";
 // 既定は「Clerk も何も返さない」＝従来の挙動。
 const clerkProfilesMock = vi.hoisted(() => ({
   map: new Map<string, unknown>(),
+  noXOpenIds: new Set<string>(),
   calls: [] as string[][],
 }));
 vi.mock("../server/clerk-profile-sync.js", () => ({
-  fetchClerkTwitterProfiles: async (openIds: string[]) => {
+  fetchClerkTwitterProfiles: async (
+    openIds: string[],
+    onNoProfile?: (openId: string, noX: boolean) => void,
+  ) => {
     clerkProfilesMock.calls.push(openIds);
+    for (const id of openIds) {
+      if (!clerkProfilesMock.map.has(id) && clerkProfilesMock.noXOpenIds.has(id)) {
+        onNoProfile?.(id, true);
+      }
+    }
     return clerkProfilesMock.map;
   },
 }));
 beforeEach(() => {
   clerkProfilesMock.map = new Map();
+  clerkProfilesMock.noXOpenIds = new Set();
   clerkProfilesMock.calls = [];
 });
 
@@ -569,5 +579,26 @@ describe("getMyEncounters — 返却契約", () => {
     expect(items).toHaveLength(1);
     expect(items[0].id).toBe(2);
     expect(items[0].partnerId).toBe(300);
+  });
+
+  it("X 未連携の相手には Google アバター等の画像 URL を返さない（partnerProfileImage=null）", async () => {
+    clerkProfilesMock.noXOpenIds.add("clerk:user_google_only");
+
+    const db = createMockDb({
+      blocks: [[]],
+      encounters: [
+        [{ ...BASE_ENCOUNTER_ROW, id: 10, userAId: 100, userBId: 400 }],
+        [{ partnerId: 400, cnt: 1 }],
+        [],
+      ],
+      users: [[{ ...BASE_PARTNER, id: 400, openId: "clerk:user_google_only", name: "クリエイター応援 君斗りんく" }]],
+      twitter_user_cache: [[]],
+    });
+
+    const items = await getMyEncounters(db as never, selfUserId);
+    expect(items).toHaveLength(1);
+    expect(items[0].partnerUsername).toBeNull();
+    expect(items[0].partnerProfileImage).toBeNull();
+    expect(items[0].partnerXLinked).toBe(false);
   });
 });

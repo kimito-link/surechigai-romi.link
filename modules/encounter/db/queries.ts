@@ -1119,8 +1119,8 @@ export async function getMyEncounters(
       partnerKimitoUrl: null,
       partnerDisplayName: cachedTwitter?.displayName ?? partner.name,
       // ハンドルが取れれば X CDN 実画像 → unavatar の順で解決する（X API は呼ばない）。
+      // X 未連携（ハンドル無し）の人の Google 画像等は相手に返さない（null）。
       // kimito OGP / Clerk プロキシは resolveListProfileImage 側で弾かれる。
-      // ハンドルが無いときは null（他人のハンドルを推測した unavatar URL を作らない）。
       partnerProfileImage: resolvedHandle
         ? resolveListProfileImage(resolvedHandle, cachedTwitter?.profileImage)
         : null,

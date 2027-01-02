@@ -96,6 +96,7 @@ function AccountCard({
         shareSlug={item.partnerShareSlug}
         avatarSize={42}
         recyclingKey={String(item.partnerId ?? item.id)}
+        showMissingAvatarLabel
         nameAccessory={unread ? <Text style={styles.unreadLabel}>未開封</Text> : null}
       />
 

@@ -1,0 +1,42 @@
+{
+  "reviewedSha": "6fda338668608acc7ee36341b84c8bc896afad71",
+  "base": "f8e262dc760dfa2a05134b2be2d1d9de6c0ca9bf",
+  "at": "2027-01-02T05:24:00+00:00",
+  "fixedBy": "neon",
+  "what": "アバターの400px化（X CDN _mini/_normal/_bigger/_200x200・Google =sNN・Clerk プロキシ）を全サムネイルに適用、X未連携ユーザーの Google 等 OAuth アイコンをすれ違い一覧で返す",
+  "why": "一覧・ヘッダー・地図ピンのアイコンがぼやける／X未連携の人が既定の絵になる",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    "__tests__/profile-image.test.ts",
+    "components/molecules/login-success-modal.tsx",
+    "components/molecules/user-account-chip.tsx",
+    "components/mypage/mypage-screen-view.tsx",
+    "components/mypage/presence-status-card.tsx",
+    "components/nearby/nearby-presence-map.tsx",
+    "components/organisms/app-header.tsx",
+    "components/organisms/precision-tile-map.tsx",
+    "components/share/x-share-preview.tsx",
+    "handoff.md",
+    "lib/clerk-twitter-profile.ts",
+    "lib/profile-image.ts",
+    "modules/encounter/db/queries.ts",
+    "server/clerk-profile-sync.ts"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "model": "gpt-5.6-luna",
+      "seconds": 5,
+      "log": "20270102-142352-review-codex.log",
+      "fenced": false,
+      "status": "unavailable",
+      "reason": "rc=1 arted\"} {\"type\":\"error\",\"message\":\"Your workspace is out of credits. Add credits to continue.\"} {\"type\":\"turn.failed\",\"error\":{\"message\":\"Your workspace is out of credits. Add credits to continue.\"}}"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "写しの外を読ませない囲いが書ききれないので頼まない"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

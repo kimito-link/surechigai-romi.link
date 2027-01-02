@@ -1,4 +1,5 @@
 import MaterialIcons from "@/lib/icons/material-icons";
+import { normalizeTwitterAvatarUrl } from "@/lib/profile-image";
 import { color, palette } from "@/theme/tokens";
 import { useEffect, useState, useCallback } from "react";
 // expo-image は Web の Modal 内で描画されないことがあったので、ここは react-native の Image を使う
@@ -143,8 +144,9 @@ export function LoginSuccessModal({
               />
               {userProfileImage ? (
                 <Image
-                  source={{ uri: userProfileImage }}
+                  source={{ uri: normalizeTwitterAvatarUrl(userProfileImage) ?? userProfileImage }}
                   style={{ width: 72, height: 72, borderRadius: 36, borderWidth: 2, borderColor: color.surface }}
+                  resizeMode="cover"
                 />
               ) : (
                 <View

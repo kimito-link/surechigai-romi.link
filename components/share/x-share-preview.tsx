@@ -12,6 +12,7 @@
 import { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
+import { normalizeTwitterAvatarUrl } from "@/lib/profile-image";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { buildMyLocationShareText } from "@/lib/share";
 import { navigate } from "@/lib/navigation/app-routes";
@@ -104,7 +105,7 @@ export function XSharePreview({
       <View style={styles.post}>
         <View style={styles.avatarCol}>
           {userImageUrl ? (
-            <Image source={{ uri: userImageUrl }} style={styles.avatar} contentFit="cover" />
+            <Image source={{ uri: normalizeTwitterAvatarUrl(userImageUrl) ?? userImageUrl }} style={styles.avatar} contentFit="cover" />
           ) : (
             <View style={[styles.avatar, styles.avatarFallback]}>
               <Text style={styles.avatarFallbackText}>{(userName || "?").slice(0, 1)}</Text>

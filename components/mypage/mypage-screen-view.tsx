@@ -5,8 +5,9 @@
  * 呼び出し側(MypageAuthenticatedScreen)が持つ状態・ハンドラーをそのまま
  * propsとして受け取り、351-676行にあったJSXをそのまま配置する。
  */
-import type { ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import {
+  Alert,
   View,
   Text,
   ScrollView,
@@ -15,6 +16,7 @@ import {
   Switch,
 } from "react-native";
 import { Image } from "expo-image";
+import { normalizeTwitterAvatarUrl } from "@/lib/profile-image";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { ScreenContainer } from "@/components/organisms/screen-container";
 import { TabScreenHeader } from "@/components/organisms/tab-screen-header";
@@ -48,7 +50,7 @@ import { HitokotoModal } from "@/components/mypage/hitokoto-modal";
 import { CategoryPickerModal } from "@/components/mypage/category-picker-modal";
 import { CategoryChips } from "@/components/molecules/category-chips";
 import type { CategoryId } from "@/modules/encounter/core/category";
-import type { AuthUser } from "@/lib/auth-context";
+import { useAuth, type AuthUser } from "@/lib/auth-context";
 import { styles } from "@/components/mypage/mypage-screen-styles";
 import { YearReviewTile } from "@/components/mypage/year-review-tile";
 import { yearReviewSeasonYear } from "@/modules/encounter/core/year-review-season";
@@ -114,6 +116,61 @@ export type MypageScreenViewProps = {
   resetOnboarding: () => void;
   handleLogout: () => void;
 };
+
+function XUnlinkedAvatarNotice({ user }: { user: AuthUser }) {
+  const { isAuthenticated, isAuthReady, login } = useAuth();
+  const [isStarting, setIsStarting] = useState(false);
+
+  const handleConnectX = useCallback(async () => {
+    if (isStarting) return;
+    setIsStarting(true);
+    try {
+      const outcome = await login("/mypage", true, "x");
+      if (outcome === "error" || outcome === "not-ready") {
+        Alert.alert(
+          "エラー",
+          "X の連携を開始できませんでした。時間をおいて再度お試しください。",
+        );
+      }
+    } catch {
+      Alert.alert(
+        "エラー",
+        "X の連携を開始できませんでした。時間をおいて再度お試しください。",
+      );
+    } finally {
+      setIsStarting(false);
+    }
+  }, [login, isStarting]);
+
+  // 読み込み中や判定確定前は一瞬も出さない。X 連携済みの人にも出さない。
+  if (!isAuthReady || !isAuthenticated || user.username || user.twitterId) {
+    return null;
+  }
+
+  return (
+    <View style={styles.xUnlinkedNotice} accessibilityRole="summary">
+      <Text style={styles.xUnlinkedNoticeText}>
+        あなたのアイコンは、すれ違った相手には出ていません。Xと連携すると出ます
+      </Text>
+      <Pressable
+        onPress={handleConnectX}
+        disabled={isStarting}
+        accessibilityRole="button"
+        accessibilityLabel="Xと連携する"
+        style={({ pressed }) => [
+          styles.xUnlinkedNoticeButton,
+          pressed && { opacity: 0.8 },
+          isStarting && { opacity: 0.6 },
+        ]}
+      >
+        <MaterialIcons name="link" size={16} color={color.textOnAccent} />
+        <Text style={styles.xUnlinkedNoticeButtonText}>
+          {isStarting ? "準備中…" : "Xと連携する"}
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
 
 export function MypageScreenView(props: MypageScreenViewProps) {
   const {
@@ -183,7 +240,7 @@ export function MypageScreenView(props: MypageScreenViewProps) {
           <View style={styles.profileRow}>
             {user.profileImage ? (
               <Image
-                source={{ uri: user.profileImage }}
+                source={{ uri: normalizeTwitterAvatarUrl(user.profileImage) ?? user.profileImage }}
                 style={styles.avatar}
                 contentFit="cover"
               />
@@ -212,6 +269,8 @@ export function MypageScreenView(props: MypageScreenViewProps) {
               )}
             </View>
           </View>
+
+          <XUnlinkedAvatarNotice user={user} />
 
           <View style={styles.profileActionsRow}>
             <Pressable

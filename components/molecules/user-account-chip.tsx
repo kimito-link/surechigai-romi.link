@@ -1,5 +1,6 @@
 import MaterialIcons from "@/lib/icons/material-icons";
 import { Image } from "expo-image";
+import { normalizeTwitterAvatarUrl } from "@/lib/profile-image";
 import { Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import type * as Auth from "@/lib/_core/auth";
 import { color, palette } from "@/theme/tokens";
@@ -44,7 +45,7 @@ export function UserAccountChip({ user, compact = false, onPress, style }: UserA
       <View style={[styles.avatarRing, { width: compact ? 42 : 48, height: compact ? 42 : 48, borderRadius: compact ? 21 : 24 }]}>
         {user.profileImage ? (
           <Image
-            source={{ uri: user.profileImage }}
+            source={{ uri: normalizeTwitterAvatarUrl(user.profileImage) ?? user.profileImage }}
             style={{
               width: compact ? 36 : 42,
               height: compact ? 36 : 42,

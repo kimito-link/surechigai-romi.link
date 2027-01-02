@@ -47,6 +47,7 @@ import {
 import type { RoadReportMarker } from "@/modules/encounter/core/road-report";
 import { tileUrl, TILE_ATTRIBUTION } from "@/lib/map/tile-url";
 import { MapTile } from "@/components/molecules/map-tile";
+import { normalizeTwitterAvatarUrl } from "@/lib/profile-image";
 import { ABSOLUTE_FILL } from "@/lib/absolute-fill";
 
 export {
@@ -479,7 +480,7 @@ const MAX_ZOOM = 19;
           >
             {userImageUrl ? (
               <Image
-                source={{ uri: userImageUrl }}
+                source={{ uri: normalizeTwitterAvatarUrl(userImageUrl) ?? userImageUrl }}
                 style={{
                   width: markerSize - 6,
                   height: markerSize - 6,
