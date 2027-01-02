@@ -1,0 +1,51 @@
+{
+  "reviewedSha": "5bbc1a7f2cebe618dd8fbfc0042b91ace19cbdb3",
+  "base": "f8e262dc760dfa2a05134b2be2d1d9de6c0ca9bf",
+  "at": "2027-01-02T05:37:33+00:00",
+  "fixedBy": "agy",
+  "what": "X未連携のGoogle画像を相手一覧に返さず、アイコン未設定とマイページX連携案内を追加",
+  "why": "りんくさんの決定によりGoogle画像を他人に返さないように戻し、アイコンが出ない理由とX連携導線を明示するため",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".cross-review/20270102-6fda3386.json",
+    "__tests__/get-my-encounters-contract.test.ts",
+    "__tests__/profile-image.test.ts",
+    "components/molecules/login-success-modal.tsx",
+    "components/molecules/person-identity.tsx",
+    "components/molecules/user-account-chip.tsx",
+    "components/mypage/mypage-screen-styles.ts",
+    "components/mypage/mypage-screen-view.tsx",
+    "components/mypage/presence-status-card.tsx",
+    "components/nearby/nearby-presence-map.tsx",
+    "components/organisms/app-header.tsx",
+    "components/organisms/precision-tile-map.tsx",
+    "components/organisms/signal-account-grid.tsx",
+    "components/share/x-share-preview.tsx",
+    "handoff.md",
+    "lib/clerk-twitter-profile.ts",
+    "lib/profile-image.ts",
+    "modules/encounter/db/queries.ts"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "model": "gpt-5.6-luna",
+      "seconds": 4,
+      "log": "20270102-143727-review-codex.log",
+      "fenced": false,
+      "status": "unavailable",
+      "reason": "rc=1 arted\"} {\"type\":\"error\",\"message\":\"Your workspace is out of credits. Add credits to continue.\"} {\"type\":\"turn.failed\",\"error\":{\"message\":\"Your workspace is out of credits. Add credits to continue.\"}}"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "写しの外を読ませない囲いが書ききれないので頼まない"
+    },
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "直した AI (agy) と同じ系統なので頼まない"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
