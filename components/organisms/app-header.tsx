@@ -12,6 +12,7 @@ import { color, palette, touchTarget, APP_HEADER_CHROME_HEIGHT, APP_HEADER_CHROM
 import { FollowersChip } from "@/components/molecules/followers-chip";
 import { View, Text, Pressable, Platform, StyleSheet } from "react-native";
 import { Image } from "expo-image";
+import { normalizeTwitterAvatarUrl } from "@/lib/profile-image";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { useAuth } from "@/hooks/use-auth";
 import { useLoginGuide } from "@/hooks/use-login-guide";
@@ -156,7 +157,7 @@ export function AppHeader({
       ]}
     >
       {user.profileImage ? (
-        <Image source={{ uri: user.profileImage }} style={styles.focusAvatar} contentFit="cover" />
+        <Image source={{ uri: normalizeTwitterAvatarUrl(user.profileImage) ?? user.profileImage }} style={styles.focusAvatar} contentFit="cover" />
       ) : (
         <View style={[styles.focusAvatar, styles.avatarFallback]}>
           <MaterialIcons name="person" size={18} color={palette.kimitoNavInactive} />
@@ -268,7 +269,7 @@ export function AppHeader({
                 ]}
               >
                 {user.profileImage ? (
-                  <Image source={{ uri: user.profileImage }} style={styles.avatar} contentFit="cover" />
+                  <Image source={{ uri: normalizeTwitterAvatarUrl(user.profileImage) ?? user.profileImage }} style={styles.avatar} contentFit="cover" />
                 ) : (
                   <View style={[styles.avatar, styles.avatarFallback]}>
                     <MaterialIcons name="person" size={20} color={palette.kimitoNavInactive} />
@@ -354,7 +355,7 @@ export function AppHeader({
           >
             {user.profileImage ? (
               <Image
-                source={{ uri: user.profileImage }}
+                source={{ uri: normalizeTwitterAvatarUrl(user.profileImage) ?? user.profileImage }}
                 style={[styles.avatar, isCompactAccount && styles.avatarCompact]}
                 contentFit="cover"
               />

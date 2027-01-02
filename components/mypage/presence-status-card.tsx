@@ -13,6 +13,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { View, Text, Pressable, Switch, StyleSheet, type LayoutChangeEvent } from "react-native";
 import { Image } from "expo-image";
+import { normalizeTwitterAvatarUrl } from "@/lib/profile-image";
 import MaterialIcons from "@/lib/icons/material-icons";
 import { MapTile } from "@/components/molecules/map-tile";
 import { getVisibleTiles, projectPoint } from "@/components/organisms/precision-tile-map";
@@ -295,7 +296,7 @@ function PresenceMiniMap({
           <View pointerEvents="none" style={[styles.ring, { left: view.p.x - 42, top: view.p.y - 42 }]} />
           <View pointerEvents="none" style={[styles.pin, { left: view.p.x - 20, top: view.p.y - 20 }]}>
             {profileImage ? (
-              <Image source={{ uri: profileImage }} style={styles.pinImage} contentFit="cover" />
+              <Image source={{ uri: normalizeTwitterAvatarUrl(profileImage) ?? profileImage }} style={styles.pinImage} contentFit="cover" />
             ) : (
               <MaterialIcons name="person" size={22} color={palette.white} />
             )}
