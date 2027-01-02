@@ -79,7 +79,7 @@ describe("profile-image", () => {
     );
   });
 
-  it("ピンボケ防止: _mini / _200x200・Clerk 内包 _normal・Google =s96-c を 400px に引き上げる", () => {
+  it("ピンボケ防止: _mini / _200x200・Clerk 内包 _normal を 400px に引き上げ、Google 画像は一覧に返さない", () => {
     const enc = (o: object) =>
       Buffer.from(JSON.stringify(o)).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
@@ -100,18 +100,16 @@ describe("profile-image", () => {
       "https://pbs.twimg.com/profile_images/1/abc_400x400.jpg",
     );
 
-    // X 未連携の Google OAuth アバターも 400px で採用する
+    // X 未連携の Google OAuth アバターは一覧に返さない（null）
     expect(
       resolveListProfileImage(null, "https://lh3.googleusercontent.com/a/ACg8ocK123=s96-c"),
-    ).toBe("https://lh3.googleusercontent.com/a/ACg8ocK123=s400-c");
+    ).toBeNull();
 
     const googleProxy = `https://img.clerk.com/${enc({
       type: "proxy",
       src: "https://images.clerk.dev/oauth_google/img_xyz",
     })}`;
-    expect(resolveListProfileImage(null, googleProxy)).toBe(
-      `${googleProxy}?width=400&height=400&fit=crop&quality=90`,
-    );
+    expect(resolveListProfileImage(null, googleProxy)).toBeNull();
   });
 
   it("buildTwitterAvatarFallbackUrl を生成する", () => {

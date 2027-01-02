@@ -39,13 +39,7 @@ export function normalizeTwitterAvatarUrl(
       return parsed.toString();
     }
 
-    // 2) Google OAuth アバター: =s96-c 等を =s400-c に引き上げる
-    if (/^lh\d+\.googleusercontent\.com$/i.test(parsed.hostname)) {
-      parsed.pathname = parsed.pathname.replace(/=s\d+(-c)?$/i, "=s400-c");
-      return parsed.toString();
-    }
-
-    // 3) Clerk 画像プロキシ: 中身が X CDN なら直接 _400x400 に展開し、OAuth 画像なら 400x400 を指定する
+    // 2) Clerk 画像プロキシ: 中身が X CDN なら直接 _400x400 に展開し、X OAuth 画像なら 400x400 を指定する
     if (parsed.hostname === "img.clerk.com") {
       const src = decodeClerkProxySrc(trimmed);
       if (src) {
@@ -55,7 +49,7 @@ export function normalizeTwitterAvatarUrl(
         }
         if (
           inner.hostname === "images.clerk.dev" &&
-          (inner.pathname.startsWith("/oauth_x/") || inner.pathname.startsWith("/oauth_google/"))
+          inner.pathname.startsWith("/oauth_x/")
         ) {
           if (!parsed.searchParams.has("width")) {
             parsed.searchParams.set("width", "400");
@@ -114,12 +108,12 @@ export function decodeClerkProxySrc(url: string | null | undefined): string | nu
 }
 
 /**
- * 一覧で直接使ってよい信頼済み OAuth アバター。
+ * 一覧で直接使ってよい X のアバター。
  * - X CDN（pbs.twimg.com / abs.twimg.com）
- * - Google OAuth アバター（lh*.googleusercontent.com）
- * - Clerk プロキシで、元が OAuth ログイン（oauth_x / oauth_google）か X CDN のもの。
+ * - Clerk プロキシで、元が X ログイン（images.clerk.dev/oauth_x/）か X CDN のもの。
  *   ★2026-12-24: これを弾いていたため @streamerfunch が unavatar の既定の絵（崩れた顔）になっていた。
- *   ★2027-01-02: X 未連携（Google 等）のユーザーも実アイコンを表示できるように oauth_google を許可。
+ *   ★2027-01-02: X 未連携ユーザーの Google アバター（oauth_google / lh*.googleusercontent.com）は
+ *     すれ違い一覧など他人の画面に出さない方針のため許可しない。
  *   Clerk プロキシの中身が kimito OGP・アップロード画像のときは今までどおり使わない。
  */
 export function isTrustedTwitterAvatarUrl(
@@ -129,16 +123,11 @@ export function isTrustedTwitterAvatarUrl(
   try {
     const host = new URL(url).hostname;
     if (host === "pbs.twimg.com" || host === "abs.twimg.com") return true;
-    if (/^lh\d+\.googleusercontent\.com$/i.test(host)) return true;
     const src = decodeClerkProxySrc(url);
     if (!src) return false;
     const inner = new URL(src);
     if (inner.hostname === "pbs.twimg.com" || inner.hostname === "abs.twimg.com") return true;
-    if (/^lh\d+\.googleusercontent\.com$/i.test(inner.hostname)) return true;
-    return (
-      inner.hostname === "images.clerk.dev" &&
-      (inner.pathname.startsWith("/oauth_x/") || inner.pathname.startsWith("/oauth_google/"))
-    );
+    return inner.hostname === "images.clerk.dev" && inner.pathname.startsWith("/oauth_x/");
   } catch {
     return false;
   }
